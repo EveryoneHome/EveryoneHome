@@ -1,0 +1,10 @@
+apiVersion: v2
+name: everyonehome
+description: Free, self-hosted, end-to-end encrypted location sharing for circles of people who care about each other.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+home: https://github.com/EveryoneHome/EveryoneHome
+sources: [https://github.com/EveryoneHome/EveryoneHome]
+keywords: [location, family, privacy, self-hosted, e2ee]
+icon: https://raw.githubusercontent.com/EveryoneHome/EveryoneHome/main/brand/logo.svg

@@ -1,0 +1,13 @@
+services:
+  everyonehome:
+    image: ghcr.io/everyonehome/everyonehome:0.1.0
+    restart: unless-stopped
+    user: "0:0"
+    environment:
+      EH_DATA_DIR: /data
+      EH_PUBLIC_URL: https://${EVERYONEHOME_HOST}
+      EH_TRUST_PROXY: "1"
+    volumes:
+      - everyonehome-data:/data
+volumes:
+  everyonehome-data:

@@ -1,0 +1,25 @@
+# Debian/Ubuntu (.deb), Fedora/RHEL (.rpm) and Alpine (.apk) packages.
+#   VERSION=0.1.0 GOARCH=amd64 nfpm package -p deb -f packaging/nfpm.yaml
+name: everyonehome
+arch: ${GOARCH}
+platform: linux
+version: ${VERSION}
+section: net
+priority: optional
+maintainer: EveryoneHome <noreply@github.com>
+description: |
+  Know your people got home. Free, self-hosted, end-to-end encrypted location
+  sharing for circles of people who care about each other.
+homepage: https://github.com/EveryoneHome/EveryoneHome
+license: AGPL-3.0-only
+contents:
+  - src: bin/everyonehome-linux-${GOARCH}
+    dst: /usr/bin/everyonehome
+    file_info: { mode: 0755 }
+  - src: packaging/everyonehome.service
+    dst: /usr/lib/systemd/system/everyonehome.service
+  - src: packaging/everyonehome.env
+    dst: /etc/everyonehome/everyonehome.env
+    type: config|noreplace
+scripts:
+  postinstall: packaging/postinstall.sh

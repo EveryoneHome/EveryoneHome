@@ -1,0 +1,20 @@
+# Render Blueprint: New → Blueprint → this repository. A persistent disk needs a paid instance.
+services:
+  - type: web
+    name: everyonehome
+    runtime: image
+    image:
+      url: ghcr.io/everyonehome/everyonehome:0.1.0
+    plan: starter
+    healthCheckPath: /healthz
+    envVars:
+      - key: EH_DATA_DIR
+        value: /data
+      - key: EH_TRUST_PROXY
+        value: "1"
+      - key: EH_PUBLIC_URL
+        sync: false
+    disk:
+      name: data
+      mountPath: /data
+      sizeGB: 1

@@ -1,0 +1,23 @@
+name: EveryoneHome
+version: "0.1.0"
+slug: everyonehome
+description: Know your people got home. Free, end-to-end encrypted location sharing for your circle.
+url: https://github.com/EveryoneHome/EveryoneHome
+arch: [amd64, aarch64]
+init: false
+startup: application
+boot: auto
+backup: cold
+ports:
+  8080/tcp: 8470
+ports_description:
+  8080/tcp: EveryoneHome (put HTTPS in front for the phone apps)
+webui: http://[HOST]:[PORT:8080]/
+options:
+  public_url: ""
+  trust_proxy: false
+  event_days: 7
+schema:
+  public_url: str?
+  trust_proxy: bool
+  event_days: int(1,90)

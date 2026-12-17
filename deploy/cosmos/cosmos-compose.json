@@ -1,0 +1,16 @@
+{
+  "cosmos-installer": {},
+  "minVersion": "0.15.0",
+  "services": {
+    "{ServiceName}": {
+      "image": "ghcr.io/everyonehome/everyonehome:0.1.0",
+      "container_name": "{ServiceName}",
+      "restart": "unless-stopped",
+      "user": "0:0",
+      "environment": ["EH_DATA_DIR=/data", "EH_TRUST_PROXY=1", "EH_PUBLIC_URL=https://{Hostname}"],
+      "labels": { "cosmos-force-network-secured": "true" },
+      "volumes": [{ "source": "{ServiceName}-data", "target": "/data", "type": "volume" }],
+      "routes": [{ "name": "{ServiceName}", "description": "EveryoneHome", "useHost": true, "target": "http://{ServiceName}:8080", "mode": "SERVAPP", "Timeout": 0, "ThrottlePerMinute": 0, "CORSOrigin": "", "StripPathPrefix": false, "AuthEnabled": false, "Host": "{Hostname}", "UsePathPrefix": false }]
+    }
+  }
+}

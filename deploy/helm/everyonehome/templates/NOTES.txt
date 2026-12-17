@@ -1,0 +1,8 @@
+EveryoneHome is starting.
+
+Get the one-time link to create your circle:
+  kubectl logs -n {{ .Release.Namespace }} deploy/{{ include "eh.fullname" . }}
+
+{{- if not .Values.publicURL }}
+Set publicURL to the https address people use, so invite links point there.
+{{- end }}

@@ -1,0 +1,21 @@
+{
+  "$schema": "../schema.json",
+  "name": "EveryoneHome",
+  "id": "everyonehome",
+  "available": true,
+  "short_desc": "Know your people got home. Free, end-to-end encrypted location sharing.",
+  "author": "EveryoneHome",
+  "port": 8470,
+  "categories": ["social"],
+  "description": "EveryoneHome lets a circle of people who care about each other (a family, a couple, friends) see where everyone is, get a calm note when someone arrives, and ask for help with one long press. Free, self-hosted, and end-to-end encrypted: the server stores only ciphertext.",
+  "tipi_version": 1,
+  "version": "0.1.0",
+  "source": "https://github.com/EveryoneHome/EveryoneHome",
+  "website": "https://github.com/EveryoneHome/EveryoneHome",
+  "exposable": true,
+  "dynamic_config": true,
+  "supported_architectures": ["amd64", "arm64"],
+  "form_fields": [
+    { "type": "url", "label": "Public address (https)", "required": false, "env_variable": "EH_PUBLIC_URL" }
+  ]
+}
