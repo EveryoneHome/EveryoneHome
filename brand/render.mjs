@@ -36,6 +36,16 @@ for (const n of ['wordmark', 'wordmark-light']) {
   await shot(s.replace(/width="\d+" height="80"/, `width="${w * 2}" height="160"`), w * 2, 160, `${n}.png`);
 }
 
+// Web app icons: Android/Chrome PNGs, a maskable one (full-bleed, mark in
+// the safe zone) and the iPhone home-screen icon.
+const web = (n) => `../web/public/${n}`;
+await shot(svg('logo.svg').replace('<svg ', '<svg width="192" height="192" '), 192, 192, web('icon-192.png'));
+await shot(svg('logo.svg').replace('<svg ', '<svg width="512" height="512" '), 512, 512, web('icon-512.png'));
+const inner = svg('logo.svg').replace(/<rect[^>]*\/>/, '').replace(/^<svg[^>]*>/, '').replace('</svg>', '');
+const fullBleed = (size) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 64 64"><rect width="64" height="64" fill="#2F6B66"/><g transform="translate(32 32) scale(0.78) translate(-32 -32)">${inner}</g></svg>`;
+await shot(fullBleed(512), 512, 512, web('icon-maskable-512.png'), 1, false);
+await shot(fullBleed(180), 180, 180, web('apple-touch-icon.png'), 1, false);
+
 // Social card, 1200×630.
 const mark = svg('logo.svg').replace('<svg ', '<svg width="120" height="120" ');
 await shot(`<div style="width:1200px;height:630px;background:#F7F3EC;display:flex;flex-direction:column;justify-content:center;padding:0 96px;box-sizing:border-box;position:relative;overflow:hidden">
