@@ -27,6 +27,11 @@ async function selfDevice(key: Uint8Array, circleId: string, epoch: number, dk: 
 
 export function Welcome() {
   useLang();
+  // Offer "create" only while the server still has an unused setup code.
+  const [setupOpen, setSetupOpen] = useState(false);
+  useEffect(() => {
+    new Api('').info().then((i) => setSetupOpen(i.setup_open), () => undefined);
+  }, []);
   return (
     <Shell>
       <h1>{t('tagline')}</h1>
@@ -35,10 +40,14 @@ export function Welcome() {
         <a className="btn btn-primary" href="/pair">
           <Icon name="qr" /> {t('pairTitle')}
         </a>
-        <a className="btn btn-secondary" href="/setup">
-          {t('setupTitle')}
-        </a>
+        {setupOpen && (
+          <a className="btn btn-secondary" href="/setup">
+            {t('setupTitle')}
+          </a>
+        )}
       </div>
+      <p className="small muted">{t('welcomeInvite')}</p>
+      <p className="small muted">{t('welcomeLost')}</p>
       <p className="tiny">{t('privacyLine')}</p>
     </Shell>
   );

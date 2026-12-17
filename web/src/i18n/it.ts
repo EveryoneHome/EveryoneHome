@@ -26,6 +26,8 @@ export const it: Dict = {
   errorGeneric: 'Qualcosa non è andato. Non si è perso nulla: riprova.',
   offline: 'Il tuo server non risponde. Ci rimettiamo in pari appena torna.',
 
+  welcomeInvite: 'Hai ricevuto un invito? Apri il link che ti hanno mandato, o inquadra il suo QR code con l’app.',
+  welcomeLost: 'Avete perso tutti i telefoni della cerchia? Chiedi a chi gestisce questo server un link di recupero e tieni pronto il codice di recupero.',
   setupTitle: 'Crea la tua cerchia',
   setupIntro: 'Una cerchia sono le persone che vogliono sapere di essere arrivate: la famiglia, il partner, qualche amico. Tutto quello che condividi è cifrato su questo dispositivo, quindi nemmeno questo server lo può leggere.',
   setupCircleName: 'Nome della cerchia',

@@ -26,6 +26,8 @@ export const de: Dict = {
   errorGeneric: 'Etwas hat nicht geklappt. Es ist nichts verloren, versuch es nochmal.',
   offline: 'Dein Server antwortet nicht. Sobald er zurück ist, holen wir alles nach.',
 
+  welcomeInvite: 'Eine Einladung bekommen? Öffne den Link oder scanne den QR-Code mit der App.',
+  welcomeLost: 'Alle Handys des Kreises verloren? Bitte die Person, die diesen Server betreibt, um einen Wiederherstellungslink, und halte deinen Code bereit.',
   setupTitle: 'Erstelle deinen Kreis',
   setupIntro: 'Ein Kreis sind die Menschen, die wissen wollen, dass alle gut angekommen sind: deine Familie, dein Partner, ein paar Freunde. Alles, was du teilst, wird auf diesem Gerät verschlüsselt, nicht einmal dieser Server kann es lesen.',
   setupCircleName: 'Name des Kreises',

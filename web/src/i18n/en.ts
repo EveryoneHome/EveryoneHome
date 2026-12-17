@@ -27,6 +27,8 @@ export const en = {
   offline: 'No connection to your server. We will catch up as soon as it is back.',
 
   // Setup
+  welcomeInvite: 'Got an invite? Open the link you received, or scan its QR code with the app.',
+  welcomeLost: 'Lost every phone of your circle? Ask whoever runs this server for a recovery link, and have your recovery code ready.',
   setupTitle: 'Create your circle',
   setupIntro: 'A circle is the people who want to know each other got home: your family, your partner, a few friends. Everything you share is encrypted on this device, so not even this server can read it.',
   setupCircleName: 'Name of the circle',
