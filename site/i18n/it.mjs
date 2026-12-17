@@ -57,7 +57,7 @@ export default {
     lead: 'Quasi tutte le app di posizione ti chiedono di fidarti di un’azienda. EveryoneHome è costruita perché tu non debba fidarti di nessuno, nemmeno di chi gestisce il server.',
     points: [
       ['Cifrata end-to-end', 'Posizioni, nomi, luoghi e messaggi vengono sigillati sul dispositivo con AES-256-GCM. Le chiavi si scambiano con P-256.'],
-      ['Il server è cieco', 'Chi lo gestisce vede quanti membri ci sono e gli orari, mai chi è dove. I dettagli sono nel modello delle minacce.'],
+      ['Il server è cieco', 'Chi lo gestisce vede quanti membri ci sono e gli orari, mai chi è dove. E non può infilare una chiave sua: ogni nuova chiave è garantita dalla precedente, e due telefoni possono confrontare un codice di sicurezza.'],
       ['Nessuna terza parte', 'Niente analytics, pubblicità o crash reporter. Questo sito non ha tracker né cookie.'],
       ['Aperta e verificabile', 'AGPL-3.0. La specifica crittografica ha vettori di test condivisi tra Go, TypeScript, Kotlin e Swift.'],
     ],

@@ -57,7 +57,7 @@ export default {
     lead: 'Most location apps ask you to trust a company. EveryoneHome is built so you don’t have to trust anyone, not even the person who runs the server.',
     points: [
       ['End-to-end encrypted', 'Positions, names, places and messages are sealed with AES-256-GCM on the device. Keys are shared with P-256 key exchange.'],
-      ['The server is blind', 'Whoever runs it sees member counts and timestamps, never who is where. Read the threat model for the details.'],
+      ['The server is blind', 'Whoever runs it sees member counts and timestamps, never who is where. It can’t slip in a key of its own either: each new key is vouched for by the old one, and two phones can compare a safety code.'],
       ['No third parties', 'No analytics, no ads, no crash reporters. This website has no trackers and no cookies.'],
       ['Open and auditable', 'AGPL-3.0. The crypto spec has test vectors shared by the Go, TypeScript, Kotlin and Swift code.'],
     ],

@@ -57,7 +57,7 @@ export default {
     lead: 'Die meisten Standort-Apps verlangen, dass du einer Firma vertraust. EveryoneHome ist so gebaut, dass du niemandem vertrauen musst, nicht einmal der Person, die den Server betreibt.',
     points: [
       ['Ende-zu-Ende-verschlüsselt', 'Positionen, Namen, Orte und Nachrichten werden auf dem Gerät mit AES-256-GCM versiegelt. Schlüssel werden per P-256 ausgetauscht.'],
-      ['Der Server ist blind', 'Wer ihn betreibt, sieht Mitgliederzahl und Zeitstempel, aber nie, wer wo ist. Details im Bedrohungsmodell.'],
+      ['Der Server ist blind', 'Wer ihn betreibt, sieht Mitgliederzahl und Zeitstempel, aber nie, wer wo ist. Einen eigenen Schlüssel kann er auch nicht unterschieben: Jeder neue Schlüssel wird vom alten bestätigt, und zwei Handys können einen Sicherheitscode vergleichen.'],
       ['Keine Dritten', 'Keine Analyse, keine Werbung, keine Absturzberichte. Diese Website hat keine Tracker und keine Cookies.'],
       ['Offen und prüfbar', 'AGPL-3.0. Die Krypto-Spezifikation hat Testvektoren, die Go, TypeScript, Kotlin und Swift gemeinsam nutzen.'],
     ],
