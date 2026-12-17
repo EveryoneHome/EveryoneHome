@@ -1,6 +1,7 @@
 package api
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -11,6 +12,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/EveryoneHome/EveryoneHome/internal/config"
 	"github.com/EveryoneHome/EveryoneHome/internal/ehcrypto"
@@ -396,5 +398,44 @@ func TestPairingNewDevice(t *testing.T) {
 	}
 	if s := e.do("GET", "/api/v1/pairings/"+p.ID+"?secret="+p.Secret, "", nil, nil); s != 404 {
 		t.Fatalf("collected twice: %d", s)
+	}
+}
+
+// An SOS must reach the other phones over the stream in well under 2 s.
+func TestSOSArrivesOnStreamFast(t *testing.T) {
+	e := newEnv(t)
+	a := e.setupAdmin("ada")
+	b, s := e.join(a.invite("member"), a.key, a.creds.CircleID, "bea")
+	if s != 201 {
+		t.Fatalf("join: %d", s)
+	}
+	req, _ := http.NewRequest("GET", e.ts.URL+"/api/v1/stream", nil)
+	req.Header.Set("Authorization", "Bearer "+b.creds.Token)
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	sc := bufio.NewScanner(res.Body)
+	for sc.Scan() && !strings.HasPrefix(sc.Text(), "data:") {
+	}
+	start := time.Now()
+	go a.do("POST", "/api/v1/events", map[string]string{"kind": "sos", "data": a.seal(ehcrypto.PurposeEvent, map[string]string{"t": "help"})}, nil)
+	got := make(chan string, 1)
+	go func() {
+		for sc.Scan() {
+			if l := sc.Text(); strings.HasPrefix(l, "data:") && strings.Contains(l, `"sos"`) {
+				got <- l
+				return
+			}
+		}
+	}()
+	select {
+	case <-got:
+		if d := time.Since(start); d > 2*time.Second {
+			t.Fatalf("SOS took %v", d)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("SOS did not arrive within 2 s")
 	}
 }
