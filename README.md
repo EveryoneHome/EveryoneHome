@@ -6,7 +6,7 @@
 
 - **Free, all of it.** No subscription, no paid tier, no cloud version.
 - **Your server, your data.** One small binary with SQLite, on a Raspberry Pi, a NAS or a VPS.
-- **The server can't read anything.** Positions, places, names and alerts are end-to-end encrypted on the phones. Whoever runs the server sees only ciphertext and timestamps.
+- **The server can't read anything.** Positions, places, names and alerts are end-to-end encrypted on the phones. Whoever runs the server sees only locked data and timestamps.
 - **Respectful by design.** Everyone sees who can see them, can pause sharing with one tap and can leave whenever they want. No hidden mode, ever.
 
 > Status: first version, under review. Try it: `everyonehome demo` starts a server with a simulated family you can join.
@@ -17,6 +17,7 @@
 - **Android app** (AndroidX only, no Google services) that shares in the background and gets alerts straight from your server.
 - **iPhone app** with background sharing and places; alerts arrive through your own Telegram bot with fixed texts (no names, no places).
 - **Places** checked on the phone ("arrived at school", "left work"), never on the server.
+- **Gentle check-ins:** "I'm okay", "I'm home", "I'm on my way home", and "Ask how they are" with a one-tap answer.
 - **SOS** with a long press: the whole circle is alerted in about a second.
 - **A recovery code**, so losing every phone doesn't lose the circle (`everyonehome admin recovery-link`), plus an encrypted backup of people and places.
 - **An MCP server** that runs on your computer, so your assistant can answer "is everyone home?" without your server ever seeing a name.
