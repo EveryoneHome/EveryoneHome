@@ -118,3 +118,27 @@ func (s *Store) RecoveryForInvite(ctx context.Context, token string) (string, *R
 
 // RecoveryInviter marks invites made by `everyonehome admin recovery-link`.
 const RecoveryInviter = "server-admin"
+
+// RecoveryChallenge returns the recovery link's challenge (a random value the
+// device must unwrap with the recovery key before it may join), making it on
+// first use with fresh. Asking again returns the same value, so someone else
+// holding the link can't replace it while the owner types the code.
+func (s *Store) RecoveryChallenge(ctx context.Context, token string, fresh func() string) (string, error) {
+	var c string
+	err := s.DB.QueryRowContext(ctx, `SELECT challenge FROM invites WHERE token_hash=? AND used_at IS NULL AND expires_at>? AND created_by=?`,
+		Hash(token), s.now(), RecoveryInviter).Scan(&c)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", ErrNotFound
+	}
+	if err != nil || c != "" {
+		return c, err
+	}
+	c = fresh()
+	_, err = s.DB.ExecContext(ctx, `UPDATE invites SET challenge=? WHERE token_hash=? AND challenge=''`, c, Hash(token))
+	if err != nil {
+		return "", err
+	}
+	// Another request may have set it first: use whatever is stored.
+	err = s.DB.QueryRowContext(ctx, `SELECT challenge FROM invites WHERE token_hash=?`, Hash(token)).Scan(&c)
+	return c, err
+}

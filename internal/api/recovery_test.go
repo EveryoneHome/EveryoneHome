@@ -120,11 +120,14 @@ func TestRecoveryAfterAllPhonesAreLost(t *testing.T) {
 	if s := e.do("POST", "/api/v1/join", "", req, nil); s != 403 {
 		t.Fatalf("join with a wrong proof: %d", s)
 	}
-	// A wrong proof spends the challenge, so ask again.
+	// Someone else holding the link can't swap the challenge: asking again
+	// wraps the same value, and a wrong proof doesn't spend it.
 	if s := e.do("POST", "/api/v1/recover", "", map[string]string{"token": inv.Token}, &got); s != 200 {
 		t.Fatalf("recover again: %d", s)
 	}
-	nonce, _ = rec.Unwrap(got.Challenge, cid, 0)
+	if again, _ := rec.Unwrap(got.Challenge, cid, 0); string(again) != string(nonce) {
+		t.Fatal("a second /recover replaced the challenge")
+	}
 	req.RecoveryProof = ehcrypto.EncodeKey(nonce)
 	// The new phone joins as an admin with the same link, once.
 	if s := e.do("POST", "/api/v1/join", "", req, &phone.creds); s != 201 || phone.creds.Role != "admin" {

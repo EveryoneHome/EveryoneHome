@@ -149,6 +149,20 @@ class SessionStore(context: Context) {
 
     fun isPaused(nowSec: Long = System.currentTimeMillis() / 1000) = pausedUntil == -1L || pausedUntil > nowSec
 
+    /**
+     * Stores the session the web app sent, keeping any newer key the phone
+     * picked up on its own (key chain). Same lock as [updateIf].
+     */
+    fun mergeFromWeb(incoming: Session) = synchronized(LOCK) {
+        val cur = session
+        val next = if (cur != null && cur.circleId == incoming.circleId && cur.memberId == incoming.memberId && cur.epoch > incoming.epoch) {
+            incoming.copy(keys = cur.keys + incoming.keys, epoch = cur.epoch)
+        } else {
+            incoming
+        }
+        put("session", next.toJson().toString())
+    }
+
     fun clear() = synchronized(LOCK) {
         prefs.edit().clear().commit()
         Unit

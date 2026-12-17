@@ -35,12 +35,17 @@ final class SessionStore {
         }
         set {
             let base: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service]
-            SecItemDelete(base as CFDictionary)
-            guard let v = newValue, let d = try? JSONEncoder().encode(v) else { return }
-            var add = base
-            add[kSecValueData as String] = d
-            add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-            SecItemAdd(add as CFDictionary, nil)
+            guard let v = newValue, let d = try? JSONEncoder().encode(v) else {
+                SecItemDelete(base as CFDictionary)
+                return
+            }
+            // Update in place, so a reader never sees the item missing.
+            let attrs: [String: Any] = [kSecValueData as String: d, kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
+            if SecItemUpdate(base as CFDictionary, attrs as CFDictionary) == errSecItemNotFound {
+                var add = base
+                add.merge(attrs) { _, new in new }
+                SecItemAdd(add as CFDictionary, nil)
+            }
         }
     }
 
@@ -92,6 +97,18 @@ final class SessionStore {
         let next = change(now)
         session = next
         return next
+    }
+
+    /// Stores the session the web app sent, keeping any newer key the phone
+    /// picked up on its own (key chain). Same lock as `update(ifToken:)`.
+    func merge(fromWeb incoming: Session) {
+        lock.lock()
+        defer { lock.unlock() }
+        var next = incoming
+        if let cur = session, cur.circleId == incoming.circleId, cur.memberId == incoming.memberId, cur.epoch > incoming.epoch {
+            next = Session(server: incoming.server, token: incoming.token, circleId: incoming.circleId, memberId: incoming.memberId, epoch: cur.epoch, keys: cur.keys.merging(incoming.keys) { _, new in new }, role: incoming.role, deviceD: incoming.deviceD, devicePub: incoming.devicePub)
+        }
+        session = next
     }
 
     func clear() {

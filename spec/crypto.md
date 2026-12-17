@@ -158,8 +158,9 @@ bytes wrapped (wrap:v1, epoch 0) for the recovery public key. The device opens
 them with the code, checks every newer key against the chain, then joins with
 the same token and `recovery_proof` = b64u(the unwrapped challenge). Without a
 matching proof the join is refused (403), so the link alone, without the code,
-never makes anyone an admin. Each challenge lasts 15 minutes and allows one
-try. The server never sees the code, the scalar or a circle key.
+never makes anyone an admin. The challenge lives as long as the link:
+asking again returns the same one, and a wrong answer doesn't use it up, so
+someone else holding the link can't get in the owner's way. The server never sees the code, the scalar or a circle key.
 
 Circles whose keys changed before the key chain existed (no `chain` entry
 for an epoch) cannot vouch for those keys. Version 0.1.0 is the first release,

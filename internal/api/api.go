@@ -4,12 +4,12 @@ package api
 import (
 	"context"
 	"crypto/subtle"
+	"errors"
 	"log/slog"
 	"net/http"
 	"regexp"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/EveryoneHome/EveryoneHome/internal/config"
@@ -35,17 +35,6 @@ type Server struct {
 	Extra func(mux *http.ServeMux, auth func(http.HandlerFunc) http.HandlerFunc)
 
 	open *limiter
-
-	// Recovery challenges, by hashed invite token: a random value wrapped for
-	// the recovery key. Only someone who opened the recovery key with the
-	// code can unwrap it, so the link alone can't join.
-	challengeMu sync.Mutex
-	challenges  map[string]challenge
-}
-
-type challenge struct {
-	hash    string
-	expires time.Time
 }
 
 type ctxKey struct{}
@@ -227,16 +216,19 @@ func (s *Server) join(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// A recovery link joins as admin only with proof that the recovery code
-	// opened the recovery key.
-	if cid, _, _ := s.Store.RecoveryForInvite(r.Context(), req.Token); cid != "" {
-		key := store.Hash(req.Token)
-		s.challengeMu.Lock()
-		ch, ok := s.challenges[key]
-		valid := ok && time.Now().Before(ch.expires) && req.RecoveryProof != "" &&
-			subtle.ConstantTimeCompare([]byte(store.Hash(req.RecoveryProof)), []byte(ch.hash)) == 1
-		delete(s.challenges, key) // one try per challenge
-		s.challengeMu.Unlock()
-		if !valid {
+	// opened the recovery key: the challenge from /recover, unwrapped.
+	cid, _, err := s.Store.RecoveryForInvite(r.Context(), req.Token)
+	if err != nil && !errors.Is(err, store.ErrNotFound) {
+		storeErr(w, err)
+		return
+	}
+	if cid != "" {
+		want, err := s.Store.RecoveryChallenge(r.Context(), req.Token, func() string { return "" })
+		if err != nil {
+			storeErr(w, err)
+			return
+		}
+		if want == "" || req.RecoveryProof == "" || subtle.ConstantTimeCompare([]byte(req.RecoveryProof), []byte(want)) != 1 {
 			fail(w, http.StatusForbidden, "recovery_proof", "open the recovery key with the recovery code first")
 			return
 		}
@@ -271,23 +263,24 @@ func (s *Server) recover(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusConflict, "no_recovery_key", "")
 		return
 	}
-	nonce := ehcrypto.NewKey()
-	wrapped, err := ehcrypto.Wrap(nonce, info.PublicKey, circleID, 0)
+	// The challenge: a random value wrapped for the recovery key. Only someone
+	// who opened the recovery key with the code can unwrap it, so the link
+	// alone can't join. It stays the same for the life of the link.
+	nonce, err := s.Store.RecoveryChallenge(r.Context(), req.Token, func() string { return ehcrypto.EncodeKey(ehcrypto.NewKey()) })
 	if err != nil {
 		storeErr(w, err)
 		return
 	}
-	s.challengeMu.Lock()
-	if s.challenges == nil {
-		s.challenges = map[string]challenge{}
+	raw, err := ehcrypto.DecodeKey(nonce)
+	if err != nil {
+		storeErr(w, err)
+		return
 	}
-	for k, c := range s.challenges {
-		if time.Now().After(c.expires) {
-			delete(s.challenges, k)
-		}
+	wrapped, err := ehcrypto.Wrap(raw, info.PublicKey, circleID, 0)
+	if err != nil {
+		storeErr(w, err)
+		return
 	}
-	s.challenges[store.Hash(req.Token)] = challenge{hash: store.Hash(ehcrypto.EncodeKey(nonce)), expires: time.Now().Add(15 * time.Minute)}
-	s.challengeMu.Unlock()
 	writeJSON(w, 200, map[string]any{"circle_id": circleID, "recovery": info.Recovery, "public_key": info.PublicKey, "anchor": info.Anchor, "envelopes": info.Envelopes, "chain": info.Chain, "challenge": wrapped})
 }
 

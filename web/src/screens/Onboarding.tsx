@@ -324,7 +324,7 @@ export function Recover({ onDone, url = location.href }: { onDone: (s: Session) 
       history.replaceState(null, '', '/');
       onDone(session);
     } catch (e) {
-      setErr(e instanceof ApiError && (e.status === 404 || e.status === 410) ? t('joinExpired') : e instanceof ApiError && e.status === 409 ? t('recoverNoKey') : failText(e));
+      setErr(e instanceof ApiError && (e.status === 404 || e.status === 410) ? t('joinExpired') : e instanceof ApiError && e.status === 409 ? t('recoverNoKey') : e instanceof ApiError && e.status === 403 ? t('recoverBadCode') : failText(e));
     } finally {
       setBusy(false);
     }

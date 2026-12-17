@@ -114,7 +114,10 @@ func Open(path string) (*Store, error) {
 		return nil, fmt.Errorf("migrate: %w", err)
 	}
 	// Columns added after a table first shipped; "duplicate column" means done.
-	for _, q := range []string{`ALTER TABLE recovery_keys ADD COLUMN anchor TEXT NOT NULL DEFAULT ''`} {
+	for _, q := range []string{
+		`ALTER TABLE recovery_keys ADD COLUMN anchor TEXT NOT NULL DEFAULT ''`,
+		`ALTER TABLE invites ADD COLUMN challenge TEXT NOT NULL DEFAULT ''`,
+	} {
 		if _, err := db.Exec(q); err != nil && !strings.Contains(err.Error(), "duplicate column") {
 			db.Close()
 			return nil, fmt.Errorf("migrate: %w", err)

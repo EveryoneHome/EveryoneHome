@@ -21,14 +21,8 @@ class Bridge(private val activity: MainActivity) {
     private fun dispatch(m: JSONObject) {
         when (m.optString("type")) {
             "session" -> {
-                val incoming = Session.fromJson(m)
-                val cur = store.session
-                // The phone may have picked up a newer key on its own (key chain): keep it.
-                store.session = if (cur != null && cur.circleId == incoming.circleId && cur.memberId == incoming.memberId && cur.epoch > incoming.epoch) {
-                    incoming.copy(keys = cur.keys + incoming.keys, epoch = cur.epoch)
-                } else {
-                    incoming
-                }
+                // The phone may have picked up a newer key on its own (key chain): kept.
+                store.mergeFromWeb(Session.fromJson(m))
                 LocationService.start(activity)
             }
             "signout" -> activity.signedOut()
