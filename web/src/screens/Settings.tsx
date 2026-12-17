@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { newRecoveryCode, open as openSealed, openRecovery, seal, sealRecovery } from '../crypto';
+import { newRecoveryCode, open as openSealed, openRecovery, safetyCode, seal, sealRecovery } from '../crypto';
 import { languages, t, useLang, type Lang } from '../i18n';
 import { Avatar, Button, Card, Chip, Field, FieldGroup, Icon, QR } from '../components/ui';
 import { clearSession, keyringOf, type Prefs } from '../lib/session';
@@ -9,6 +9,22 @@ import { confirmDialog, Panel } from './Panel';
 
 /** Small, warm pictures to use instead of an initial. */
 const pictures = ['🌻', '🐻', '🦊', '🐢', '🐝', '🐧', '🌙', '⭐', '🍀', '🌊', '🎈'];
+
+function SafetyCode({ circle }: { circle: Circle }) {
+  const [code, setCode] = useState('');
+  const s = circle.session;
+  useEffect(() => {
+    const kr = keyringOf(s);
+    void safetyCode(kr.current(), kr.epoch, s.circleId).then(setCode);
+  }, [s]);
+  return (
+    <div className="stack" style={{ gap: 6 }}>
+      <strong>{t('safetyTitle')}</strong>
+      <div className="code-box" data-testid="safety-code">{code}</div>
+      <p className="tiny">{t('safetyHelp')}</p>
+    </div>
+  );
+}
 
 export function SettingsScreen({ circle, view, prefs, setPrefs, setLang, onClose, onSignedOut }: { circle: Circle; view: CircleView; prefs: Prefs; setPrefs: (p: Prefs) => void; setLang: (l: Lang) => void; onClose: () => void; onSignedOut: () => void }) {
   const lang = useLang();
@@ -203,7 +219,8 @@ export function SettingsScreen({ circle, view, prefs, setPrefs, setLang, onClose
       <section className="stack">
         <h2>{t('privacy')}</h2>
         <p className="small">{t('privacyLine')}</p>
-        <a href="https://github.com/EveryoneHome/EveryoneHome/blob/main/docs/privacy.md" target="_blank" rel="noreferrer">
+        <SafetyCode circle={circle} />
+        <a href="https://github.com/EveryoneHome/EveryoneHome/blob/main/docs/threat-model.md" target="_blank" rel="noreferrer">
           {t('privacy')}
         </a>
       </section>

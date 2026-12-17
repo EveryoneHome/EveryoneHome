@@ -207,6 +207,8 @@ export const en = {
   startPlaces: 'Add the places that matter, like home or school',
   startTelegram: 'Optional: alerts on iPhones through a Telegram group',
   startHide: 'Hide',
+  safetyTitle: 'Safety code',
+  safetyHelp: 'Compare it with someone in your circle, side by side. If it’s the same, your devices share the same key and nobody in between swapped it. It changes when the key changes.',
   privacyLine: 'Encrypted on your devices. Your server sees only locked data and times, never where anyone is.',
   about: 'About',
 

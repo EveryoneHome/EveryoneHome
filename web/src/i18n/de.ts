@@ -198,6 +198,8 @@ export const de: Dict = {
   startPlaces: 'Füge wichtige Orte hinzu, zum Beispiel Zuhause oder Schule',
   startTelegram: 'Optional: Hinweise auf iPhones über eine Telegram-Gruppe',
   startHide: 'Ausblenden',
+  safetyTitle: 'Sicherheitscode',
+  safetyHelp: 'Vergleiche ihn mit jemandem aus deinem Kreis, nebeneinander. Ist er gleich, haben eure Geräte denselben Schlüssel und niemand dazwischen hat ihn ausgetauscht. Er ändert sich, wenn sich der Schlüssel ändert.',
   privacyLine: 'Auf deinen Geräten verschlüsselt. Dein Server sieht nur verschlüsselte Daten und Zeiten, nie, wo jemand ist.',
   about: 'Über',
 

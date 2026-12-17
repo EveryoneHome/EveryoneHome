@@ -97,6 +97,12 @@ test('two people in a circle look out for each other', async ({ browser }) => {
   await anna.getByRole('group', { name: 'Colour' }).getByRole('button', { name: 'Sage' }).click();
   await anna.getByRole('button', { name: 'Save' }).first().click();
   await expect(luca.getByText('🦊').first()).toBeVisible();
+  // Side by side, their safety codes match: same key, nobody swapped it.
+  await expect(anna.getByTestId('safety-code')).toHaveText(/^\d{5}( \d{5}){3}$/);
+  const annaCode = await anna.getByTestId('safety-code').textContent();
+  await luca.getByRole('button', { name: 'Circle' }).click({ timeout: 5000 });
+  await luca.getByRole('button', { name: 'Settings' }).click({ timeout: 5000 });
+  await expect(luca.getByTestId('safety-code')).toHaveText(annaCode!);
   await anna.getByLabel('Simple mode').check();
   await expect(anna.getByText('Hi Anna')).toBeVisible();
   await expect(anna.getByText(/Luca is/)).toBeVisible();

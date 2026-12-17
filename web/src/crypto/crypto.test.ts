@@ -68,4 +68,14 @@ describe('round trips', () => {
     const code = c.newRecoveryCode();
     expect(code).toMatch(/^([0-9A-Z]{4}-){4}[0-9A-Z]{4}$/);
   });
+
+  it('makes the same safety code for the same key only', async () => {
+    const k = c.newCircleKey();
+    const a = await c.safetyCode(k, 2, 'c1');
+    expect(a).toMatch(/^\d{5}( \d{5}){3}$/);
+    expect(await c.safetyCode(new Uint8Array(k), 2, 'c1')).toBe(a);
+    expect(await c.safetyCode(c.newCircleKey(), 2, 'c1')).not.toBe(a);
+    expect(await c.safetyCode(k, 3, 'c1')).not.toBe(a);
+    expect(await c.safetyCode(k, 2, 'c2')).not.toBe(a);
+  });
 });

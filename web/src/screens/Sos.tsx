@@ -37,7 +37,15 @@ export function SosScreen({ circle, view, onClose }: { circle: Circle; view: Cir
       ) : (
         <div className="stack-lg">
           <h2 role="status">{t('sosSent')}</h2>
-          <Button big variant="secondary" onClick={() => circle.sos(false)}>
+          <Button
+            big
+            variant="secondary"
+            onClick={async () => {
+              await circle.sos(false);
+              // Back to calm: don't leave "hold to ask for help" on screen.
+              onClose();
+            }}
+          >
             {t('sosCancel')}
           </Button>
         </div>

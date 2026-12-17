@@ -81,8 +81,18 @@ Keys of epochs older than every key the device trusts (from before it
 joined) only open old data and are taken as they are.
 
 The chain can't help against someone who knew the old key, like a removed
-member, working together with the server operator. Comparing safety codes
-between devices is planned for that.
+member, working together with the server operator. The safety code covers
+that: two people compare it side by side.
+
+### Safety code
+
+```
+digest = SHA-256("everyonehome:v1:safety:" || circle_id || ":" || epoch || ":" || key)
+code   = four groups of 5 digits: (3-byte big-endian chunk i of digest) mod 100000, i = 0..3
+```
+
+Settings → Privacy shows it. The same code on two devices means they hold the
+same key for the same epoch.
 
 ### Pairing a browser or a second device
 

@@ -68,8 +68,8 @@ Honesty matters more than marketing:
 - **A removed member working with the operator** knows the old key, so
   together they could pass off a key of their own at the next rotation.
   Likewise, when pairing a second device the server could swap the key the new
-  device receives. Comparing short safety codes between devices is planned
-  for both.
+  device receives. To rule both out, two people compare the **safety code**
+  (Settings → Privacy) side by side: a swapped key shows a different code.
 - A malicious operator could **serve a modified web app** that steals keys.
   This is the classic limit of web-delivered end-to-end encryption. The native
   apps load the web app from your server too. Mitigations: run your own
