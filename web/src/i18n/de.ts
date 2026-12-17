@@ -196,7 +196,7 @@ export const de: Dict = {
   sos: 'SOS',
   sosHold: 'Gedrückt halten, um Hilfe zu holen',
   sosHoldHelp: 'Halte 3 Sekunden gedrückt. Alle im Kreis bekommen einen Hinweis mit deinem Standort.',
-  sosSent: 'Dein Kreis weiß Bescheid. Hilfe ist unterwegs.',
+  sosSent: 'Dein Kreis weiß Bescheid und sieht, wo du bist.',
   sosCancel: 'Mir geht es wieder gut',
   sosDisclaimer: 'EveryoneHome ist kein Notdienst. Bei Gefahr ruf 112 an.',
   sosFrom: '{name} braucht Hilfe',

@@ -206,7 +206,7 @@ export const en = {
   sos: 'SOS',
   sosHold: 'Hold to ask for help',
   sosHoldHelp: 'Keep pressing for 3 seconds. Everyone in the circle gets an alert with where you are.',
-  sosSent: 'Your circle knows. Help is on the way.',
+  sosSent: 'Your circle knows, and can see where you are.',
   sosCancel: 'I’m okay now',
   sosDisclaimer: 'EveryoneHome is not an emergency service. In danger, call 112.',
   sosFrom: '{name} needs help',

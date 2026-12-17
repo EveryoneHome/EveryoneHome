@@ -78,7 +78,7 @@ test('two people in a circle look out for each other', async ({ browser }) => {
   await luca.mouse.down();
   await luca.waitForTimeout(3300);
   await luca.mouse.up();
-  await expect(luca.getByText('Your circle knows. Help is on the way.')).toBeVisible();
+  await expect(luca.getByText('Your circle knows, and can see where you are.')).toBeVisible();
   await expect(anna.getByText('Luca needs help').first()).toBeVisible();
   await luca.getByRole('button', { name: 'I’m okay now' }).click();
   await expect(anna.getByText('Luca is okay now')).toBeVisible();
