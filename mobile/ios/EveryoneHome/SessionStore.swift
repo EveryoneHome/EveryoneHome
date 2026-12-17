@@ -11,6 +11,9 @@ struct Session: Codable, Equatable {
     let epoch: Int
     let keys: [String: String] // epoch -> b64u circle key
     let role: String
+    /// This device's private scalar and public key (b64u), to unwrap new circle keys.
+    var deviceD: String? = nil
+    var devicePub: String? = nil
 
     var key: Data? { keys[String(epoch)].flatMap { try? EhCrypto.unb64u($0) } }
 }

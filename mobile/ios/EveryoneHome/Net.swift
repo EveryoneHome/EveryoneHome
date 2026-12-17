@@ -17,6 +17,15 @@ struct Net {
         if let h = res as? HTTPURLResponse, h.statusCode >= 400 { throw URLError(.badServerResponse) }
     }
 
+    func getJSON(_ path: String) async throws -> [String: Any] {
+        guard let url = URL(string: session.server + "/api/v1" + path) else { throw URLError(.badURL) }
+        var req = URLRequest(url: url, timeoutInterval: 20)
+        req.setValue("Bearer " + session.token, forHTTPHeaderField: "Authorization")
+        let (data, res) = try await URLSession.shared.data(for: req)
+        if let h = res as? HTTPURLResponse, h.statusCode >= 400 { throw URLError(.badServerResponse) }
+        return try JSONSerialization.jsonObject(with: data) as? [String: Any] ?? [:]
+    }
+
     func putLocation(_ sealed: String) async throws { try await send("PUT", "/me/location", ["data": sealed]) }
 
     func addEvent(_ kind: String, _ sealed: String) async throws { try await send("POST", "/events", ["kind": kind, "data": sealed]) }

@@ -3,7 +3,7 @@
 // geofences, scanning QR codes and showing notifications. Messages are JSON.
 
 export type ToNative =
-  | { type: 'session'; server: string; token: string; circleId: string; memberId: string; epoch: number; keys: Record<string, string>; role: string }
+  | { type: 'session'; server: string; token: string; circleId: string; memberId: string; epoch: number; keys: Record<string, string>; role: string; deviceD?: string; devicePub?: string }
   | { type: 'signout' }
   | { type: 'places'; places: { id: string; name: string; lat: number; lon: number; r: number }[] }
   | { type: 'people'; people: Record<string, string>; lang: string }

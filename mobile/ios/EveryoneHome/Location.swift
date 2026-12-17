@@ -129,7 +129,7 @@ final class Location: NSObject, CLLocationManagerDelegate {
     // MARK: sharing
 
     private func share(_ fix: Fix, prev: Fix?) {
-        guard let s = store.session, let key = s.key, s.role != "viewer", !store.isPaused() else { return }
+        guard let s0 = store.session, s0.key != nil, s0.role != "viewer", !store.isPaused() else { return }
         let changes = fence.changes(fix)
         store.currentPlace = fence.current
         store.placeSince = fence.since
@@ -158,6 +158,9 @@ final class Location: NSObject, CLLocationManagerDelegate {
         let task = UIApplication.shared.beginBackgroundTask(withName: "share", expirationHandler: nil)
         Task {
             defer { UIApplication.shared.endBackgroundTask(task) }
+            // Pick up a new circle key after a rotation, even with the app closed.
+            let s = await KeyChain.refresh(s0)
+            guard let key = s.key else { return }
             let net = Net(session: s)
             if let d = try? JSONSerialization.data(withJSONObject: loc),
                let sealed = try? EhCrypto.seal(key: key, epoch: s.epoch, purpose: "location", circleId: s.circleId, plaintext: d) {

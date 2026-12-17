@@ -22,6 +22,9 @@ data class Session(
     val epoch: Int,
     val keys: Map<Int, ByteArray>,
     val role: String,
+    /** This device's private scalar and public key (b64u), to unwrap new circle keys. */
+    val deviceD: String? = null,
+    val devicePub: String? = null,
 ) {
     val key: ByteArray? get() = keys[epoch]
 
@@ -29,6 +32,7 @@ data class Session(
         .put("server", server).put("token", token).put("circleId", circleId)
         .put("memberId", memberId).put("epoch", epoch).put("role", role)
         .put("keys", JSONObject().apply { keys.forEach { (e, k) -> put(e.toString(), EhCrypto.b64u(k)) } })
+        .apply { deviceD?.let { put("deviceD", it) }; devicePub?.let { put("devicePub", it) } }
 
     companion object {
         fun fromJson(o: JSONObject): Session {
@@ -37,6 +41,7 @@ data class Session(
             return Session(
                 o.getString("server").trimEnd('/'), o.getString("token"), o.getString("circleId"),
                 o.getString("memberId"), o.getInt("epoch"), keys, o.optString("role", "member"),
+                o.optString("deviceD").ifEmpty { null }, o.optString("devicePub").ifEmpty { null },
             )
         }
     }

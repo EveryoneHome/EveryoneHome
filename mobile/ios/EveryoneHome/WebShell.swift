@@ -88,7 +88,11 @@ struct WebShell: UIViewRepresentable {
             let store = SessionStore.shared
             switch m["type"] as? String {
             case "session":
-                if let session = try? JSONDecoder().decode(Session.self, from: d) {
+                if var session = try? JSONDecoder().decode(Session.self, from: d) {
+                    // The phone may have picked up a newer key on its own (key chain): keep it.
+                    if let cur = store.session, cur.circleId == session.circleId, cur.memberId == session.memberId, cur.epoch > session.epoch {
+                        session = Session(server: session.server, token: session.token, circleId: session.circleId, memberId: session.memberId, epoch: cur.epoch, keys: cur.keys.merging(session.keys) { _, new in new }, role: session.role, deviceD: session.deviceD, devicePub: session.devicePub)
+                    }
                     store.session = session
                     Location.shared.start()
                 }

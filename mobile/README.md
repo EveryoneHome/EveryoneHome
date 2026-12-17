@@ -13,6 +13,7 @@ what only an app can do.
 | QR scan | Web camera, or an installed scanner app | Native AVFoundation scanner |
 | Session | Prefs encrypted with an Android Keystore key, no cloud backup | Keychain, this device only |
 | Crypto | `crypto/kotlin` compiled in | `crypto/swift` Swift package |
+| New circle key after a rotation | Fetched when the server says the key changed, checked against the key chain | Fetched before a background update (at most every 10 min), checked against the key chain |
 
 ## Bridge
 

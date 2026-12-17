@@ -1,5 +1,6 @@
 package app.everyonehome
 
+import app.everyonehome.crypto.EhCrypto
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -30,6 +31,21 @@ class LogicTest {
         assertEquals(Change("arrive", "p_school"), f.update(at(0.0, 1)))
         assertEquals(listOf(Change("leave", "p_school"), Change("arrive", "p_gym")), f.changes(at(0.004, 2)))
         assertEquals(emptyList<Change>(), f.changes(at(0.004, 3)))
+    }
+
+    @Test
+    fun onlyChainedKeysAreAccepted() {
+        val c = "c_test"
+        val k1 = EhCrypto.newCircleKey()
+        val k2 = EhCrypto.newCircleKey()
+        val fake = EhCrypto.newCircleKey()
+        val link = EhCrypto.seal(k1, 1, "keychain", c, k2)
+        val ok = KeyChain.accept(mapOf(1 to k1), mapOf(2 to k2), mapOf(2 to link), c)
+        assertTrue(ok[2]!!.contentEquals(k2))
+        // A key the server wrapped itself: no old key vouches for it.
+        val forged = KeyChain.accept(mapOf(1 to k1), mapOf(2 to fake), mapOf(2 to EhCrypto.seal(fake, 1, "keychain", c, fake)), c)
+        assertNull(forged[2])
+        assertNull(KeyChain.accept(mapOf(1 to k1), mapOf(2 to k2), emptyMap(), c)[2])
     }
 
     @Test

@@ -229,6 +229,7 @@ class LocationService : Service(), LocationListener {
         streamThread = Thread {
             var backoff = 2_000L
             while (running.get()) {
+                syncKeys()
                 val s = store.session ?: break
                 try {
                     Net(s).stream({ !running.get() }) { m ->
@@ -258,8 +259,33 @@ class LocationService : Service(), LocationListener {
         }
     }
 
+    /**
+     * After a rotation: unwrap the new circle key with this device's key, and
+     * keep it only if the key chain vouches for it. Works with the app closed.
+     */
+    private fun syncKeys() {
+        val s = store.session ?: return
+        val d = s.deviceD ?: return
+        val pub = s.devicePub ?: return
+        runCatching {
+            val k = Net(s).getJson("/me/keys")
+            val dk = EhCrypto.deviceKeyFromScalar(EhCrypto.unb64u(d), EhCrypto.unb64u(pub))
+            val env = k.optJSONObject("envelopes") ?: JSONObject()
+            val candidates = env.keys().asSequence().mapNotNull { e ->
+                val n = e.toIntOrNull() ?: return@mapNotNull null
+                if (s.keys.containsKey(n)) null else runCatching { n to EhCrypto.unwrap(dk, env.getString(e), s.circleId, n) }.getOrNull()
+            }.toMap()
+            if (candidates.isEmpty()) return
+            val ch = k.optJSONObject("chain") ?: JSONObject()
+            val chain = ch.keys().asSequence().mapNotNull { e -> e.toIntOrNull()?.let { it to ch.getString(e) } }.toMap()
+            val keys = KeyChain.accept(s.keys, candidates, chain, s.circleId)
+            if (keys.size != s.keys.size) store.session = s.copy(keys = keys, epoch = maxOf(s.epoch, keys.keys.maxOrNull() ?: s.epoch))
+        }.onFailure { Log.i(TAG, "keys: ${it.message}") }
+    }
+
     private fun onMessage(s: Session, m: JSONObject) {
         when (m.optString("type")) {
+            "key" -> syncKeys()
             "event" -> {
                 val e = m.optJSONObject("data") ?: return
                 val id = e.optLong("id")
@@ -267,7 +293,7 @@ class LocationService : Service(), LocationListener {
                 store.lastEvent = id
                 val from = e.optString("member_id")
                 if (from == s.memberId) return
-                showEvent(s, from, e.optString("kind"), e.optString("data"))
+                showEvent(store.session ?: s, from, e.optString("kind"), e.optString("data"))
             }
             "member" -> {
                 val d = m.optJSONObject("data") ?: return

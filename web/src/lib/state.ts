@@ -221,7 +221,11 @@ export class Circle {
   private pushNativeSession() {
     if (!isNative()) return;
     const s = this.session;
-    toNative({ type: 'session', server: s.server || location.origin, token: s.token, circleId: s.circleId, memberId: s.memberId, epoch: s.epoch, keys: s.keys, role: s.role });
+    // The device key lets the phone pick up a new circle key by itself after
+    // a rotation (checked against the key chain), even with the app closed.
+    const d = s.device;
+    const devicePub = d.x && d.y ? b64u(new Uint8Array([4, ...unb64u(d.x), ...unb64u(d.y)])) : undefined;
+    toNative({ type: 'session', server: s.server || location.origin, token: s.token, circleId: s.circleId, memberId: s.memberId, epoch: s.epoch, keys: s.keys, role: s.role, deviceD: d.d, devicePub });
   }
 
   private pushNativeState() {
