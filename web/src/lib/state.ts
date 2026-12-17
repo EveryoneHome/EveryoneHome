@@ -195,7 +195,8 @@ export class Circle {
       this.pushNativeSession();
       if (isNative()) {
         onNative((m) => {
-          if (m.type === 'location') void this.shareLocation(m);
+          // The shell seals and sends its own fixes (also in the background);
+          // the stream brings them back here like anyone else's.
           if (m.type === 'resume') void this.load();
         });
       }

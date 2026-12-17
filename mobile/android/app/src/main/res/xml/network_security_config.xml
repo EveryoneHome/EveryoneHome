@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- HTTPS only. Run your server behind HTTPS (Caddy, Traefik, Tailscale): see docs/install.md. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+            <!-- Self-signed home servers: install your CA on the phone. -->
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

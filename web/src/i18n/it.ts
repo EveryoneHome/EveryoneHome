@@ -207,4 +207,10 @@ export const it: Dict = {
   alertOkay: '{name} sta bene',
   alertPing: '{name} vorrebbe sapere come stai',
   alertSosEnd: '{name} ora sta bene',
+  phoneSharingOn: "Questo telefono condivide con la tua cerchia, anche ad app chiusa. Puoi mettere in pausa quando vuoi.",
+  phoneAllowTitle: "Lascia che questo telefono condivida dove sei",
+  phoneAllowBody: "Così la tua cerchia sa che sei a casa senza doverlo chiedere. Solo loro possono leggerlo. Puoi mettere in pausa quando vuoi.",
+  phoneAlwaysTitle: "Condividi anche ad app chiusa",
+  phoneAlwaysBody: "Scegli “Consenti sempre” così gli arrivi nei tuoi luoghi raggiungono la cerchia anche ad app chiusa. Non cambia nient'altro.",
+  phoneAllow: "Consenti",
 };

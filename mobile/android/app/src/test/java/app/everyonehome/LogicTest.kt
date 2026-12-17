@@ -1,0 +1,68 @@
+package app.everyonehome
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LogicTest {
+    private val school = Place("p_school", "School", 45.0, 9.0, 100.0)
+
+    // ~111 m per 0.001 degree of latitude.
+    private fun at(dLat: Double, t: Long, acc: Double = 10.0) = Fix(45.0 + dLat, 9.0, acc, t)
+
+    @Test
+    fun arriveAndLeaveWithHysteresis() {
+        val f = Fence(listOf(school))
+        assertNull(f.update(at(0.005, 1)))
+        assertEquals(Change("arrive", "p_school"), f.update(at(0.0, 2)))
+        assertEquals("p_school", f.current)
+        // Just outside the radius, inside the margin: still there.
+        assertNull(f.update(at(0.0011, 3)))
+        assertEquals(Change("leave", "p_school"), f.update(at(0.003, 4)))
+        assertNull(f.current)
+    }
+
+    @Test
+    fun badFixDoesNotArrive() {
+        val f = Fence(listOf(school))
+        assertNull(f.update(at(0.0, 1, acc = 500.0)))
+    }
+
+    @Test
+    fun deletedPlaceLeavesQuietly() {
+        val f = Fence(listOf(school))
+        f.update(at(0.0, 1))
+        f.places = emptyList()
+        assertNull(f.update(at(0.0, 2)))
+        assertNull(f.current)
+    }
+
+    @Test
+    fun textsInEveryLanguage() {
+        val en = Texts.keys("en")
+        for (l in listOf("it", "de")) assertEquals(en, Texts.keys(l))
+        assertEquals("Giulia è a Scuola", Texts.describe("it", "arrive", "Giulia", "Scuola", null, "m_me"))
+        assertEquals("Giulia needs help", Texts.describe("en", "sos", "Giulia", null, null, "m_me"))
+        assertNull(Texts.describe("en", "ping", "Giulia", null, "m_other", "m_me"))
+        assertEquals("Giulia would like to know how you are", Texts.describe("en", "ping", "Giulia", null, "m_me", "m_me"))
+        assertNull(Texts.describe("en", "seen", "Giulia", null, null, "m_me"))
+    }
+
+    @Test
+    fun noSurveillanceWords() {
+        val banned = listOf("track", "monitor", "control", "spy", "watch", "controll", "überwach", "kontroll", "sorvegli", "tracci")
+        for (l in listOf("en", "it", "de")) for (k in Texts.keys(l)) {
+            val s = Texts.t(l, k).lowercase()
+            assertTrue("$l/$k: $s", banned.none { s.contains(it) })
+        }
+    }
+
+    @Test
+    fun serverAddresses() {
+        assertEquals("https://home.example.org", Util.normalizeServer(" home.example.org/ "))
+        assertEquals("http://10.0.2.2:8080", Util.normalizeServer("http://10.0.2.2:8080"))
+        assertNull(Util.normalizeServer("not an address"))
+        assertNull(Util.normalizeServer(""))
+    }
+}

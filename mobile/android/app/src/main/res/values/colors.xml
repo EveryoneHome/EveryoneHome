@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="cream">#F7F3EC</color>
+    <color name="paper">#FBF9F5</color>
+    <color name="line">#E7E0D4</color>
+    <color name="ink">#2B2A27</color>
+    <color name="ink2">#4A463F</color>
+    <color name="ink3">#6B665D</color>
+    <color name="teal">#2F6B66</color>
+    <color name="teal_dark">#1F4D49</color>
+    <color name="sos">#B4492F</color>
+    <color name="peach">#E8B48C</color>
+</resources>

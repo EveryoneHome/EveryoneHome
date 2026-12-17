@@ -218,6 +218,12 @@ export const en = {
   alertOkay: '{name} is okay',
   alertPing: '{name} would like to know how you are',
   alertSosEnd: '{name} is okay now',
+  phoneSharingOn: "This phone shares with your circle, also when the app is closed. You can pause any time.",
+  phoneAllowTitle: "Let this phone share where you are",
+  phoneAllowBody: "So your circle sees you got home without asking. Only they can read it. You can pause any time.",
+  phoneAlwaysTitle: "Share also when the app is closed",
+  phoneAlwaysBody: "Choose “Allow all the time” so arrivals at your places reach your circle even with the app closed. Nothing else changes.",
+  phoneAllow: "Allow",
 } as const;
 
 export type Dict = { [K in keyof typeof en]: string };
