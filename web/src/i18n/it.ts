@@ -193,7 +193,7 @@ export const it: Dict = {
   deleteCircle: 'Elimina la cerchia',
   deleteCircleConfirm: 'Eliminare {circle} per tutti, con tutti i dati? Non si può annullare.',
   privacy: 'Privacy',
-  privacyLine: 'Cifrato sui tuoi dispositivi. Il tuo server vede solo dati cifrati e orari.',
+  privacyLine: 'Cifrato sui tuoi dispositivi. Il tuo server vede solo dati cifrati e orari, mai dove si trova qualcuno.',
   about: 'Informazioni',
 
   sos: 'SOS',

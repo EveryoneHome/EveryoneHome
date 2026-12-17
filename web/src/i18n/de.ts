@@ -193,7 +193,7 @@ export const de: Dict = {
   deleteCircle: 'Kreis löschen',
   deleteCircleConfirm: '{circle} für alle löschen, mit allen Daten? Das lässt sich nicht rückgängig machen.',
   privacy: 'Datenschutz',
-  privacyLine: 'Auf deinen Geräten verschlüsselt. Dein Server sieht nur verschlüsselte Daten und Zeiten.',
+  privacyLine: 'Auf deinen Geräten verschlüsselt. Dein Server sieht nur verschlüsselte Daten und Zeiten, nie, wo jemand ist.',
   about: 'Über',
 
   sos: 'SOS',
