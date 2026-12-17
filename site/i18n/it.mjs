@@ -159,6 +159,7 @@ export default {
       ['Modalità semplice', ['Nelle Impostazioni attiva “Modalità semplice”: testo grande e solo tre cose, chi è dove, “Sto bene” e aiuto. Perfetta per i nonni.']],
       ['Un telefono nuovo o un computer', ['Sul nuovo dispositivo apri l’indirizzo del tuo server: mostra un QR code. Sul vecchio telefono vai in “Cerchia” → “Ho un codice da inquadrare” e inquadralo.', 'Avete perso tutti i telefoni? Chi gestisce il server può creare un link di recupero: aprilo e scrivi il codice di recupero annotato quando è nata la cerchia.']],
       ['Uscire', ['Impostazioni → “Esci dalla cerchia”. Smetti subito di condividere e di vedere.']],
+      ['Non arrivano gli avvisi di arrivo?', ['Alcuni telefoni Android (Samsung, Xiaomi, Huawei, OnePlus…) fermano le app in background per risparmiare batteria. Nelle impostazioni del telefono metti l’uso della batteria di EveryoneHome su “Senza restrizioni” e la posizione su “Consenti sempre”.', 'Su iPhone apri Impostazioni → EveryoneHome → Posizione → “Sempre” e lascia attivo “Aggiornamento app in background”.']],
     ],
   },
   privacyPage: {

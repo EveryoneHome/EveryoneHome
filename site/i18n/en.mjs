@@ -159,6 +159,7 @@ export default {
       ['Simple mode', ['In Settings, turn on “Simple mode”: large text and just three things, who is where, “I’m okay” and help. Great for grandparents.']],
       ['A new phone or a computer', ['On the new device, open your server’s address. It shows a QR code. On your old phone, go to “Circle” → “I have a code to scan” and scan it.', 'Lost every phone? Whoever runs the server can make a recovery link; open it and type the recovery code written down when the circle was made.']],
       ['Leaving', ['Settings → “Leave the circle”. You stop sharing and seeing right away.']],
+      ['Arrivals don’t show up?', ['Some Android phones (Samsung, Xiaomi, Huawei, OnePlus…) stop apps in the background to save battery. In the phone settings, set EveryoneHome’s battery use to “Unrestricted” and allow location “All the time”.', 'On iPhone, check Settings → EveryoneHome → Location → “Always”, and keep “Background App Refresh” on.']],
     ],
   },
   privacyPage: {

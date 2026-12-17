@@ -159,6 +159,7 @@ export default {
       ['Einfacher Modus', ['Schalte in den Einstellungen den „Einfachen Modus“ ein: große Schrift und nur drei Dinge, wer wo ist, „Mir geht es gut“ und Hilfe. Ideal für Großeltern.']],
       ['Ein neues Handy oder ein Computer', ['Öffne auf dem neuen Gerät die Adresse deines Servers. Es zeigt einen QR-Code. Geh auf dem alten Handy zu „Kreis“ → „Ich habe einen Code zum Scannen“ und scanne ihn.', 'Alle Handys verloren? Wer den Server betreibt, kann einen Wiederherstellungslink erstellen. Öffne ihn und gib den Code ein, den du beim Anlegen des Kreises notiert hast.']],
       ['Austreten', ['Einstellungen → „Kreis verlassen“. Du teilst und siehst sofort nichts mehr.']],
+      ['Ankünfte kommen nicht an?', ['Manche Android-Handys (Samsung, Xiaomi, Huawei, OnePlus…) stoppen Apps im Hintergrund, um Akku zu sparen. Stell in den Einstellungen die Akkunutzung von EveryoneHome auf „Nicht eingeschränkt“ und den Standort auf „Immer zulassen“.', 'Auf dem iPhone: Einstellungen → EveryoneHome → Standort → „Immer“, und „Hintergrundaktualisierung“ eingeschaltet lassen.']],
     ],
   },
   privacyPage: {
