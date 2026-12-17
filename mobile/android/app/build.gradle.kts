@@ -29,7 +29,7 @@ android {
     }
 
     // The same crypto code the JVM tests check against spec/vectors.json.
-    sourceSets.getByName("main").java.srcDir("../../../crypto/kotlin/src/main/kotlin")
+    sourceSets.getByName("main").kotlin.directories.add("../../../crypto/kotlin/src/main/kotlin")
 
     signingConfigs {
         if (keystoreProps.getProperty("storeFile") != null) {
