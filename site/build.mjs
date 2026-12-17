@@ -23,6 +23,9 @@ if (process.env.SITE_ANALYTICS_SRC === 'off') delete cfg.analytics;
 else if (process.env.SITE_ANALYTICS_SRC) cfg.analytics = { ...cfg.analytics, src: process.env.SITE_ANALYTICS_SRC, websiteId: process.env.SITE_ANALYTICS_ID || cfg.analytics?.websiteId };
 const counter = cfg.analytics?.src && cfg.analytics?.websiteId ? cfg.analytics : null;
 export const analyticsOrigin = counter ? new URL(counter.src).origin : '';
+// Release news by email: a plain form that posts to the newsletter service.
+const news = cfg.newsletter?.action ? cfg.newsletter : null;
+export const formOrigin = news ? new URL(news.action).origin : '';
 // With a counter the privacy copy says so, honestly, in every language.
 const copy = (l) => {
   if (!counter) return l;
@@ -73,6 +76,23 @@ const mapArt = () => `<svg class="mapart" viewBox="0 0 360 420" aria-hidden="tru
 <circle cx="262" cy="196" r="30" fill="#2F6B66" fill-opacity=".1" stroke="#2F6B66" stroke-opacity=".35" stroke-dasharray="4 4"/>
 <path d="M150 250 C 170 230, 190 215, 215 205" stroke="#2F6B66" stroke-width="3" stroke-dasharray="1 7" stroke-linecap="round" fill="none"/>
 </svg>`;
+
+// Feature icons: one hand-drawn line set (24 px grid, round caps), teal on a
+// soft tile, so they look the same on every system, unlike emoji.
+const icons = {
+  map: '<path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/>',
+  places: '<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><path d="M9.5 11.5 12 9.3l2.5 2.2v2.5h-5z"/>',
+  sos: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.75"/><path d="m5.6 5.6 3.75 3.75M14.65 14.65l3.75 3.75M18.4 5.6l-3.75 3.75M9.35 14.65 5.6 18.4"/>',
+  simple: '<path d="m3 19 5.5-14L14 19M5.2 14h6.6"/><path d="m14.5 19 3.25-8L21 19M15.6 16.3h4.3"/>',
+  bell: '<path d="M6 10a6 6 0 0 1 12 0c0 5 2 7 2 7H4s2-2 2-7"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>',
+  key: '<circle cx="8" cy="15" r="4.5"/><path d="m11.3 11.7 8.7-8.7M16.5 6.5l2.5 2.5M14 9l2 2"/>',
+  assistant: '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z"/><path d="M12 7.2v5.6M9.2 10h5.6"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 2.7 2.8 15.3 0 18M12 3c-2.8 2.7-2.8 15.3 0 18"/>',
+  android: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M12 7.5v7M9 11.5l3 3 3-3M10.5 18.5h3"/>',
+  phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
+  browser: '<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 9h18M6.5 6.8h.01M9 6.8h.01"/>',
+};
+const icon = (n) => `<span class="ficon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${icons[n] ?? icons.places}</svg></span>`;
 
 const avatar = (glyph, i, cls = '') => `<span class="av ${cls}" style="--c:${palette[[3, 1, 2, 0][i % 4]]}">${esc(glyph)}</span>`;
 
@@ -156,6 +176,7 @@ const home = (l) => page(l, '', l.meta.title, l.meta.description, `
     <p class="lead">${esc(l.hero.lead)}</p>
     <p class="ctas"><a class="btn" href="${demoHref}">${esc(l.hero.ctaDemo)}</a><a class="btn ghost" href="#install">${esc(l.hero.ctaInstall)}</a></p>
     <p class="note">${esc(l.hero.note)}</p>
+    ${news ? `<p class="early"><span class="pill">${esc(l.updates.badge)}</span> ${esc(l.updates.short)} <a href="#updates">${esc(l.updates.shortLink)}</a></p>` : ''}
   </div>
   ${phone(l)}
 </div></section>
@@ -171,7 +192,7 @@ const home = (l) => page(l, '', l.meta.title, l.meta.description, `
 
 <section class="soft"><div class="wrap">
   <h2 class="title">${esc(l.features.title)}</h2>
-  <div class="features">${l.features.items.map(([e, t, d]) => `<div class="card"><span class="emoji" aria-hidden="true">${e}</span><h3>${esc(t)}</h3><p>${esc(d)}</p></div>`).join('')}</div>
+  <div class="features">${l.features.items.map(([e, t, d]) => `<div class="card">${icon(e)}<h3>${esc(t)}</h3><p>${esc(d)}</p></div>`).join('')}</div>
 </div></section>
 
 <section id="privacy"><div class="wrap">
@@ -204,13 +225,24 @@ const home = (l) => page(l, '', l.meta.title, l.meta.description, `
   <h2 class="title">${esc(l.download.title)}</h2>
   <p class="lead narrow">${esc(l.download.lead)}</p>
   <div class="grid3">
-    <a class="card dl" href="${repo}/releases"><span class="emoji" aria-hidden="true">🤖</span><h3>${esc(l.download.android)}</h3><p>${esc(l.download.androidNote)}</p></a>
-    <div class="card dl"><span class="emoji" aria-hidden="true">📱</span><h3>${esc(l.download.ios)}</h3><p>${esc(l.download.iosNote)}</p></div>
-    <div class="card dl"><span class="emoji" aria-hidden="true">🌐</span><h3>${esc(l.download.web)}</h3><p>${esc(l.download.webNote)}</p></div>
+    <a class="card dl" href="${repo}/releases">${icon('android')}<h3>${esc(l.download.android)}</h3><p>${esc(l.download.androidNote)}</p></a>
+    <div class="card dl">${icon('phone')}<h3>${esc(l.download.ios)}</h3><p>${esc(l.download.iosNote)}</p></div>
+    <div class="card dl">${icon('browser')}<h3>${esc(l.download.web)}</h3><p>${esc(l.download.webNote)}</p></div>
   </div>
 </div></section>
 
-<section><div class="wrap narrow-wrap">
+${news ? `<section id="updates"><div class="wrap narrow-wrap">
+  <div class="card calm news">
+    <h2>${esc(l.updates.title)}</h2>
+    <p>${esc(l.updates.lead)}</p>
+    <form class="news-form" action="${esc(news.action)}" method="post">
+      <label for="news-email">${esc(l.updates.label)}</label>
+      <div class="news-row"><input type="email" name="email" id="news-email" required autocomplete="email" inputmode="email" placeholder="${esc(l.updates.placeholder)}"><button class="btn" type="submit">${esc(l.updates.submit)}</button></div>
+    </form>
+    <p class="small">${esc(l.updates.privacy.replace('{name}', news.name))} <a href="${esc(news.link)}">${esc(l.updates.powered.replace('{name}', news.name))}</a></p>
+  </div>
+</div></section>
+` : ''}<section><div class="wrap narrow-wrap">
   <h2 class="title">${esc(l.faq.title)}</h2>
   ${l.faq.items.map(([q, a]) => `<details class="faq"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}
 </div></section>`);
@@ -284,7 +316,7 @@ const privacyPage = (l) => {
   return page(l, 'privacy/', `${p.meta} · EveryoneHome`, p.lead, `
 <section class="hero small-hero"><div class="wrap narrow-wrap"><h1>${esc(p.title)}</h1><p class="lead">${esc(p.lead)}</p></div></section>
 <section><div class="wrap narrow-wrap">
-  ${p.items.map(([t, d]) => `<h2>${esc(t)}</h2><p>${esc(d)}</p>`).join('')}
+  ${(news ? [...p.items.slice(0, -1), l.updates.item.map((x) => x.replace('{name}', news.name)), ...p.items.slice(-1)] : p.items).map(([t, d]) => `<h2>${esc(t)}</h2><p>${esc(d)}</p>`).join('')}
   <p class="links-row"><a href="${blob('docs/privacy-policy.md')}">${esc(p.linkPolicy)} →</a><a href="${blob('docs/threat-model.md')}">${esc(p.linkThreat)} →</a></p>
 </div></section>`);
 };

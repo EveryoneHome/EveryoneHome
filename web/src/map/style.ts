@@ -75,6 +75,8 @@ export interface TileInfo {
   glyphs_url?: string;
   /** Set on the public demo: how many hours a visitor stays. */
   demoHours?: number;
+  /** Photon-compatible address search, asked directly by the app. */
+  geocoder?: string;
 }
 
 export function buildStyle(info: TileInfo, theme: Theme, lang: string, base = ''): StyleSpecification {

@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { t } from '../i18n';
+import { useEffect, useRef, useState } from 'react';
+import { getLang, t } from '../i18n';
+import { searchAddress, type Found } from '../lib/geocode';
 import { Button, Card, Chip, Field, FieldGroup, Icon, placeIcons } from '../components/ui';
 import { MapView } from '../map/MapView';
 import type { Theme, TileInfo } from '../map/style';
@@ -9,8 +10,12 @@ import { confirmDialog, Panel } from './Panel';
 export function PlacesScreen({ circle, view, info, theme, onClose }: { circle: Circle; view: CircleView; info: TileInfo; theme: Theme; onClose: () => void }) {
   const [draft, setDraft] = useState<(Omit<Place, 'id'> & { id?: string }) | null>(null);
   const canEdit = view.me?.role !== 'viewer';
-  const here = () =>
-    navigator.geolocation?.getCurrentPosition((p) => setDraft((d) => d && { ...d, lat: p.coords.latitude, lon: p.coords.longitude }));
+  const [focus, setFocus] = useState<{ lat: number; lon: number; n: number } | null>(null);
+  const moveTo = (lat: number, lon: number) => {
+    setDraft((d) => d && { ...d, lat, lon });
+    setFocus((f) => ({ lat, lon, n: (f?.n ?? 0) + 1 }));
+  };
+  const here = () => navigator.geolocation?.getCurrentPosition((p) => moveTo(p.coords.latitude, p.coords.longitude));
   const center = view.me?.loc ?? view.people.find((p) => p.loc)?.loc ?? view.places[0];
   return (
     <Panel title={t('places')} onClose={onClose}>
@@ -28,7 +33,13 @@ export function PlacesScreen({ circle, view, info, theme, onClose }: { circle: C
                   </span>
                 </span>
                 {canEdit && (
-                  <Button variant="ghost" onClick={() => setDraft(p)}>
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      setDraft(p);
+                      setFocus((f) => ({ lat: p.lat, lon: p.lon, n: (f?.n ?? 0) + 1 }));
+                    }}
+                  >
                     ✎
                     <span className="sr-only">{p.name}</span>
                   </Button>
@@ -38,7 +49,14 @@ export function PlacesScreen({ circle, view, info, theme, onClose }: { circle: C
           </ul>
           {view.places.length === 0 && <p className="small">{t('noPlaces')}</p>}
           {canEdit && (
-            <Button onClick={() => setDraft({ name: '', lat: center?.lat ?? 45.4642, lon: center?.lon ?? 9.19, r: 150, icon: view.places.length ? 'pin' : 'home' })}>
+            <Button
+              onClick={() => {
+                const lat = center?.lat ?? 45.4642;
+                const lon = center?.lon ?? 9.19;
+                setDraft({ name: '', lat, lon, r: 150, icon: view.places.length ? 'pin' : 'home' });
+                setFocus((f) => ({ lat, lon, n: (f?.n ?? 0) + 1 }));
+              }}
+            >
               <Icon name="plus" /> {t('addPlace')}
             </Button>
           )}
@@ -56,8 +74,12 @@ export function PlacesScreen({ circle, view, info, theme, onClose }: { circle: C
           <Field label={t('placeName')}>
             <input className="input" required maxLength={40} value={draft.name} placeholder={t('placeNamePlaceholder')} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
           </Field>
+          {info.geocoder && <AddressSearch base={info.geocoder} near={center ?? undefined} onPick={(f) => {
+            moveTo(f.lat, f.lon);
+            if (!draft.name.trim()) setDraft((d) => d && { ...d, lat: f.lat, lon: f.lon, name: f.label.split(',')[0].slice(0, 40) });
+          }} />}
           <div style={{ position: 'relative', height: 280, borderRadius: 16, overflow: 'hidden' }}>
-            <MapView info={info} theme={theme} people={[]} places={[]} draft={draft} onMapClick={(lat, lon) => setDraft({ ...draft, lat, lon })} />
+            <MapView info={info} theme={theme} people={[]} places={[]} draft={draft} focus={focus} onMapClick={(lat, lon) => setDraft({ ...draft, lat, lon })} />
           </div>
           <p className="tiny">{t('placeTapMap')}</p>
           <Button type="button" variant="secondary" onClick={here}>
@@ -104,5 +126,84 @@ export function PlacesScreen({ circle, view, info, theme, onClose }: { circle: C
         </p>
       </Card>
     </Panel>
+  );
+}
+
+/** Find a place by its address. Asked straight from this device to the
+ * address service, never through the circle's server. */
+function AddressSearch({ base, near, onPick }: { base: string; near?: { lat: number; lon: number }; onPick: (f: Found) => void }) {
+  const [q, setQ] = useState('');
+  const [found, setFound] = useState<Found[] | null>(null);
+  const [state, setState] = useState<'idle' | 'busy' | 'error'>('idle');
+  const ctl = useRef<AbortController | null>(null);
+  useEffect(() => () => ctl.current?.abort(), []);
+  const run = async () => {
+    const text = q.trim();
+    if (text.length < 3) return;
+    ctl.current?.abort();
+    const c = new AbortController();
+    ctl.current = c;
+    setState('busy');
+    try {
+      setFound(await searchAddress(base, text, near, getLang(), c.signal));
+      setState('idle');
+    } catch (e) {
+      if (!c.signal.aborted) setState('error');
+    }
+  };
+  let host = '';
+  try {
+    host = new URL(base).host;
+  } catch {
+    /* shown without a host */
+  }
+  return (
+    <div className="stack">
+      <Field label={t('placeAddress')}>
+        <div className="row">
+          <input
+            className="input grow"
+            type="search"
+            enterKeyHint="search"
+            autoComplete="street-address"
+            value={q}
+            placeholder={t('placeAddressPlaceholder')}
+            onChange={(e) => setQ(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                void run();
+              }
+            }}
+          />
+          <Button type="button" variant="secondary" disabled={state === 'busy' || q.trim().length < 3} onClick={() => void run()}>
+            {t('placeAddressFind')}
+          </Button>
+        </div>
+      </Field>
+      {state === 'error' && <p className="small" role="alert">{t('placeAddressError')}</p>}
+      {found && found.length === 0 && state === 'idle' && <p className="small">{t('placeAddressNone')}</p>}
+      {found && found.length > 0 && (
+        <ul className="list" aria-label={t('placeAddressResults')}>
+          {found.map((f, i) => (
+            <li key={i}>
+              <button
+                type="button"
+                className="list-row address-hit"
+                onClick={() => {
+                  onPick(f);
+                  setFound(null);
+                  setQ(f.label);
+                }}
+              >
+                <Icon name="pin" />
+                <span className="grow">{f.label}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="tiny">{t('placeAddressPrivacy', { host })}</p>
+    </div>
   );
 }

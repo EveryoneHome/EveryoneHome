@@ -15,7 +15,7 @@ export function App() {
   const [info, setInfo] = useState<TileInfo>({ pmtiles: false });
 
   useEffect(() => {
-    new Api('').info().then((i) => setInfo({ pmtiles: i.pmtiles, tiles_url: i.tiles_url, demoHours: i.demo_hours }), () => undefined);
+    new Api('').info().then((i) => setInfo({ pmtiles: i.pmtiles, tiles_url: i.tiles_url, demoHours: i.demo_hours, geocoder: i.geocoder }), () => undefined);
   }, []);
 
   useEffect(() => {

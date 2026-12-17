@@ -16,6 +16,10 @@ type Config struct {
 	PublicURL string // EH_PUBLIC_URL, the address people open, used in invite links
 	// TilesURL is a raster tile template ({z}/{x}/{y}); empty means OpenStreetMap.
 	TilesURL string // EH_TILES_URL
+	// GeocoderURL is a Photon-compatible address search (/api?q=), called by
+	// the app directly so the server never sees what is searched. "off" hides
+	// address search.
+	GeocoderURL string // EH_GEOCODER_URL, default https://photon.komoot.io/api
 	// PMTiles is a .pmtiles file served by the binary for zero external requests.
 	PMTiles string // EH_PMTILES, default <data>/map.pmtiles when it exists
 	// TelegramAPI is the Telegram Bot API base, replaced by a fake in tests.
@@ -40,6 +44,7 @@ func FromEnv() Config {
 		PublicURL:   strings.TrimRight(os.Getenv("EH_PUBLIC_URL"), "/"),
 		TilesURL:    os.Getenv("EH_TILES_URL"),
 		PMTiles:     os.Getenv("EH_PMTILES"),
+		GeocoderURL: env("EH_GEOCODER_URL", "https://photon.komoot.io/api"),
 		TelegramAPI: env("EH_TELEGRAM_API", "https://api.telegram.org"),
 		TrustProxy:  os.Getenv("EH_TRUST_PROXY") == "1" || os.Getenv("EH_TRUST_PROXY") == "true",
 		EventDays:   7,
@@ -47,6 +52,9 @@ func FromEnv() Config {
 	}
 	if n, err := strconv.Atoi(os.Getenv("EH_EVENT_DAYS")); err == nil && n > 0 {
 		c.EventDays = n
+	}
+	if c.GeocoderURL == "off" {
+		c.GeocoderURL = ""
 	}
 	if c.PMTiles == "" {
 		p := filepath.Join(c.DataDir, "map.pmtiles")
