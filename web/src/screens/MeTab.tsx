@@ -118,6 +118,17 @@ type Perm = Extract<FromNative, { type: 'permission' }>;
 function PhoneSharing() {
   const [perm, setPerm] = useState<Perm | null>(null);
   useEffect(() => onNative((m) => m.type === 'permission' && setPerm(m)), []);
+  if (perm?.location === 'always' && perm.notifications && perm.battery === 'limited') {
+    return (
+      <Card tone="teal">
+        <div className="stack">
+          <strong>{t('phoneBatteryTitle')}</strong>
+          <p className="small">{t('phoneBatteryBody')}</p>
+          <Button variant="secondary" onClick={() => toNative({ type: 'batterySettings' })}>{t('phoneBattery')}</Button>
+        </div>
+      </Card>
+    );
+  }
   if (perm?.location === 'always' && perm.notifications) {
     return (
       <p className="tiny row" style={{ gap: 6 }}>

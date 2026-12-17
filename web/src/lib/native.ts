@@ -11,13 +11,14 @@ export type ToNative =
   | { type: 'scan' }
   | { type: 'sos'; active: boolean }
   | { type: 'requestLocation' }
+  | { type: 'batterySettings' }
   | { type: 'open'; url: string }
   | { type: 'haptic' };
 
 export type FromNative =
   | { type: 'scanResult'; text: string | null }
   | { type: 'location'; lat: number; lon: number; acc: number; bat?: number; charging?: boolean; t: number; mode?: string }
-  | { type: 'permission'; location: 'always' | 'foreground' | 'denied' | 'unknown'; notifications: boolean }
+  | { type: 'permission'; location: 'always' | 'foreground' | 'denied' | 'unknown'; notifications: boolean; battery?: 'ok' | 'limited' }
   | { type: 'resume' }
   | { type: 'platform'; platform: 'ios' | 'android'; version: string };
 

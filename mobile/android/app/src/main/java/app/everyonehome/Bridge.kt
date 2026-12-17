@@ -54,6 +54,7 @@ class Bridge(private val activity: MainActivity) {
             }
             "scan" -> activity.startScan()
             "requestLocation" -> activity.requestLocation()
+            "batterySettings" -> activity.openBatterySettings()
             "open" -> activity.openExternal(m.optString("url"))
             "haptic" -> activity.haptic(long = false)
         }

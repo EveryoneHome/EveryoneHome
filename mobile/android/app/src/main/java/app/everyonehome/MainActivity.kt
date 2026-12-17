@@ -76,6 +76,8 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         visible = true
         send(JSONObject().put("type", "resume"))
+        // Back from the system settings: the web app shows what is allowed now.
+        sendPermissions()
     }
 
     override fun onPause() {
@@ -371,8 +373,21 @@ class MainActivity : AppCompatActivity() {
         send(
             JSONObject().put("type", "permission")
                 .put("location", if (always) "always" else if (fine) "foreground" else "denied")
-                .put("notifications", notif),
+                .put("notifications", notif)
+                .put("battery", if (batteryUnrestricted()) "ok" else "limited"),
         )
+    }
+
+    private fun batteryUnrestricted(): Boolean {
+        val pm = getSystemService(POWER_SERVICE) as android.os.PowerManager
+        return pm.isIgnoringBatteryOptimizations(packageName)
+    }
+
+    /** Opens the system list where the person can let EveryoneHome run freely. No special permission needed. */
+    fun openBatterySettings() {
+        val list = Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+        val details = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+        runCatching { startActivity(list) }.onFailure { runCatching { startActivity(details) } }
     }
 
     companion object {
