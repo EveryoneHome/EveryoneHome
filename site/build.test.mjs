@@ -1,0 +1,46 @@
+// node --test site/build.test.mjs
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { build, banned } from './build.mjs';
+
+const dist = join(dirname(fileURLToPath(import.meta.url)), 'dist');
+const walk = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
+
+test('builds every page in every language', () => {
+  assert.equal(build(), 12);
+  for (const lang of ['', 'it/', 'de/']) {
+    for (const p of ['index.html', 'invited/index.html', 'press/index.html', 'privacy/index.html']) {
+      const html = readFileSync(join(dist, lang, p), 'utf8');
+      assert.match(html, /<html lang="(en|it|de)">/);
+      assert.match(html, /<h1>/);
+    }
+  }
+});
+
+test('loads nothing from other sites and sets no cookies', () => {
+  for (const f of walk(dist).filter((f) => f.endsWith('.html') || f.endsWith('.css'))) {
+    const s = readFileSync(f, 'utf8');
+    // Only links (a href) may point elsewhere; nothing is loaded from other hosts.
+    for (const m of s.matchAll(/<(script|img|link|iframe|source)[^>]*(src|href)="(https?:)?\/\/[^"]*"/g)) {
+      if (m[0].includes('rel="alternate"')) continue;
+      assert.fail(`${f}: loads ${m[0]}`);
+    }
+    assert.doesNotMatch(s, /url\((https?:)?\/\//, `${f}: external url() in CSS`);
+    assert.doesNotMatch(s, /<script/, `${f}: has a script`);
+    assert.doesNotMatch(s, /document\.cookie|localStorage/, f);
+  }
+});
+
+test('never sounds like a control app', () => {
+  for (const f of walk(dist).filter((f) => f.endsWith('.html'))) {
+    const text = readFileSync(f, 'utf8').replace(/<[^>]+>/g, ' ');
+    assert.doesNotMatch(text, banned, f);
+  }
+  assert.match('we track you', banned);
+  assert.match('Kontrolle', banned);
+  assert.match('controllo', banned);
+  assert.doesNotMatch('no trackers', banned);
+});

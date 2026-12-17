@@ -1,4 +1,4 @@
-<p align="center"><img src="brand/logo.svg" alt="" width="96"></p>
+<p align="center"><img src="site/assets/screens/phone-en.png" alt="EveryoneHome on a phone: the circle's map and who is where" width="300"></p>
 
 # EveryoneHome
 
@@ -40,7 +40,8 @@ Open the setup link, create your circle, and invite the others with a QR code.
 | `web/` | the web app (React, TypeScript, Vite, MapLibre) |
 | `mobile/android`, `mobile/ios` | the native apps |
 | `deploy/` | Docker Compose, Helm, Home Assistant, Umbrel and other app catalogs |
-| `site/` | the website |
+| `site/` | the website (EN/IT/DE, no trackers) and press kit |
+| `brand/` | logo, wordmark, colours and voice |
 | `docs/` | [install](docs/install.md), [threat model](docs/threat-model.md), [privacy policy](docs/privacy-policy.md), [Telegram](docs/telegram.md), [MCP](docs/mcp.md), [demo](docs/demo.md) |
 
 ## Development

@@ -1,7 +1,7 @@
 VERSION ?= dev
 BIN := bin/everyonehome
 
-.PHONY: build test test-web e2e lint vuln web docker run demo vectors android ios helm clean
+.PHONY: build test test-web e2e lint vuln web docker run demo vectors android ios helm clean site
 
 build: web
 	CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version=$(VERSION)" -o $(BIN) ./cmd/everyonehome
@@ -26,6 +26,9 @@ ios:
 
 helm:
 	helm lint deploy/helm/everyonehome
+
+site:
+	node site/build.mjs && node --test site/build.test.mjs
 
 lint:
 	gofmt -l . | (! grep .) || (echo "gofmt needed" && exit 1)
