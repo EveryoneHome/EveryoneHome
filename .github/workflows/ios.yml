@@ -1,0 +1,48 @@
+name: iOS
+
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths: ["mobile/ios/**", "crypto/swift/**", ".github/workflows/ios.yml"]
+  pull_request:
+    paths: ["mobile/ios/**", "crypto/swift/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    name: iOS app (unit tests, device build)
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode
+        run: xcodebuild -version
+      - name: Generate the project (XcodeGen)
+        working-directory: mobile/ios
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Unit tests on a simulator
+        working-directory: mobile/ios
+        run: |
+          sim=$(xcrun simctl list devices available | sed -n 's/^[[:space:]]*//; s/ (.*//; /^iPhone/p' | head -1)
+          echo "simulator: $sim"
+          xcodebuild -project EveryoneHome.xcodeproj -scheme EveryoneHome -configuration Debug \
+            -derivedDataPath build -destination "platform=iOS Simulator,name=$sim" test
+      - name: Device build (unsigned) and no third-party libraries
+        working-directory: mobile/ios
+        run: |
+          xcodebuild -project EveryoneHome.xcodeproj -scheme EveryoneHome -configuration Release \
+            -derivedDataPath build -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
+          app=build/Build/Products/Release-iphoneos/EveryoneHome.app
+          test -f "$app/EveryoneHome"
+          third=$(otool -L "$app/EveryoneHome" | tail -n +2 | grep -vE '/System/Library/|/usr/lib/|@rpath/libswift' || true)
+          if [ -n "$third" ]; then echo "third-party libraries:"; echo "$third"; exit 1; fi
+          echo "$app ($(du -sk $app | cut -f1) KB), no third-party libraries"
