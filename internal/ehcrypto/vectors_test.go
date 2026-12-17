@@ -30,6 +30,7 @@ type wrapVector struct {
 	RecipientPrivateHex string `json:"recipient_private_hex"`
 	RecipientPublic     string `json:"recipient_public"`
 	EphemeralPrivateHex string `json:"ephemeral_private_hex"`
+	EphemeralPublic     string `json:"ephemeral_public"`
 	NonceHex            string `json:"nonce_hex"`
 	CircleID            string `json:"circle_id"`
 	Epoch               int    `json:"epoch"`
@@ -112,7 +113,8 @@ func build(t *testing.T) vectorFile {
 		if err != nil {
 			t.Fatal(err)
 		}
-		vf.Wrap = append(vf.Wrap, wrapVector{"wrap-" + string(rune('a'+i)), hex.EncodeToString(ck), hex.EncodeToString(rk.Private()), rk.Public(), hex.EncodeToString(eph), hex.EncodeToString(nonce), "c_test", ep, w})
+		ek, _ := DeviceKeyFromPrivate(eph)
+		vf.Wrap = append(vf.Wrap, wrapVector{"wrap-" + string(rune('a'+i)), hex.EncodeToString(ck), hex.EncodeToString(rk.Private()), rk.Public(), hex.EncodeToString(eph), ek.Public(), hex.EncodeToString(nonce), "c_test", ep, w})
 	}
 	code := "abcd-efgh-jkmn-pqrs-tvwo"
 	salt, nonce, ck := seq(0x70, 16), seq(0x90, 12), seq(0x50, 32)
