@@ -59,6 +59,27 @@ jobs:
           path: web/test-results/
           retention-days: 7
 
+  site:
+    name: Website (build, no trackers, a11y)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+        working-directory: web
+      - run: node --test site/build.test.mjs
+      - run: npx playwright install --with-deps chromium
+        working-directory: web
+      - run: |
+          (cd site/dist && python3 -m http.server 8765 &) && sleep 1
+          node site/a11y.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: website
+          path: site/dist/
+          retention-days: 14
+
   docker:
     name: Docker image (amd64 + arm64)
     runs-on: ubuntu-latest
