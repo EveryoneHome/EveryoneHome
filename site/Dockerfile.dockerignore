@@ -1,0 +1,10 @@
+# The site image needs site/, which the root .dockerignore leaves out.
+.git
+data
+bin
+**/node_modules
+mobile
+docs
+web/storybook-static
+web/test-results
+site/dist
