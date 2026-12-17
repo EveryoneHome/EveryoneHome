@@ -32,7 +32,7 @@ jobs:
           pip install --quiet yq
           for f in $(find deploy packaging -name '*.yml' -o -name '*.yaml' | grep -v '/templates/'); do yq . "$f" > /dev/null && echo "ok $f"; done
       - name: Unraid template is well-formed XML
-        run: xmllint --noout deploy/unraid/everyonehome.xml
+        run: python3 -c "import sys,xml.dom.minidom as m; m.parse(sys.argv[1])" deploy/unraid/everyonehome.xml
       - name: The image runs with a read-only root and answers /healthz
         run: |
           docker build -t everyonehome:check .
