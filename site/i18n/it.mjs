@@ -179,4 +179,10 @@ export default {
     linkPolicy: 'Modello di informativa dell’app',
     linkThreat: 'Modello delle minacce',
   },
+  // Usate al posto delle righe sopra quando il sito conta le visite (site.config.json "analytics").
+  counted: {
+    point: ['Nessuna terza parte', 'L’app non ha analytics, pubblicità o crash reporter. Questo sito conta solo le visite, con Umami ospitato da noi: niente cookie, niente che ti segua altrove.'],
+    footer: 'Niente cookie. Le visite sono contate in forma anonima con Umami, ospitato da noi.',
+    item: ['Conteggio anonimo delle visite', 'Contiamo le visite con Umami, che gira su un nostro server. Non imposta cookie, non conserva indirizzi IP e non può seguirti su altri siti; vediamo solo totali come pagine, paesi e browser. Niente pubblicità, pixel, video incorporati, font esterni o altri script. Se blocchi il contatore, il sito funziona uguale.'],
+  },
 };

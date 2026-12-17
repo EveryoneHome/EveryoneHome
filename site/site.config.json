@@ -2,5 +2,10 @@
   "repo": "https://github.com/EveryoneHome/EveryoneHome",
   "demoUrl": "https://demo.everyonehome.app/demo",
   "baseUrl": "https://everyonehome.app",
-  "image": "ghcr.io/everyonehome/everyonehome:0.1.0"
+  "image": "ghcr.io/everyonehome/everyonehome:0.1.0",
+  "analytics": {
+    "src": "https://analytics.pixari.dev/script.js",
+    "websiteId": "1dbd6d71-8cc3-4f6a-a920-841740e972cb",
+    "name": "Umami"
+  }
 }

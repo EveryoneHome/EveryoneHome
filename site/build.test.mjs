@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { build, banned } from './build.mjs';
+import { build, banned, analyticsOrigin } from './build.mjs';
 
 const dist = join(dirname(fileURLToPath(import.meta.url)), 'dist');
 const walk = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
@@ -20,16 +20,20 @@ test('builds every page in every language', () => {
   }
 });
 
-test('loads nothing from other sites and sets no cookies', () => {
+test('loads nothing from other sites but the visit counter, and sets no cookies', () => {
   for (const f of walk(dist).filter((f) => f.endsWith('.html') || f.endsWith('.css'))) {
     const s = readFileSync(f, 'utf8');
     // Only links (a href) may point elsewhere; nothing is loaded from other hosts.
     for (const m of s.matchAll(/<(script|img|link|iframe|source)[^>]*(src|href)="(https?:)?\/\/[^"]*"/g)) {
       if (m[0].includes('rel="alternate"')) continue;
+      // The one allowed script: the self-hosted, cookieless visit counter.
+      if (analyticsOrigin && /^<script defer src="/.test(m[0]) && m[0].includes(`src="${analyticsOrigin}/`)) continue;
       assert.fail(`${f}: loads ${m[0]}`);
     }
     assert.doesNotMatch(s, /url\((https?:)?\/\//, `${f}: external url() in CSS`);
-    assert.doesNotMatch(s, /<script/, `${f}: has a script`);
+    // No inline scripts, and no script but the counter.
+    assert.equal((s.match(/<script/g) || []).length, f.endsWith('.html') && analyticsOrigin ? 1 : 0, `${f}: scripts`);
+    assert.doesNotMatch(s, /<script(?![^>]*\ssrc=)/, `${f}: inline script`);
     assert.doesNotMatch(s, /document\.cookie|localStorage/, f);
   }
 });

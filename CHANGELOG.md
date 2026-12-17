@@ -3,7 +3,7 @@
 All notable changes. Versions follow [semantic versioning](https://semver.org);
 the format follows [Keep a Changelog](https://keepachangelog.com).
 
-## [0.1.0] - unreleased
+## [0.1.0] - 2026-12-17
 
 The first release: a calm, private way for a circle of people (a family,
 partners, friends) to know everyone got home.

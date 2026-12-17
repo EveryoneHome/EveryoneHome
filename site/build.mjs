@@ -1,5 +1,7 @@
 // Builds the EveryoneHome website into site/dist: plain HTML and CSS, no
-// JavaScript, no cookies, no third-party requests. Run: node site/build.mjs
+// JavaScript of its own, no cookies. The one optional script is a
+// self-hosted, cookieless visit counter (Umami), set in site.config.json.
+// Run: node site/build.mjs
 import { crc32 } from 'node:zlib';
 import { mkdirSync, writeFileSync, readFileSync, copyFileSync, existsSync, readdirSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -15,7 +17,24 @@ const cfg = JSON.parse(readFileSync(join(here, 'site.config.json'), 'utf8'));
 // A deployment can set its own addresses without editing the file.
 if (process.env.SITE_BASE_URL) cfg.baseUrl = process.env.SITE_BASE_URL.replace(/\/+$/, '');
 if (process.env.SITE_DEMO_URL) cfg.demoUrl = process.env.SITE_DEMO_URL;
-const langs = [en, it, de];
+// Visit counting: SITE_ANALYTICS_SRC and SITE_ANALYTICS_ID override the file;
+// SITE_ANALYTICS_SRC=off turns it off (forks start with their own config).
+if (process.env.SITE_ANALYTICS_SRC === 'off') delete cfg.analytics;
+else if (process.env.SITE_ANALYTICS_SRC) cfg.analytics = { ...cfg.analytics, src: process.env.SITE_ANALYTICS_SRC, websiteId: process.env.SITE_ANALYTICS_ID || cfg.analytics?.websiteId };
+const counter = cfg.analytics?.src && cfg.analytics?.websiteId ? cfg.analytics : null;
+export const analyticsOrigin = counter ? new URL(counter.src).origin : '';
+// With a counter the privacy copy says so, honestly, in every language.
+const copy = (l) => {
+  if (!counter) return l;
+  const { point, footer, item } = l.counted;
+  return {
+    ...l,
+    privacy: { ...l.privacy, points: l.privacy.points.map((p, i) => (i === 2 ? point : p)) },
+    footer: { ...l.footer, noTrackers: footer },
+    privacyPage: { ...l.privacyPage, items: l.privacyPage.items.map((p, i) => (i === 1 ? item : p)) },
+  };
+};
+const langs = [en, it, de].map(copy);
 const repo = cfg.repo;
 const blob = (p) => `${repo}/blob/main/${p}`;
 const tree = (p) => `${repo}/tree/main/${p}`;
@@ -90,6 +109,7 @@ ${cfg.baseUrl ? `<meta property="og:image" content="${cfg.baseUrl}/assets/og.png
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/site.css">
 ${langs.map((x) => `<link rel="alternate" hreflang="${x.lang}" href="${cfg.baseUrl}${prefix(x)}${path}">`).join('\n')}
+${counter ? `<script defer src="${esc(counter.src)}" data-website-id="${esc(counter.websiteId)}"></script>` : ''}
 </head>`;
 
 const header = (l, path) => `<a class="skip" href="#main">${l.lang === 'it' ? 'Vai al contenuto' : l.lang === 'de' ? 'Zum Inhalt' : 'Skip to content'}</a>

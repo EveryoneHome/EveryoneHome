@@ -22,7 +22,7 @@
 - **A recovery code**, so losing every phone doesn't lose the circle (`everyonehome admin recovery-link`), plus an encrypted backup of people and places.
 - **An MCP server** that runs on your computer, so your assistant can answer "is everyone home?" without your server ever seeing a name.
 - **Installs everywhere** OpenTodo does: Docker Compose, Home Assistant, Umbrel, CasaOS, Runtipi, TrueNAS, Unraid, Synology, Portainer, Podman, Cosmos, Coolify, CapRover, Dokploy, Easypanel, Kubernetes, Fly.io, Render, Railway and Debian/RPM/Alpine packages ([deploy/](deploy)).
-- **A website** with a plain-words guide and a page for people who just got an invite ([site/](site)), no trackers.
+- **A website** with a plain-words guide and a page for people who just got an invite ([site/](site)), no cookies (visits counted with self-hosted, cookieless Umami).
 
 ## Quick start
 
@@ -43,7 +43,7 @@ Open the setup link, create your circle, write down the recovery code, and invit
 | `web/` | the web app (React, TypeScript, Vite, MapLibre) |
 | `mobile/android`, `mobile/ios` | the native apps |
 | `deploy/` | Docker Compose, Helm, Home Assistant, Umbrel and other app catalogs |
-| `site/` | the website (EN/IT/DE, no trackers) and press kit |
+| `site/` | the website (EN/IT/DE, no cookies) and press kit |
 | `brand/` | logo, wordmark, colours and voice |
 | `docs/` | [install](docs/install.md), [threat model](docs/threat-model.md), [privacy policy](docs/privacy-policy.md), [Telegram](docs/telegram.md), [MCP](docs/mcp.md), [demo](docs/demo.md), [Android battery](docs/android-battery.md), [store submission](docs/store-submission.md) |
 

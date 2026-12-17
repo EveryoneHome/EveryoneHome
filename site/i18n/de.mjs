@@ -179,4 +179,10 @@ export default {
     linkPolicy: 'Vorlage der App-Datenschutzerklärung',
     linkThreat: 'Bedrohungsmodell',
   },
+  // Ersetzen die Zeilen oben, wenn die Website Besuche zählt (site.config.json "analytics").
+  counted: {
+    point: ['Keine Dritten', 'Die App hat keine Analyse, keine Werbung, keine Absturzberichte. Diese Website zählt nur Besuche, mit Umami auf unserem eigenen Server: keine Cookies, nichts, was dir folgt.'],
+    footer: 'Keine Cookies. Besuche werden anonym mit selbst gehostetem Umami gezählt.',
+    item: ['Anonyme Besuchszählung', 'Wir zählen Seitenaufrufe mit Umami auf unserem eigenen Server. Es setzt keine Cookies, speichert keine IP-Adressen und kann dir nicht auf andere Seiten folgen; wir sehen nur Summen wie Seiten, Länder und Browser. Keine Werbung, Pixel, eingebetteten Videos, externen Schriften oder anderen Skripte. Blockierst du den Zähler, ändert sich an der Website nichts.'],
+  },
 };
