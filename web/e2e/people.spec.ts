@@ -17,7 +17,11 @@ function newSetupCode(): string {
 async function person(browser: Browser): Promise<Page> {
   const ctx = await browser.newContext({ geolocation: { latitude: 44.4949, longitude: 11.3426 }, permissions: ['geolocation'] });
   const page = await ctx.newPage();
-  await page.route('**/no-tiles/**', (r) => r.fulfill({ body: PNG, contentType: 'image/png' }));
+  // Tiles arrive slowly, like on a real phone: the map is still loading.
+  await page.route('**/no-tiles/**', async (r) => {
+    await new Promise((ok) => setTimeout(ok, 300));
+    await r.fulfill({ body: PNG, contentType: 'image/png' }).catch(() => undefined);
+  });
   // A stand-in for the address search (Photon's answer format).
   await page.route('**/no-geo/api**', (r) =>
     r.fulfill({
@@ -205,6 +209,14 @@ test('a place, and a calm note when someone arrives', async ({ browser }) => {
   await anna.getByRole('button', { name: 'Find' }).click();
   await anna.getByRole('list', { name: 'Addresses found' }).getByRole('button', { name: /Liceo Galvani, Via Castiglione 38, Bologna/ }).click();
   await expect(anna.getByLabel('Name')).toHaveValue('Liceo Galvani');
+  // The map goes there and a pin marks the spot, even while tiles still load.
+  const map = await anna.getByRole('dialog', { name: 'Places' }).locator('.map').boundingBox();
+  await expect
+    .poll(async () => {
+      const pin = await anna.locator('.draft-pin').boundingBox();
+      return !!pin && !!map && Math.abs(pin.x + pin.width / 2 - (map.x + map.width / 2)) < 40 && Math.abs(pin.y + pin.height - (map.y + map.height / 2)) < 40;
+    })
+    .toBe(true);
   await expect(anna.getByText(/never sees it/)).toBeVisible();
   await anna.getByRole('button', { name: 'Save' }).click();
   await expect(anna.getByRole('dialog', { name: 'Places' }).locator('.person-name', { hasText: 'Liceo Galvani' })).toBeVisible();
