@@ -111,3 +111,13 @@ test('setup and join pages are accessible', async ({ page }) => {
   await page.goto('/pair');
   await expectAccessible(page);
 });
+
+test('the app still opens without a connection', async ({ page, context }) => {
+  await page.goto('/');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload(); // now under the service worker
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByText('EveryoneHome').first()).toBeVisible();
+  await context.setOffline(false);
+});
