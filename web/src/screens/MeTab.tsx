@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { t } from '../i18n';
 import { Avatar, Button, Card, Chip, Icon } from '../components/ui';
-import { isNative } from '../lib/native';
+import { isNative, onNative, toNative, type FromNative } from '../lib/native';
 import type { Prefs } from '../lib/session';
 import type { Circle, CircleView } from '../lib/state';
 import { statusOf } from '../lib/status';
@@ -95,6 +95,7 @@ export function MeTab({ circle, view, prefs, setPrefs }: { circle: Circle; view:
             <Icon name="lock" size={18} /> {t('serverCantRead')}
           </p>
         </section>
+        {isNative() && me.role !== 'viewer' && <PhoneSharing />}
         {!isNative() && me.role !== 'viewer' && (
           <Card>
             <div className="stack">
@@ -108,5 +109,29 @@ export function MeTab({ circle, view, prefs, setPrefs }: { circle: Circle; view:
         )}
       </div>
     </div>
+  );
+}
+
+type Perm = Extract<FromNative, { type: 'permission' }>;
+
+/** On the phone: what the app may do, and a calm way to allow more. */
+function PhoneSharing() {
+  const [perm, setPerm] = useState<Perm | null>(null);
+  useEffect(() => onNative((m) => m.type === 'permission' && setPerm(m)), []);
+  if (perm?.location === 'always' && perm.notifications) {
+    return (
+      <p className="tiny row" style={{ gap: 6 }}>
+        <Icon name="check" size={16} /> {t('phoneSharingOn')}
+      </p>
+    );
+  }
+  return (
+    <Card tone="teal">
+      <div className="stack">
+        <strong>{perm?.location === 'foreground' ? t('phoneAlwaysTitle') : t('phoneAllowTitle')}</strong>
+        <p className="small">{perm?.location === 'foreground' ? t('phoneAlwaysBody') : t('phoneAllowBody')}</p>
+        <Button onClick={() => toNative({ type: 'requestLocation' })}>{t('phoneAllow')}</Button>
+      </div>
+    </Card>
   );
 }

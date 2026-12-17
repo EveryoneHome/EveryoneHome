@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="start_title">Ciao</string>
+    <string name="start_body">EveryoneHome vive su un server gestito da qualcuno della tua cerchia. Incolla il link d\'invito che hai ricevuto, o l\'indirizzo del server.</string>
+    <string name="start_label">Link d\'invito o indirizzo del server</string>
+    <string name="start_continue">Continua</string>
+    <string name="start_scan">Scansiona un QR d\'invito</string>
+    <string name="start_bad_address">Non sembra un indirizzo. Prova https://casa.esempio.it</string>
+    <string name="start_unreachable">Non trovo un server EveryoneHome a quell\'indirizzo. Controlla l\'indirizzo e la connessione.</string>
+    <string name="start_privacy">Gratis e open source. Tutto quello che condividi è cifrato sul tuo telefono.</string>
+</resources>

@@ -207,4 +207,10 @@ export const de: Dict = {
   alertOkay: '{name} geht es gut',
   alertPing: '{name} möchte wissen, wie es dir geht',
   alertSosEnd: '{name} geht es wieder gut',
+  phoneSharingOn: "Dieses Handy teilt mit deinem Kreis, auch wenn die App geschlossen ist. Du kannst jederzeit pausieren.",
+  phoneAllowTitle: "Lass dieses Handy teilen, wo du bist",
+  phoneAllowBody: "So sieht dein Kreis, dass du gut angekommen bist, ohne zu fragen. Nur sie können es lesen. Du kannst jederzeit pausieren.",
+  phoneAlwaysTitle: "Auch teilen, wenn die App geschlossen ist",
+  phoneAlwaysBody: "Wähle „Immer zulassen“, damit dein Kreis auch bei geschlossener App erfährt, dass du angekommen bist. Sonst ändert sich nichts.",
+  phoneAllow: "Erlauben",
 };

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="start_title">Willkommen</string>
+    <string name="start_body">EveryoneHome läuft auf einem Server, den jemand aus deinem Kreis betreibt. Füge den Einladungslink oder die Serveradresse ein.</string>
+    <string name="start_label">Einladungslink oder Serveradresse</string>
+    <string name="start_continue">Weiter</string>
+    <string name="start_scan">Einladungs-QR-Code scannen</string>
+    <string name="start_bad_address">Das sieht nicht wie eine Adresse aus. Versuche https://zuhause.beispiel.de</string>
+    <string name="start_unreachable">Dort ist kein EveryoneHome-Server erreichbar. Prüfe die Adresse und deine Verbindung.</string>
+    <string name="start_privacy">Kostenlos und Open Source. Alles, was du teilst, wird auf deinem Handy verschlüsselt.</string>
+</resources>

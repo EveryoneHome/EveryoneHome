@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">EveryoneHome</string>
+    <string name="start_title">Welcome</string>
+    <string name="start_body">EveryoneHome lives on a server run by someone in your circle. Paste the invite link you got, or the server address.</string>
+    <string name="start_label">Invite link or server address</string>
+    <string name="start_continue">Continue</string>
+    <string name="start_scan">Scan an invite QR code</string>
+    <string name="start_bad_address">This doesn\'t look like an address. Try https://home.example.org</string>
+    <string name="start_unreachable">Can\'t reach an EveryoneHome server there. Check the address and your connection.</string>
+    <string name="start_privacy">Free and open source. Everything you share is encrypted on your phone.</string>
+</resources>
