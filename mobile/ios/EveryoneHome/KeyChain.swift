@@ -47,10 +47,12 @@ enum KeyChain {
         for (e, v) in chainRaw { if let n = Int(e) { chain[n] = v } }
         let all = accept(trusted: trusted, candidates: candidates, chain: chain, circleId: s.circleId)
         guard all.count > trusted.count else { return s }
-        var keys: [String: String] = [:]
-        for (n, k) in all { keys[String(n)] = EhCrypto.b64u(k) }
-        let next = Session(server: s.server, token: s.token, circleId: s.circleId, memberId: s.memberId, epoch: max(s.epoch, all.keys.max() ?? s.epoch), keys: keys, role: s.role, deviceD: s.deviceD, devicePub: s.devicePub)
-        SessionStore.shared.session = next
-        return next
+        let stored = SessionStore.shared.update(ifToken: s.token) { now in
+            var keys = now.keys
+            for (n, k) in all where keys[String(n)] == nil { keys[String(n)] = EhCrypto.b64u(k) }
+            let top = keys.keys.compactMap { Int($0) }.max() ?? now.epoch
+            return Session(server: now.server, token: now.token, circleId: now.circleId, memberId: now.memberId, epoch: max(now.epoch, top), keys: keys, role: now.role, deviceD: now.deviceD, devicePub: now.devicePub)
+        }
+        return stored ?? s
     }
 }

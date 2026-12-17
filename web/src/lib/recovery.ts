@@ -37,14 +37,24 @@ export interface RecoveryMaterial {
   anchor: string;
   envelopes: Record<string, string>;
   chain?: Record<string, string>;
+  /** A random value the server wrapped for the recovery key (epoch 0). */
+  challenge?: string;
 }
 
 /** Opens every epoch's circle key with the recovery code. Throws on a wrong code. */
 export async function openRecoveryKeys(code: string, m: RecoveryMaterial, circleId: string): Promise<Record<number, Uint8Array>> {
+  return (await openRecovered(code, m, circleId)).keys;
+}
+
+/** Like openRecoveryKeys, and also opens the server's challenge: the
+ * proof the recovery link needs to join, so the link alone is not enough. */
+export async function openRecovered(code: string, m: RecoveryMaterial, circleId: string): Promise<{ keys: Record<number, Uint8Array>; proof?: string }> {
   const { key: d } = await openRecovery(code, m.recovery, circleId);
   const rk = await deviceKeyFromScalar(d, unb64u(m.public_key));
   const anchor = await openRecovery(code, m.anchor, circleId);
   const candidates: Record<number, Uint8Array> = {};
   for (const [e, w] of Object.entries(m.envelopes)) candidates[Number(e)] = await unwrap(rk, w, circleId, Number(e));
-  return acceptKeys({ [anchor.epoch]: anchor.key }, candidates, m.chain, circleId);
+  const keys = await acceptKeys({ [anchor.epoch]: anchor.key }, candidates, m.chain, circleId);
+  const proof = m.challenge ? b64u(await unwrap(rk, m.challenge, circleId, 0)) : undefined;
+  return { keys, proof };
 }

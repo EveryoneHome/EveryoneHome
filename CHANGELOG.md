@@ -32,7 +32,8 @@ partners, friends) to know everyone got home.
   own, and a safety code lets two people check side by side that their
   devices share the same key.
 - Recovery code: if every phone is lost, whoever runs the server makes a
-  one-time recovery link, and the code opens the circle again.
+  one-time recovery link, and the code opens the circle again. The link
+  alone is not enough: joining with it needs proof that the code worked.
 - Encrypted backup and export. No telemetry, no accounts, no ads.
 
 ### Apps

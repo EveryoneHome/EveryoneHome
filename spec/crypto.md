@@ -153,9 +153,17 @@ opening the newest key. Making a new recovery code replaces the key pair.
 When every phone is lost, the server owner runs `everyonehome admin
 recovery-link`, a one-time admin invite **without** a key in it. `POST
 /api/v1/recover {token}` returns the sealed scalar, the public key, the anchor,
-the envelopes of every epoch and the key chain; the device opens them with the
-code, checks every newer key against the chain, then joins with the same
-token. The server never sees the code, the scalar or a circle key.
+the envelopes of every epoch, the key chain and a `challenge`: 32 random
+bytes wrapped (wrap:v1, epoch 0) for the recovery public key. The device opens
+them with the code, checks every newer key against the chain, then joins with
+the same token and `recovery_proof` = b64u(the unwrapped challenge). Without a
+matching proof the join is refused (403), so the link alone, without the code,
+never makes anyone an admin. Each challenge lasts 15 minutes and allows one
+try. The server never sees the code, the scalar or a circle key.
+
+Circles whose keys changed before the key chain existed (no `chain` entry
+for an epoch) cannot vouch for those keys. Version 0.1.0 is the first release,
+so no such circle exists; a later migration would need a new anchor.
 
 ## What the server sees
 

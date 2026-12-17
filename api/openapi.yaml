@@ -115,8 +115,8 @@ paths:
     post:
       security: []
       summary: Redeem a one-time invite (24 h)
-      requestBody: { content: { application/json: { schema: { type: object, required: [token, profile_enc, device], properties: { token: { type: string }, profile_enc: { $ref: "#/components/schemas/Sealed" }, device: { $ref: "#/components/schemas/NewDevice" } } } } } }
-      responses: { "201": { description: Joined }, "404": { $ref: "#/components/responses/Error" }, "410": { $ref: "#/components/responses/Error" } }
+      requestBody: { content: { application/json: { schema: { type: object, required: [token, profile_enc, device], properties: { token: { type: string }, profile_enc: { $ref: "#/components/schemas/Sealed" }, device: { $ref: "#/components/schemas/NewDevice" }, recovery_proof: { type: string, description: "Recovery links only: b64u of the unwrapped challenge from /recover" } } } } } }
+      responses: { "201": { description: Joined }, "403": { $ref: "#/components/responses/Error" }, "404": { $ref: "#/components/responses/Error" }, "410": { $ref: "#/components/responses/Error" } }
   /recover:
     post:
       summary: "Recovery link: the sealed recovery key, before joining with the same token"
@@ -126,7 +126,7 @@ paths:
           application/json:
             schema: { type: object, required: [token], properties: { token: { type: string } } }
       responses:
-        "200": { description: "circle_id, recovery, public_key, anchor, envelopes (epoch → wrap:v1), chain (epoch → enc:v1)" }
+        "200": { description: "circle_id, recovery, public_key, anchor, envelopes (epoch → wrap:v1), chain (epoch → enc:v1), challenge (wrap:v1 for the recovery key, epoch 0)" }
         "404": { description: "not a pending recovery link" }
         "409": { description: "the circle has no recovery key" }
   /pairings:

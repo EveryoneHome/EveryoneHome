@@ -83,7 +83,16 @@ export function Main({ circle, info, onSignedOut }: { circle: Circle; info: Tile
 
   // Browser sharing (the apps share in the background on their own). It
   // restarts after a pause, so the circle sees you again right away.
+  const [, wake] = useState(0);
   const pausedNow = v.me ? circle.isPaused(v.me) : false;
+  // A timed pause ends on its own: re-render when it does.
+  const pauseEnds = pausedNow && v.me && v.me.pausedUntil > 0 ? v.me.pausedUntil : 0;
+  useEffect(() => {
+    if (!pauseEnds) return;
+    const ms = Math.max(0, pauseEnds * 1000 - Date.now()) + 500;
+    const id = setTimeout(() => wake((n) => n + 1), Math.min(ms, 2 ** 31 - 1));
+    return () => clearTimeout(id);
+  }, [pauseEnds]);
   useEffect(() => {
     if (isNative() || !prefs.shareFromBrowser || pausedNow || !navigator.geolocation) return;
     const id = navigator.geolocation.watchPosition(

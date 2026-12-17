@@ -79,8 +79,25 @@ final class SessionStore {
         pausedUntil == -1 || pausedUntil > now
     }
 
+    private let lock = NSLock()
+
+    /// Changes the stored session only if it is still the one signed in with
+    /// `token`: a background key refresh must not bring back a signed-out
+    /// session. Returns the stored session after the change.
+    @discardableResult
+    func update(ifToken token: String, _ change: (Session) -> Session) -> Session? {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let now = session, now.token == token else { return nil }
+        let next = change(now)
+        session = next
+        return next
+    }
+
     func clear() {
+        lock.lock()
         session = nil
+        lock.unlock()
         for k in ["places", "server", "paused", "sos", "place", "since"] { defaults.removeObject(forKey: k) }
     }
 }

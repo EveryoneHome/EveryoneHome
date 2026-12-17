@@ -3,11 +3,13 @@ package api
 
 import (
 	"context"
+	"crypto/subtle"
 	"log/slog"
 	"net/http"
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/EveryoneHome/EveryoneHome/internal/config"
@@ -33,6 +35,17 @@ type Server struct {
 	Extra func(mux *http.ServeMux, auth func(http.HandlerFunc) http.HandlerFunc)
 
 	open *limiter
+
+	// Recovery challenges, by hashed invite token: a random value wrapped for
+	// the recovery key. Only someone who opened the recovery key with the
+	// code can unwrap it, so the link alone can't join.
+	challengeMu sync.Mutex
+	challenges  map[string]challenge
+}
+
+type challenge struct {
+	hash    string
+	expires time.Time
 }
 
 type ctxKey struct{}
@@ -204,12 +217,29 @@ type joinReq struct {
 	Token      string          `json:"token"`
 	ProfileEnc string          `json:"profile_enc"`
 	Device     store.NewDevice `json:"device"`
+	// RecoveryProof is the unwrapped recovery challenge (recovery links only).
+	RecoveryProof string `json:"recovery_proof,omitempty"`
 }
 
 func (s *Server) join(w http.ResponseWriter, r *http.Request) {
 	var req joinReq
 	if !readJSON(w, r, &req) || !sealed(w, "profile_enc", req.ProfileEnc, false) || !validDevice(w, req.Device) {
 		return
+	}
+	// A recovery link joins as admin only with proof that the recovery code
+	// opened the recovery key.
+	if cid, _, _ := s.Store.RecoveryForInvite(r.Context(), req.Token); cid != "" {
+		key := store.Hash(req.Token)
+		s.challengeMu.Lock()
+		ch, ok := s.challenges[key]
+		valid := ok && time.Now().Before(ch.expires) && req.RecoveryProof != "" &&
+			subtle.ConstantTimeCompare([]byte(store.Hash(req.RecoveryProof)), []byte(ch.hash)) == 1
+		delete(s.challenges, key) // one try per challenge
+		s.challengeMu.Unlock()
+		if !valid {
+			fail(w, http.StatusForbidden, "recovery_proof", "open the recovery key with the recovery code first")
+			return
+		}
 	}
 	c, err := s.Store.Join(r.Context(), req.Token, req.ProfileEnc, req.Device)
 	if err != nil {
@@ -241,7 +271,24 @@ func (s *Server) recover(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusConflict, "no_recovery_key", "")
 		return
 	}
-	writeJSON(w, 200, map[string]any{"circle_id": circleID, "recovery": info.Recovery, "public_key": info.PublicKey, "anchor": info.Anchor, "envelopes": info.Envelopes, "chain": info.Chain})
+	nonce := ehcrypto.NewKey()
+	wrapped, err := ehcrypto.Wrap(nonce, info.PublicKey, circleID, 0)
+	if err != nil {
+		storeErr(w, err)
+		return
+	}
+	s.challengeMu.Lock()
+	if s.challenges == nil {
+		s.challenges = map[string]challenge{}
+	}
+	for k, c := range s.challenges {
+		if time.Now().After(c.expires) {
+			delete(s.challenges, k)
+		}
+	}
+	s.challenges[store.Hash(req.Token)] = challenge{hash: store.Hash(ehcrypto.EncodeKey(nonce)), expires: time.Now().Add(15 * time.Minute)}
+	s.challengeMu.Unlock()
+	writeJSON(w, 200, map[string]any{"circle_id": circleID, "recovery": info.Recovery, "public_key": info.PublicKey, "anchor": info.Anchor, "envelopes": info.Envelopes, "chain": info.Chain, "challenge": wrapped})
 }
 
 func (s *Server) createPairing(w http.ResponseWriter, r *http.Request) {
@@ -586,6 +633,12 @@ func (s *Server) putRecovery(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
+	// The bare blob (no recovery key) is the older form. Once a recovery key
+	// exists it would leave the key and its envelopes behind, so it is refused.
+	if k, err := s.Store.RecoveryPublicKey(r.Context(), a.Circle.ID); err != nil || k != "" {
+		fail(w, http.StatusConflict, "recovery_key", "this circle has a recovery key; send public_key, epoch, wrapped and anchor")
+		return
+	}
 	if err := s.Store.SetRecovery(r.Context(), a.Circle.ID, req.Recovery); err != nil {
 		storeErr(w, err)
 		return
@@ -600,7 +653,6 @@ func (s *Server) rotate(w http.ResponseWriter, r *http.Request) {
 		ToEpoch   int               `json:"to_epoch"`
 		Envelopes map[string]string `json:"envelopes"`
 		Places    map[string]string `json:"places"`
-		Recovery  string            `json:"recovery"`
 		// Chain is the new key sealed with the old one (spec/crypto.md).
 		Chain string `json:"chain"`
 	}
@@ -632,9 +684,6 @@ func (s *Server) rotate(w http.ResponseWriter, r *http.Request) {
 	if err := s.Store.Rotate(r.Context(), a.Circle.ID, req.FromEpoch, req.ToEpoch, req.Chain, req.Envelopes, req.Places); err != nil {
 		storeErr(w, err)
 		return
-	}
-	if strings.HasPrefix(req.Recovery, ehcrypto.RecoveryPrefix) {
-		_ = s.Store.SetRecovery(r.Context(), a.Circle.ID, req.Recovery)
 	}
 	s.Hub.Publish(a.Circle.ID, "key", map[string]int{"epoch": req.ToEpoch})
 	writeJSON(w, 200, map[string]int{"epoch": req.ToEpoch})

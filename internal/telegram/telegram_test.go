@@ -313,4 +313,10 @@ func TestBurstsBecomeOneNote(t *testing.T) {
 	if telegram.QuietForTest(s, "c1", telegram.MsgAlert) || telegram.QuietForTest(s, "c1", telegram.MsgSOS) {
 		t.Fatal("held back after the window")
 	}
+	// A send that failed does not hold back the next one.
+	now = now.Add(time.Second)
+	telegram.UnquietForTest(s, "c1", telegram.MsgAlert)
+	if telegram.QuietForTest(s, "c1", telegram.MsgAlert) {
+		t.Fatal("held back after a failed send")
+	}
 }

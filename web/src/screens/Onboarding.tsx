@@ -3,7 +3,7 @@ import { b64u, newCircleKey, newDeviceKey, newRecoveryCode, parseInviteURL, rand
 import { t, useLang } from '../i18n';
 import { Api, ApiError } from '../lib/api';
 import { colorFor } from '../lib/state';
-import { makeRecoveryKey, openRecoveryKeys } from '../lib/recovery';
+import { makeRecoveryKey, openRecovered } from '../lib/recovery';
 import { newSession, saveSession, type Session } from '../lib/session';
 import { Button, Card, Field, Icon, Logo, QR } from '../components/ui';
 
@@ -283,8 +283,9 @@ export function Recover({ onDone, url = location.href }: { onDone: (s: Session) 
       const api = new Api('');
       const m = await api.recover(link.token);
       let keys: Record<number, Uint8Array>;
+      let proof: string | undefined;
       try {
-        keys = await openRecoveryKeys(code, m, m.circle_id);
+        ({ keys, proof } = await openRecovered(code, m, m.circle_id));
       } catch {
         setErr(t('recoverBadCode'));
         return;
@@ -294,6 +295,7 @@ export function Recover({ onDone, url = location.href }: { onDone: (s: Session) 
       const dk = await newDeviceKey();
       const creds = await api.join({
         token: link.token,
+        recovery_proof: proof,
         profile_enc: await seal(key, epoch, 'profile', m.circle_id, { name: name.trim() }),
         device: await selfDevice(key, m.circle_id, epoch, dk),
       });

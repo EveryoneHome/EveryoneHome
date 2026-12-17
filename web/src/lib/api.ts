@@ -162,7 +162,7 @@ export class Api {
     return this.req<void>('PUT', '/circle/recovery', body);
   }
   recover(token: string) {
-    return this.req<{ circle_id: string; recovery: string; public_key: string; anchor: string; envelopes: Record<string, string>; chain?: Record<string, string> }>('POST', '/recover', { token });
+    return this.req<{ circle_id: string; recovery: string; public_key: string; anchor: string; envelopes: Record<string, string>; chain?: Record<string, string>; challenge?: string }>('POST', '/recover', { token });
   }
   history(memberId: string, since: number) {
     return this.req<WireLocation[]>('GET', `/members/${encodeURIComponent(memberId)}/history?since=${since}`);

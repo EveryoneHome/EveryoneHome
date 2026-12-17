@@ -78,8 +78,21 @@ func (s *Service) quiet(circleID, msg string) bool {
 	if last, ok := s.lastSent[key]; ok && now.Sub(last) < window {
 		return true
 	}
+	// Forget old entries so the map stays small.
+	for k, t := range s.lastSent {
+		if now.Sub(t) >= AlertQuiet {
+			delete(s.lastSent, k)
+		}
+	}
 	s.lastSent[key] = now
 	return false
+}
+
+// unquiet forgets a send that failed, so the next alert is not held back.
+func (s *Service) unquiet(circleID, msg string) {
+	s.quietMu.Lock()
+	delete(s.lastSent, circleID+"/"+msg)
+	s.quietMu.Unlock()
 }
 
 func (s *Service) client() *http.Client {
@@ -255,7 +268,10 @@ func (s *Service) Notify(ctx context.Context, circleID, kind string) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	if err := s.Send(ctx, circleID, msg); err != nil && !errors.Is(err, ErrNotLinked) {
-		s.log().Warn("telegram notify", "circle", circleID, "err", err)
+	if err := s.Send(ctx, circleID, msg); err != nil {
+		s.unquiet(circleID, msg)
+		if !errors.Is(err, ErrNotLinked) {
+			s.log().Warn("telegram notify", "circle", circleID, "err", err)
+		}
 	}
 }

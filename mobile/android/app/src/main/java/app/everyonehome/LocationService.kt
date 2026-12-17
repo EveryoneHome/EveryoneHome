@@ -279,7 +279,10 @@ class LocationService : Service(), LocationListener {
             val ch = k.optJSONObject("chain") ?: JSONObject()
             val chain = ch.keys().asSequence().mapNotNull { e -> e.toIntOrNull()?.let { it to ch.getString(e) } }.toMap()
             val keys = KeyChain.accept(s.keys, candidates, chain, s.circleId)
-            if (keys.size != s.keys.size) store.session = s.copy(keys = keys, epoch = maxOf(s.epoch, keys.keys.maxOrNull() ?: s.epoch))
+            if (keys.size != s.keys.size) store.updateIf(s.token) { now ->
+                val all = now.keys + keys
+                now.copy(keys = all, epoch = maxOf(now.epoch, all.keys.maxOrNull() ?: now.epoch))
+            }
         }.onFailure { Log.i(TAG, "keys: ${it.message}") }
     }
 

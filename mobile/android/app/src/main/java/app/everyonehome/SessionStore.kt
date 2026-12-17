@@ -91,7 +91,16 @@ class SessionStore(context: Context) {
 
     var session: Session?
         get() = get("session")?.let { runCatching { Session.fromJson(JSONObject(it)) }.getOrNull() }
-        set(v) = put("session", v?.toJson()?.toString())
+        set(v) = synchronized(LOCK) { put("session", v?.toJson()?.toString()) }
+
+    /**
+     * Changes the stored session only if it is still the one signed in with
+     * [token]: a background key sync must not bring back a signed-out session.
+     */
+    fun updateIf(token: String, change: (Session) -> Session) = synchronized(LOCK) {
+        val now = session ?: return@synchronized
+        if (now.token == token) put("session", change(now).toJson().toString())
+    }
 
     var places: List<Place>
         get() = get("places")?.let { s ->
@@ -140,11 +149,13 @@ class SessionStore(context: Context) {
 
     fun isPaused(nowSec: Long = System.currentTimeMillis() / 1000) = pausedUntil == -1L || pausedUntil > nowSec
 
-    fun clear() {
-        prefs.edit().clear().apply()
+    fun clear() = synchronized(LOCK) {
+        prefs.edit().clear().commit()
+        Unit
     }
 
     companion object {
         private const val ALIAS = "everyonehome-session"
+        private val LOCK = Any()
     }
 }

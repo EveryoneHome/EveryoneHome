@@ -33,6 +33,11 @@ func TestRecoveryAfterAllPhonesAreLost(t *testing.T) {
 		t.Fatalf("put recovery: %d", s)
 	}
 
+	// The older bare blob would leave the recovery key stale: refused.
+	if s := admin.do("PUT", "/api/v1/circle/recovery", map[string]any{"recovery": sealedPriv}, nil); s != 409 {
+		t.Fatalf("bare recovery blob over a recovery key: %d", s)
+	}
+
 	// The snapshot names the recovery key, and a rotation that forgets it
 	// is refused.
 	var snap circleResp
@@ -72,6 +77,7 @@ func TestRecoveryAfterAllPhonesAreLost(t *testing.T) {
 		Anchor    string         `json:"anchor"`
 		Envelopes map[int]string `json:"envelopes"`
 		Chain     map[int]string `json:"chain"`
+		Challenge string         `json:"challenge"`
 	}
 	if s := e.do("POST", "/api/v1/recover", "", map[string]string{"token": inv.Token}, &got); s != 200 {
 		t.Fatalf("recover: %d", s)
@@ -98,9 +104,30 @@ func TestRecoveryAfterAllPhonesAreLost(t *testing.T) {
 		}
 	}
 
+	// Without the recovery code the link alone does not join.
+	if _, s := e.join(inv.Token, k2, cid, "Someone"); s != 403 {
+		t.Fatalf("join with recovery link and no proof: %d", s)
+	}
+	// The challenge is wrapped for the recovery key: only the code opens it.
+	nonce, err := rec.Unwrap(got.Challenge, cid, 0)
+	if err != nil {
+		t.Fatalf("challenge: %v", err)
+	}
+	dk, _ := ehcrypto.NewDeviceKey()
+	phone := &client{e: e, key: k2, device: dk, creds: store.Credentials{CircleID: cid, Epoch: 2}}
+	req := joinReq{Token: inv.Token, ProfileEnc: phone.seal(ehcrypto.PurposeProfile, map[string]string{"name": "Anna again"}), Device: store.NewDevice{Platform: "ios", PublicKey: dk.Public()}}
+	req.RecoveryProof = "AAAA"
+	if s := e.do("POST", "/api/v1/join", "", req, nil); s != 403 {
+		t.Fatalf("join with a wrong proof: %d", s)
+	}
+	// A wrong proof spends the challenge, so ask again.
+	if s := e.do("POST", "/api/v1/recover", "", map[string]string{"token": inv.Token}, &got); s != 200 {
+		t.Fatalf("recover again: %d", s)
+	}
+	nonce, _ = rec.Unwrap(got.Challenge, cid, 0)
+	req.RecoveryProof = ehcrypto.EncodeKey(nonce)
 	// The new phone joins as an admin with the same link, once.
-	phone, s := e.join(inv.Token, k2, cid, "Anna again")
-	if s != 201 || phone.creds.Role != "admin" {
+	if s := e.do("POST", "/api/v1/join", "", req, &phone.creds); s != 201 || phone.creds.Role != "admin" {
 		t.Fatalf("join with recovery link: %d %q", s, phone.creds.Role)
 	}
 	if s := e.do("POST", "/api/v1/recover", "", map[string]string{"token": inv.Token}, nil); s != 404 {
