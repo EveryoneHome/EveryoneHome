@@ -22,6 +22,8 @@ export interface MapProps {
   onPick?: (id: string) => void;
   onMapClick?: (lat: number, lon: number) => void;
   draft?: { lat: number; lon: number; r: number } | null;
+  /** Moves the map there whenever n changes (a found address, "where I am"). */
+  focus?: { lat: number; lon: number; n: number } | null;
   large?: boolean;
 }
 
@@ -140,6 +142,16 @@ export function MapView(p: MapProps) {
     const sel = p.people.find((x) => x.id === p.selected);
     if (m && sel?.loc) m.easeTo({ center: [sel.loc.lon, sel.loc.lat], zoom: Math.max(m.getZoom(), 14), padding: { bottom: 320 } as maplibregl.PaddingOptions, duration: 600 });
   }, [p.selected, p.people]);
+
+  useEffect(() => {
+    const m = map.current;
+    const f = p.focus;
+    if (!m || !f) return;
+    const go = () => m.easeTo({ center: [f.lon, f.lat], zoom: Math.max(m.getZoom(), 15), duration: 500 });
+    if (m.loaded()) go();
+    else m.once('load', go);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p.focus?.n]);
 
   return <div ref={el} className="map" role="region" aria-label="Map" />;
 }

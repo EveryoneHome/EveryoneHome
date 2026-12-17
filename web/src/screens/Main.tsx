@@ -75,7 +75,20 @@ export function Main({ circle, info, onSignedOut }: { circle: Circle; info: Tile
   const v = useCircle(circle);
   const [tab, setTab] = useState<'map' | 'me' | 'circle'>('map');
   const [overlay, setOverlay] = useState<Overlay>(null);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelectedState] = useState<string | null>(null);
+  // The people panel: open on wide screens, folded on phones; remembered.
+  const [listOpen, setListOpen] = useState(() => {
+    const kept = localStorage.getItem('eh.peopleOpen');
+    return kept === null ? window.innerWidth >= 900 : kept === '1';
+  });
+  const toggleList = (open = !listOpen) => {
+    setListOpen(open);
+    localStorage.setItem('eh.peopleOpen', open ? '1' : '0');
+  };
+  const setSelected = (id: string | null) => {
+    setSelectedState(id);
+    if (id) setListOpen(true);
+  };
   const [prefs, setPrefsState] = useState<Prefs>(loadPrefs);
   const theme = useTheme(prefs.map);
   const setPrefs = (p: Prefs) => {
@@ -192,7 +205,24 @@ export function Main({ circle, info, onSignedOut }: { circle: Circle; info: Tile
                 <span className="sr-only">, {t('simpleHelp')}</span>
               </button>
             </div>
-            <Sheet label={t('circleMembers')}>
+            <Sheet
+              label={t('circleMembers')}
+              open={listOpen || !!sel}
+              onToggle={() => {
+                if (sel) setSelectedState(null);
+                toggleList(!(listOpen || sel));
+              }}
+              summary={
+                <>
+                  <span className="faces">
+                    {v.people.slice(0, 5).map((p) => (
+                      <Avatar key={p.id} name={p.profile.name} color={p.profile.color} emoji={p.profile.emoji} size={34} paused={circle.isPaused(p)} />
+                    ))}
+                  </span>
+                  <span className="grow person-name">{t('sheetPeople', { n: v.people.length })}</span>
+                </>
+              }
+            >
               {sel ? (
                 <PersonDetail circle={circle} person={sel} onClose={() => setSelected(null)} sos={sosIds} />
               ) : (

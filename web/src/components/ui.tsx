@@ -60,11 +60,55 @@ export function Card({ children, tone = 'plain', className = '' }: { children: R
   return <div className={`card card-${tone} ${className}`}>{children}</div>;
 }
 
-export function Sheet({ children, label }: { children: ReactNode; label: string }) {
+/** The people panel over the map. It folds down to one line (tap the handle
+ * or the line, or drag the handle) so the map gets the whole screen. */
+export function Sheet({ children, label, open = true, onToggle, summary }: { children: ReactNode; label: string; open?: boolean; onToggle?: () => void; summary?: ReactNode }) {
+  const startY = useRef<number | null>(null);
+  const dragged = useRef(false);
+  if (!onToggle) {
+    return (
+      <section className="sheet" aria-label={label}>
+        <span className="sheet-handle" aria-hidden="true" />
+        {children}
+      </section>
+    );
+  }
   return (
-    <section className="sheet" aria-label={label}>
-      <span className="sheet-handle" aria-hidden="true" />
-      {children}
+    <section className={`sheet${open ? '' : ' sheet-closed'}`} aria-label={label}>
+      <button
+        type="button"
+        className="sheet-toggle"
+        aria-expanded={open}
+        aria-label={open ? t('sheetHide') : t('sheetShow')}
+        onPointerDown={(e) => {
+          startY.current = e.clientY;
+          dragged.current = false;
+        }}
+        onPointerUp={(e) => {
+          if (startY.current === null) return;
+          const dy = e.clientY - startY.current;
+          startY.current = null;
+          if (Math.abs(dy) < 24) return;
+          dragged.current = true;
+          if (dy > 0 === open) onToggle();
+        }}
+        onClick={() => {
+          if (dragged.current) {
+            dragged.current = false;
+            return;
+          }
+          onToggle();
+        }}
+      >
+        <span className="sheet-handle" aria-hidden="true" />
+      </button>
+      {open ? (
+        children
+      ) : (
+        <button type="button" className="sheet-summary" onClick={onToggle} aria-hidden="true" tabIndex={-1}>
+          {summary}
+        </button>
+      )}
     </section>
   );
 }
@@ -130,7 +174,7 @@ export function Toasts({
   onClose,
   reply,
 }: {
-  items: { id: number; text: string; tone: 'calm' | 'sos'; reply?: boolean }[];
+  items: { id: number; text: string; tone: 'calm' | 'sos'; reply?: boolean; ms?: number }[];
   onClose: (id: number) => void;
   /** A one-tap answer, for notes that ask something ("how are you?"). */
   reply?: { label: string; run: (id: number) => void | Promise<void> };
@@ -145,12 +189,23 @@ export function Toasts({
               {reply.label}
             </button>
           )}
-          <button className="icon-btn" aria-label={t('close')} onClick={() => onClose(x.id)}>
+          <button className="icon-btn toast-close" aria-label={t('close')} onClick={() => onClose(x.id)}>
+            {x.ms ? <Countdown ms={x.ms} /> : null}
             <Icon name="close" />
           </button>
         </div>
       ))}
     </div>
+  );
+}
+
+/** A thin ring that empties as a note's time runs out, around its close button. */
+export function Countdown({ ms }: { ms: number }) {
+  return (
+    <svg className="countdown" viewBox="0 0 36 36" aria-hidden="true" style={{ ['--ms' as string]: `${ms}ms` }}>
+      <circle className="countdown-track" cx="18" cy="18" r="16" />
+      <circle className="countdown-left" cx="18" cy="18" r="16" pathLength={100} />
+    </svg>
   );
 }
 

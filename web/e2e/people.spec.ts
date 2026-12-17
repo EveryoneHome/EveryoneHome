@@ -18,6 +18,13 @@ async function person(browser: Browser): Promise<Page> {
   const ctx = await browser.newContext({ geolocation: { latitude: 44.4949, longitude: 11.3426 }, permissions: ['geolocation'] });
   const page = await ctx.newPage();
   await page.route('**/no-tiles/**', (r) => r.fulfill({ body: PNG, contentType: 'image/png' }));
+  // A stand-in for the address search (Photon's answer format).
+  await page.route('**/no-geo/api**', (r) =>
+    r.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify({ features: [{ geometry: { type: 'Point', coordinates: [11.3561, 44.4971] }, properties: { name: 'Liceo Galvani', street: 'Via Castiglione', housenumber: '38', city: 'Bologna', country: 'Italia' } }] }),
+    }),
+  );
   return page;
 }
 
@@ -191,6 +198,16 @@ test('a place, and a calm note when someone arrives', async ({ browser }) => {
   await anna.getByRole('button', { name: /Use where I am/ }).click();
   await anna.getByRole('button', { name: 'Save' }).click();
   await expect(anna.getByText('Size: 150 m')).toBeVisible();
+
+  // And the school by its address, looked up straight from the browser.
+  await anna.getByRole('button', { name: /Add a place/ }).click();
+  await anna.getByLabel('Address').fill('liceo galvani bologna');
+  await anna.getByRole('button', { name: 'Find' }).click();
+  await anna.getByRole('list', { name: 'Addresses found' }).getByRole('button', { name: /Liceo Galvani, Via Castiglione 38, Bologna/ }).click();
+  await expect(anna.getByLabel('Name')).toHaveValue('Liceo Galvani');
+  await expect(anna.getByText(/never sees it/)).toBeVisible();
+  await anna.getByRole('button', { name: 'Save' }).click();
+  await expect(anna.getByRole('dialog', { name: 'Places' }).locator('.person-name', { hasText: 'Liceo Galvani' })).toBeVisible();
   await anna.getByRole('dialog', { name: 'Places' }).getByRole('button', { name: 'Back' }).click();
 
   await anna.getByRole('button', { name: 'Invite with a QR code' }).click();
@@ -213,6 +230,15 @@ test('a place, and a calm note when someone arrives', async ({ browser }) => {
   // On the way back Sam lets everyone know, without anyone asking.
   await sam.getByRole('button', { name: 'I’m on my way home' }).click();
   await expect(anna.getByText('Sam is on the way home')).toBeVisible();
+  // The note shows how long it will stay.
+  await expect(anna.getByRole('status').locator('.countdown').first()).toBeAttached();
+
+  // The people list folds away to one line, and opens again.
+  const people = anna.getByRole('region', { name: 'People' });
+  await people.getByRole('button', { name: 'Fold the list away' }).click();
+  await expect(people.getByText('2 in your circle')).toBeVisible();
+  await people.getByRole('button', { name: 'Show everyone' }).click();
+  await expect(people.getByRole('button', { name: /Sam/ })).toBeVisible();
 
   // Sam walks home: his browser notices the arrival by itself.
   await sam.context().setGeolocation({ latitude: 44.4949, longitude: 11.3426 });

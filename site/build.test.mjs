@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { build, banned, analyticsOrigin } from './build.mjs';
+import { build, banned, analyticsOrigin, formOrigin } from './build.mjs';
 
 const dist = join(dirname(fileURLToPath(import.meta.url)), 'dist');
 const walk = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
@@ -47,4 +47,12 @@ test('never sounds like a control app', () => {
   assert.match('Kontrolle', banned);
   assert.match('controllo', banned);
   assert.doesNotMatch('no trackers', banned);
+});
+
+test('the only form posts to the newsletter service', () => {
+  for (const f of walk(dist).filter((f) => f.endsWith('.html'))) {
+    for (const m of readFileSync(f, 'utf8').matchAll(/<form[^>]*action="([^"]*)"/g)) {
+      assert.ok(formOrigin && m[1].startsWith(`${formOrigin}/`), `${f}: form posts to ${m[1]}`);
+    }
+  }
 });

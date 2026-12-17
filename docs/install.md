@@ -83,6 +83,7 @@ the recovery code, and the server never sees the code.
 | `EH_PUBLIC_URL` | | the address people use, for links |
 | `EH_PMTILES` | `data/map.pmtiles` if present | your own map file (see below) |
 | `EH_TILES_URL` | OpenStreetMap | another tile server (`{z}/{x}/{y}`) |
+| `EH_GEOCODER_URL` | `https://photon.komoot.io/api` | address search for places (Photon API). The app asks it directly, so your server never sees addresses; `off` hides the search |
 | `EH_EVENT_DAYS` | `7` | how long arrivals and check-ins are kept |
 | `EH_TRUST_PROXY` | | set to `1` behind a reverse proxy (real client IPs for rate limits) |
 | `EH_SETUP_CODE` | | a fixed setup code (automation, tests) |

@@ -14,7 +14,8 @@ ARG SITE_ANALYTICS_ID=
 RUN export SITE_BASE_URL=$SITE_BASE_URL SITE_DEMO_URL=$SITE_DEMO_URL SITE_ANALYTICS_SRC=$SITE_ANALYTICS_SRC SITE_ANALYTICS_ID=$SITE_ANALYTICS_ID \
  && node site/build.mjs \
  && origin=$(node --input-type=module -e "import('./site/build.mjs').then(m => process.stdout.write(m.analyticsOrigin))") \
- && sed "s|__COUNTER__|$origin|g" site/Caddyfile > /tmp/Caddyfile
+ && forms=$(node --input-type=module -e "import('./site/build.mjs').then(m => process.stdout.write(m.formOrigin))") \
+ && sed -e "s|__COUNTER__|$origin|g" -e "s|__FORMS__|$forms|g" site/Caddyfile > /tmp/Caddyfile
 
 FROM caddy:2-alpine
 COPY --from=build /src/site/dist /srv

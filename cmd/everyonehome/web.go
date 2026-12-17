@@ -16,9 +16,11 @@ func init() {
 			if prev != nil {
 				prev(mux, auth)
 			}
-			origin := ""
-			if u, err := url.Parse(s.Config.TilesURL); err == nil && u.Host != "" {
-				origin = u.Scheme + "://" + u.Host
+			originOf := func(raw string) string {
+				if u, err := url.Parse(raw); err == nil && u.Host != "" {
+					return u.Scheme + "://" + u.Host
+				}
+				return ""
 			}
 			if s.Config.PMTiles != "" {
 				mux.HandleFunc("GET /tiles/map.pmtiles", func(w http.ResponseWriter, r *http.Request) {
@@ -38,7 +40,7 @@ func init() {
 					http.ServeContent(w, r, "map.pmtiles", st.ModTime(), f)
 				})
 			}
-			mux.Handle("GET /", web.Handler(origin))
+			mux.Handle("GET /", web.Handler(originOf(s.Config.TilesURL), originOf(s.Config.GeocoderURL)))
 		}
 	})
 }

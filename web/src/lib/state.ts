@@ -120,7 +120,8 @@ const empty: CircleView = {
   removed: false,
 };
 
-export type Toast = { id: number; text: string; tone: 'calm' | 'sos'; memberId?: string; reply?: boolean };
+/** ms: how long the note stays (none for a help request, which waits for you). */
+export type Toast = { id: number; text: string; tone: 'calm' | 'sos'; memberId?: string; reply?: boolean; ms?: number };
 
 export class Circle {
   view: CircleView = empty;
@@ -412,21 +413,22 @@ export class Circle {
     if (!text) return;
     // Someone asked how you are: the note offers a one-tap answer.
     const reply = e.type === 'ping' && e.target === this.session.memberId;
-    const toast: Toast = { id: ++this.toastSeq, text, tone: e.type === 'sos' ? 'sos' : 'calm', memberId: e.memberId, reply };
+    const ms = e.type === 'sos' ? undefined : reply ? 30000 : 8000;
+    const toast: Toast = { id: ++this.toastSeq, text, tone: e.type === 'sos' ? 'sos' : 'calm', memberId: e.memberId, reply, ms };
     // Once someone is okay again, their help request no longer needs to shout.
     const rest = e.type === 'sos_end' ? this.toasts.filter((x) => !(x.tone === 'sos' && x.memberId === e.memberId)) : this.toasts;
     this.toasts = [...rest, toast].slice(-3);
     this.set({});
     this.onAlert?.(e, text);
-    if (e.type !== 'sos') setTimeout(() => this.dismissToast(toast.id), reply ? 30000 : 8000);
+    if (ms) setTimeout(() => this.dismissToast(toast.id), ms);
   }
 
   /** A short calm note of our own, such as "no connection". */
   say(text: string) {
-    const toast: Toast = { id: ++this.toastSeq, text, tone: 'calm' };
+    const toast: Toast = { id: ++this.toastSeq, text, tone: 'calm', ms: 6000 };
     this.toasts = [...this.toasts, toast].slice(-3);
     this.set({});
-    setTimeout(() => this.dismissToast(toast.id), 6000);
+    setTimeout(() => this.dismissToast(toast.id), toast.ms);
   }
 
   dismissToast(id: number) {

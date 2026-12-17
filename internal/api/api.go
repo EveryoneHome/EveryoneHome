@@ -170,6 +170,7 @@ type info struct {
 	PublicURL     string  `json:"public_url,omitempty"`
 	CryptoVersion int     `json:"crypto_version"`
 	DemoHours     float64 `json:"demo_hours,omitempty"`
+	Geocoder      string  `json:"geocoder,omitempty"`
 }
 
 func (s *Server) info(w http.ResponseWriter, r *http.Request) {
@@ -179,7 +180,7 @@ func (s *Server) info(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	c, _ := s.Store.CircleCount(r.Context())
-	writeJSON(w, 200, info{"EveryoneHome", s.Version, n > 0, c, s.Config.TilesURL, s.Config.PMTiles != "", s.Config.PublicURL, 1, s.DemoVisit.Hours()})
+	writeJSON(w, 200, info{"EveryoneHome", s.Version, n > 0, c, s.Config.TilesURL, s.Config.PMTiles != "", s.Config.PublicURL, 1, s.DemoVisit.Hours(), s.Config.GeocoderURL})
 }
 
 var circleIDPattern = regexp.MustCompile(`^c_[A-Za-z0-9_-]{16,32}$`)

@@ -3,6 +3,16 @@
 All notable changes. Versions follow [semantic versioning](https://semver.org);
 the format follows [Keep a Changelog](https://keepachangelog.com).
 
+## [Unreleased]
+
+- Add a place by its address. The app asks the address service (Photon, or
+  your own via `EH_GEOCODER_URL`) directly; your server never sees it.
+- The people list on the map folds down to one line (tap or drag the handle).
+  Phones start folded.
+- Notes show a small ring that empties before they go away.
+- Website: hand-drawn line icons, an early-days note and a release-news
+  sign-up (Buttondown).
+
 ## [0.1.0] - 2026-12-17
 
 The first release: a calm, private way for a circle of people (a family,
