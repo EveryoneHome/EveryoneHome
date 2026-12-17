@@ -416,6 +416,7 @@ func (s *Server) removeDevice(w http.ResponseWriter, r *http.Request) {
 		storeErr(w, err)
 		return
 	}
+	s.Hub.Publish(a.Circle.ID, "rotation_needed", map[string]int{"epoch": a.Circle.Epoch})
 	w.WriteHeader(http.StatusNoContent)
 }
 

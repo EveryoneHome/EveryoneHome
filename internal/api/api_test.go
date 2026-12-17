@@ -439,3 +439,19 @@ func TestSOSArrivesOnStreamFast(t *testing.T) {
 		t.Fatal("SOS did not arrive within 2 s")
 	}
 }
+
+// Removing a lost device moves the circle to a new key.
+func TestRemovingADeviceNeedsRotation(t *testing.T) {
+	e := newEnv(t)
+	a := e.setupAdmin("ada")
+	if s := a.do("DELETE", "/api/v1/devices/"+a.creds.DeviceID, nil, nil); s != 204 {
+		t.Fatalf("remove device: %d", s)
+	}
+	c, err := e.st.GetCircle(context.Background(), a.creds.CircleID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !c.RotationNeeded {
+		t.Fatal("no rotation after removing a device")
+	}
+}

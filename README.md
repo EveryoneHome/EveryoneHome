@@ -2,14 +2,24 @@
 
 # EveryoneHome
 
-**Know your people got home.** EveryoneHome lets a circle of people who care about each other (a family, a couple, a group of friends) see where everyone is, get a calm "she's at school" when someone arrives, and ask for help with one long press.
+**Know your people got home.** EveryoneHome lets a circle of people who care about each other (a family, a couple, a group of friends) see where everyone is, get a calm "Giulia arrived at school" when someone arrives, and ask for help with one long press.
 
 - **Free, all of it.** No subscription, no paid tier, no cloud version.
 - **Your server, your data.** One small binary with SQLite, on a Raspberry Pi, a NAS or a VPS.
 - **The server can't read anything.** Positions, places, names and alerts are end-to-end encrypted on the phones. Whoever runs the server sees only ciphertext and timestamps.
 - **Respectful by design.** Everyone sees who can see them, can pause sharing with one tap and can leave whenever they want. No hidden mode, ever.
 
-> Status: under active development. See the [execution plan](docs/plan.md) and the milestones in the pull requests.
+> Status: first version, under review. Try it: `everyonehome demo` starts a server with a simulated family you can join.
+
+## What's inside
+
+- **Web app** that works in any browser, in Italian, English and German, with a simple mode for grandparents.
+- **Android app** (AndroidX only, no Google services) that shares in the background and gets alerts straight from your server.
+- **iPhone app** with background sharing and places; alerts arrive through your own Telegram bot with fixed texts (no names, no places).
+- **Places** checked on the phone ("arrived at school", "left work"), never on the server.
+- **SOS** with a long press: the whole circle is alerted in about a second.
+- **Encrypted backup** and a recovery code, so losing every phone doesn't lose the circle.
+- **An MCP server** that runs on your computer, so your assistant can answer "is everyone home?" without your server ever seeing a name.
 
 ## Quick start
 
@@ -31,7 +41,7 @@ Open the setup link, create your circle, and invite the others with a QR code.
 | `mobile/android`, `mobile/ios` | the native apps |
 | `deploy/` | Docker Compose, Helm, Home Assistant, Umbrel and other app catalogs |
 | `site/` | the website |
-| `docs/` | install guide, threat model, privacy policy |
+| `docs/` | [install](docs/install.md), [threat model](docs/threat-model.md), [privacy policy](docs/privacy-policy.md), [Telegram](docs/telegram.md), [MCP](docs/mcp.md), [demo](docs/demo.md) |
 
 ## Development
 

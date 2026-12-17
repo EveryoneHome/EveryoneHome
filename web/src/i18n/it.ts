@@ -78,8 +78,8 @@ export const it: Dict = {
   sosActive: '{name} ha chiesto aiuto',
 
   you: 'tu',
-  statusAtPlace: 'A {place}',
-  statusAtPlaceFor: 'A {place} {duration}',
+  statusAtPlace: '{place}',
+  statusAtPlaceFor: '{place}, {duration}',
   statusMoving: 'In movimento',
   statusMovingTo: 'In movimento verso {place}',
   statusOut: 'In giro',
@@ -213,4 +213,7 @@ export const it: Dict = {
   phoneAlwaysTitle: "Condividi anche ad app chiusa",
   phoneAlwaysBody: "Scegli “Consenti sempre” così gli arrivi nei tuoi luoghi raggiungono la cerchia anche ad app chiusa. Non cambia nient'altro.",
   phoneAllow: "Consenti",
+  telegramWhat: "Manda un avviso al gruppo per",
+  telegramKindAlert: "Arrivi e aggiornamenti",
+  telegramKindSos: "Richieste di aiuto",
 };

@@ -128,7 +128,10 @@ func (s *Store) RemoveDevice(ctx context.Context, memberID, deviceID string) err
 	if n, _ := res.RowsAffected(); n == 0 {
 		return ErrNotFound
 	}
-	return nil
+	// A removed device (a lost phone, say) still holds the current key:
+	// the circle moves to a new one.
+	_, err = s.DB.ExecContext(ctx, `UPDATE circles SET rotation_needed=1 WHERE id=(SELECT circle_id FROM members WHERE id=?)`, memberID)
+	return err
 }
 
 // Envelopes returns the wrapped circle keys stored for a device.

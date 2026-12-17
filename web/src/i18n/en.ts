@@ -224,6 +224,9 @@ export const en = {
   phoneAlwaysTitle: "Share also when the app is closed",
   phoneAlwaysBody: "Choose “Allow all the time” so arrivals at your places reach your circle even with the app closed. Nothing else changes.",
   phoneAllow: "Allow",
+  telegramWhat: "Send a note to the group for",
+  telegramKindAlert: "Arrivals and check-ins",
+  telegramKindSos: "Help requests",
 } as const;
 
 export type Dict = { [K in keyof typeof en]: string };

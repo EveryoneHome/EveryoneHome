@@ -138,7 +138,7 @@ input, select, textarea { font: inherit; color: var(--ink); }
 .tab[aria-current='page'] { color: var(--teal); }
 
 /* Map */
-.map { position: absolute; inset: 0; background: var(--sand); }
+.map, .map.maplibregl-map { position: absolute; inset: 0; background: var(--sand); }
 .maplibregl-ctrl-attrib { font-size: 11px; }
 .pin { width: var(--s); height: var(--s); border-radius: 50%; border: 0; padding: 0; background: var(--c); font-family: var(--font-display); font-weight: 650; font-size: calc(var(--s) * 0.4); color: #2B2A27; box-shadow: 0 0 0 4px #FBF9F5, 0 0 0 6px #2F6B66, 0 8px 18px rgba(60, 50, 30, 0.22); transition: width 0.2s, height 0.2s; animation: land 0.5s ease-out; }
 .pin-me { box-shadow: 0 0 0 4px #FBF9F5, 0 0 0 6px #E8B48C, 0 8px 18px rgba(60, 50, 30, 0.22); }

@@ -1,6 +1,9 @@
 import * as maplibregl from 'maplibre-gl';
 import type { Map as MLMap, Marker, MapMouseEvent } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+// MapLibre 6 loads its worker from a separate module file; ship it as an asset.
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
+maplibregl.setWorkerUrl(workerUrl);
 import { Protocol } from 'pmtiles';
 import { useEffect, useRef } from 'react';
 import { getLang } from '../i18n';
@@ -125,7 +128,8 @@ export function MapView(p: MapProps) {
       fitted.current = true;
       const all = pts.length ? pts : cur.places.map((pl) => [pl.lon, pl.lat] as [number, number]);
       const b = all.reduce((bb, c) => bb.extend(c), new maplibregl.LngLatBounds(all[0], all[0]));
-      m.fitBounds(b, { padding: { top: 120, bottom: 320, left: 60, right: 60 }, maxZoom: 15, duration: 0 });
+      const wide = window.innerWidth >= 900; // the people panel sits on the left
+      m.fitBounds(b, { padding: wide ? { top: 100, bottom: 60, left: 440, right: 100 } : { top: 120, bottom: 320, left: 60, right: 60 }, maxZoom: 15, duration: 0 });
     }
   }
 
