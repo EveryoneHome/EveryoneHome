@@ -175,7 +175,7 @@ object EhCrypto {
 
     // ---- invite links and pairing codes ----
 
-    data class Invite(val server: String, val token: String, val epoch: Int, val key: ByteArray, val name: String?)
+    data class Invite(val server: String, val token: String, val epoch: Int, val key: ByteArray, val name: String?, val circleId: String? = null)
 
     fun parseInvite(url: String): Invite? = runCatching {
         val u = java.net.URI(url)
@@ -186,7 +186,7 @@ object EhCrypto {
         val key = unb64u(q["k"] ?: return null)
         if (key.size != 32) return null
         val port = if (u.port > 0) ":${u.port}" else ""
-        Invite("${u.scheme}://${u.host}$port${path.removeSuffix("/join")}", q["t"] ?: return null, (q["e"] ?: return null).toInt(), key, q["n"]?.let { String(unb64u(it)) })
+        Invite("${u.scheme}://${u.host}$port${path.removeSuffix("/join")}", q["t"] ?: return null, (q["e"] ?: return null).toInt(), key, q["n"]?.let { String(unb64u(it)) }, q["c"])
     }.getOrNull()
 
     const val PAIR_PREFIX = "everyonehome-pair:v1:"

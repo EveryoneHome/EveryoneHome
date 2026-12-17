@@ -1,0 +1,112 @@
+import { useMemo, useState } from 'react';
+import { t } from '../i18n';
+import { Avatar, Button, Card, Chip, Icon } from '../components/ui';
+import { isNative } from '../lib/native';
+import type { Prefs } from '../lib/session';
+import type { Circle, CircleView } from '../lib/state';
+import { statusOf } from '../lib/status';
+
+export function MeTab({ circle, view, prefs, setPrefs }: { circle: Circle; view: CircleView; prefs: Prefs; setPrefs: (p: Prefs) => void }) {
+  const me = view.me!;
+  const paused = circle.isPaused(me);
+  const [sent, setSent] = useState(false);
+  const others = view.people.filter((p) => !p.me);
+  const looked = useMemo(() => {
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    const counts = new Map<string, number>();
+    for (const e of view.events) if (e.type === 'seen' && e.target === me.id && e.at >= start.getTime() / 1000) counts.set(e.memberId, (counts.get(e.memberId) ?? 0) + 1);
+    return [...counts.entries()].map(([id, n]) => ({ name: view.people.find((p) => p.id === id)?.profile.name ?? '…', n }));
+  }, [view.events, view.people, me.id]);
+
+  const pauseUntil = (kind: '1h' | 'tonight' | 'forever') => {
+    const now = new Date();
+    if (kind === 'forever') return -1;
+    if (kind === '1h') return Math.floor(now.getTime() / 1000) + 3600;
+    const tonight = new Date(now);
+    tonight.setHours(20, 0, 0, 0);
+    if (tonight <= now) tonight.setDate(tonight.getDate() + 1);
+    return Math.floor(tonight.getTime() / 1000);
+  };
+
+  return (
+    <div className="scroll">
+      <div className="scroll-inner">
+        <div className="row">
+          <Avatar name={me.profile.name} color={me.profile.color} emoji={me.profile.emoji} size={64} paused={paused} />
+          <div className="grow">
+            <h1 style={{ fontSize: 24 }}>{me.profile.name}</h1>
+            <div className="muted small">
+              {me.role === 'viewer'
+                ? t('statusViewer')
+                : paused
+                  ? t('mePausedNobody')
+                  : `${statusOf(me, view.places)} · ${others.length === 1 ? t('meSharingWithOne') : t('meSharingWith', { n: others.length })}`}
+            </div>
+          </div>
+        </div>
+        {me.role !== 'viewer' && (
+          <Button
+            big
+            onClick={async () => {
+              await circle.imHome();
+              setSent(true);
+              setTimeout(() => setSent(false), 4000);
+            }}
+          >
+            <Icon name={sent ? 'check' : 'home'} /> {sent ? t('meSent') : me.loc?.place ? t('meImHome') : t('meImOkay')}
+          </Button>
+        )}
+        {me.role !== 'viewer' && (
+          <Card tone="teal">
+            <div className="stack">
+              <span style={{ fontWeight: 600 }}>{paused ? t('mePausedTitle') : t('mePauseTitle')}</span>
+              <div className="wrap">
+                {paused ? (
+                  <Chip selected onClick={() => circle.setPause(0)}>
+                    {t('resume')}
+                  </Chip>
+                ) : (
+                  <>
+                    <Chip onClick={() => circle.setPause(pauseUntil('1h'))}>{t('pause1h')}</Chip>
+                    <Chip onClick={() => circle.setPause(pauseUntil('tonight'))}>{t('pauseTonight')}</Chip>
+                    <Chip onClick={() => circle.setPause(pauseUntil('forever'))}>{t('pauseForever')}</Chip>
+                  </>
+                )}
+              </div>
+            </div>
+          </Card>
+        )}
+        <section className="stack" aria-labelledby="who-sees">
+          <span id="who-sees" className="label">
+            {t('whoSeesMe')}
+          </span>
+          <div className="row wrap">
+            {others.map((p) => (
+              <span key={p.id} className="row" style={{ gap: 6 }}>
+                <Avatar name={p.profile.name} color={p.profile.color} emoji={p.profile.emoji} size={28} ring={false} />
+                <span className="small">{p.profile.name}</span>
+              </span>
+            ))}
+          </div>
+          <p className="small">{t('whoSeesMeList')}</p>
+          <p className="small">{looked.length ? looked.map((l) => (l.n === 1 ? t('lookedTodayOnce', { name: l.name }) : t('lookedToday', { name: l.name, n: l.n }))).join('. ') + '.' : t('nobodyLooked')}</p>
+          <p className="small row" style={{ color: 'var(--teal-dark)', gap: 6 }}>
+            <Icon name="lock" size={18} /> {t('serverCantRead')}
+          </p>
+        </section>
+        {!isNative() && me.role !== 'viewer' && (
+          <Card>
+            <div className="stack">
+              <p className="small muted">{t('locationOff')}</p>
+              <label className="row small" style={{ minHeight: 44 }}>
+                <input type="checkbox" checked={prefs.shareFromBrowser} onChange={(e) => setPrefs({ ...prefs, shareFromBrowser: e.target.checked })} style={{ width: 22, height: 22, accentColor: 'var(--teal)' }} />
+                {t('shareFromBrowser')}
+              </label>
+            </div>
+          </Card>
+        )}
+      </div>
+    </div>
+  );
+}

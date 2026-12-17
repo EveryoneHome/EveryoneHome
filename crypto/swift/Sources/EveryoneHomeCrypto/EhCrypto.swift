@@ -144,7 +144,7 @@ public enum EhCrypto {
     // MARK: invite links and pairing codes
 
     public struct Invite: Equatable {
-        public let server: String, token: String, epoch: Int, key: Data, name: String?
+        public let server: String, token: String, epoch: Int, key: Data, name: String?, circleId: String?
     }
 
     public static func parseInvite(_ url: String) -> Invite? {
@@ -159,7 +159,7 @@ public enum EhCrypto {
         let port = u.port.map { ":\($0)" } ?? ""
         let base = String(u.path.dropLast("/join".count))
         let name = q["n"].flatMap { try? unb64u($0) }.flatMap { String(data: $0, encoding: .utf8) }
-        return Invite(server: "\(scheme)://\(host)\(port)\(base)", token: t, epoch: e, key: key, name: name)
+        return Invite(server: "\(scheme)://\(host)\(port)\(base)", token: t, epoch: e, key: key, name: name, circleId: q["c"])
     }
 
     public static let pairPrefix = "everyonehome-pair:v1:"

@@ -23,6 +23,9 @@ type Config struct {
 	TrustProxy bool // EH_TRUST_PROXY
 	// EventDays is how long encrypted events are kept.
 	EventDays int // EH_EVENT_DAYS, default 7
+	// SetupCode, when set, is accepted to create the first circle (for
+	// automated installs); otherwise a random one is printed at first start.
+	SetupCode string // EH_SETUP_CODE
 }
 
 // FromEnv builds a Config from the environment.
@@ -36,6 +39,7 @@ func FromEnv() Config {
 		TelegramAPI: env("EH_TELEGRAM_API", "https://api.telegram.org"),
 		TrustProxy:  os.Getenv("EH_TRUST_PROXY") == "1" || os.Getenv("EH_TRUST_PROXY") == "true",
 		EventDays:   7,
+		SetupCode:   os.Getenv("EH_SETUP_CODE"),
 	}
 	if n, err := strconv.Atoi(os.Getenv("EH_EVENT_DAYS")); err == nil && n > 0 {
 		c.EventDays = n

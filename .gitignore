@@ -17,3 +17,4 @@ node_modules/
 /web/test-results/
 /web/playwright-report/
 /site/dist/
+/tmp-e2e/
