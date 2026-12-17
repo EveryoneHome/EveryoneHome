@@ -18,8 +18,10 @@
 - **iPhone app** with background sharing and places; alerts arrive through your own Telegram bot with fixed texts (no names, no places).
 - **Places** checked on the phone ("arrived at school", "left work"), never on the server.
 - **SOS** with a long press: the whole circle is alerted in about a second.
-- **Encrypted backup** and a recovery code, so losing every phone doesn't lose the circle.
+- **A recovery code**, so losing every phone doesn't lose the circle (`everyonehome admin recovery-link`), plus an encrypted backup of people and places.
 - **An MCP server** that runs on your computer, so your assistant can answer "is everyone home?" without your server ever seeing a name.
+- **Installs everywhere** OpenTodo does: Docker Compose, Home Assistant, Umbrel, CasaOS, Runtipi, TrueNAS, Unraid, Synology, Portainer, Podman, Cosmos, Coolify, CapRover, Dokploy, Easypanel, Kubernetes, Fly.io, Render, Railway and Debian/RPM/Alpine packages ([deploy/](deploy)).
+- **A website** with a plain-words guide and a page for people who just got an invite ([site/](site)), no trackers.
 
 ## Quick start
 
@@ -28,7 +30,7 @@ docker run -d --name everyonehome -p 8080:8080 -v everyonehome:/data ghcr.io/eve
 docker logs everyonehome   # prints the one-time setup link
 ```
 
-Open the setup link, create your circle, and invite the others with a QR code.
+Open the setup link, create your circle, write down the recovery code, and invite the others with a QR code. More in the [install guide](docs/install.md).
 
 ## Repository layout
 
