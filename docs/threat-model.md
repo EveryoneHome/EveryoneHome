@@ -43,6 +43,9 @@ implementations all pass, is in [`spec/crypto.md`](../spec/crypto.md).
   (`everyonehome admin recovery-link`); the link opens nothing without the
   code. Someone holding the link could try codes offline, so it expires after
   two hours, and 100 bits with PBKDF2 put guessing out of reach.
+  The link alone does not make anyone an admin either: joining with it needs
+  the answer to a challenge that only the recovery key (so only the code)
+  can open.
 
 ## When someone leaves
 
