@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 # One small image: a static Go binary with the web app inside, on distroless, non-root.
 
-FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS build
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine AS build
 ARG VERSION=dev
 ARG TARGETOS
 ARG TARGETARCH
