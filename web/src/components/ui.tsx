@@ -125,12 +125,26 @@ export function HoldButton({ seconds = 3, onDone, children, className = '' }: { 
   );
 }
 
-export function Toasts({ items, onClose }: { items: { id: number; text: string; tone: 'calm' | 'sos' }[]; onClose: (id: number) => void }) {
+export function Toasts({
+  items,
+  onClose,
+  reply,
+}: {
+  items: { id: number; text: string; tone: 'calm' | 'sos'; reply?: boolean }[];
+  onClose: (id: number) => void;
+  /** A one-tap answer, for notes that ask something ("how are you?"). */
+  reply?: { label: string; run: (id: number) => void };
+}) {
   return (
     <div className="toasts" role="status" aria-live="polite">
       {items.map((x) => (
         <div key={x.id} className={`toast toast-${x.tone}`}>
           <span>{x.text}</span>
+          {x.reply && reply && (
+            <button className="btn btn-secondary toast-reply" onClick={() => reply.run(x.id)}>
+              {reply.label}
+            </button>
+          )}
           <button className="icon-btn" aria-label={t('close')} onClick={() => onClose(x.id)}>
             <Icon name="close" />
           </button>

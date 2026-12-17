@@ -120,7 +120,7 @@ const empty: CircleView = {
   removed: false,
 };
 
-export type Toast = { id: number; text: string; tone: 'calm' | 'sos'; memberId?: string };
+export type Toast = { id: number; text: string; tone: 'calm' | 'sos'; memberId?: string; reply?: boolean };
 
 export class Circle {
   view: CircleView = empty;
@@ -410,13 +410,15 @@ export class Circle {
   private notify(e: CircleEvent) {
     const text = this.describe?.(e);
     if (!text) return;
-    const toast: Toast = { id: ++this.toastSeq, text, tone: e.type === 'sos' ? 'sos' : 'calm', memberId: e.memberId };
+    // Someone asked how you are: the note offers a one-tap answer.
+    const reply = e.type === 'ping' && e.target === this.session.memberId;
+    const toast: Toast = { id: ++this.toastSeq, text, tone: e.type === 'sos' ? 'sos' : 'calm', memberId: e.memberId, reply };
     // Once someone is okay again, their help request no longer needs to shout.
     const rest = e.type === 'sos_end' ? this.toasts.filter((x) => !(x.tone === 'sos' && x.memberId === e.memberId)) : this.toasts;
     this.toasts = [...rest, toast].slice(-3);
     this.set({});
     this.onAlert?.(e, text);
-    if (e.type !== 'sos') setTimeout(() => this.dismissToast(toast.id), 8000);
+    if (e.type !== 'sos') setTimeout(() => this.dismissToast(toast.id), reply ? 30000 : 8000);
   }
 
   dismissToast(id: number) {

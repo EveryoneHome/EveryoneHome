@@ -184,6 +184,7 @@ input, select, textarea { font: inherit; color: var(--ink); }
 .toasts { position: fixed; top: calc(12px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(520px, calc(100% - 24px)); display: flex; flex-direction: column; gap: 8px; z-index: 50; pointer-events: none; }
 .toast { pointer-events: auto; display: flex; align-items: center; gap: 8px; padding: 10px 8px 10px 16px; border-radius: 16px; background: var(--paper); box-shadow: var(--shadow); border-left: 0; font-weight: 500; }
 .toast > span { flex: 1; }
+.toast-reply { min-height: 40px; padding: 6px 14px; white-space: nowrap; }
 .toast-sos { background: var(--sos); color: var(--on-sos); }
 .toast-sos .icon-btn { color: #fff; }
 

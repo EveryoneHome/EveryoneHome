@@ -82,6 +82,14 @@ export function Main({ circle, info, onSignedOut }: { circle: Circle; info: Tile
     setPrefsState(p);
   };
 
+  const reply = {
+    label: circle.homeNow() ? t('meImHome') : t('meImOkay'),
+    run: (id: number) => {
+      circle.dismissToast(id);
+      void circle.imHome().catch(() => undefined);
+    },
+  };
+
   useEffect(() => {
     circle.describe = (e) => describeEvent(circle, e);
     circle.onAlert = (e, text) => {
@@ -143,13 +151,13 @@ export function Main({ circle, info, onSignedOut }: { circle: Circle; info: Tile
       <>
         <SimpleScreen circle={circle} view={v} info={info} theme={theme} onSettings={() => setOverlay('settings')} onSos={() => setOverlay('sos')} />
         {overlay === 'sos' && <SosScreen circle={circle} view={v} onClose={() => setOverlay(null)} />}
-        <Toasts items={circle.toasts} onClose={(id) => circle.dismissToast(id)} />
+        <Toasts items={circle.toasts} onClose={(id) => circle.dismissToast(id)} reply={reply} />
       </>
     );
 
   return (
     <div className="app" lang={lang}>
-      <Toasts items={circle.toasts} onClose={(id) => circle.dismissToast(id)} />
+      <Toasts items={circle.toasts} onClose={(id) => circle.dismissToast(id)} reply={reply} />
       <div className="app-body">
         {tab === 'map' && (
           <>

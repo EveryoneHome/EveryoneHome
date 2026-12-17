@@ -151,7 +151,7 @@ export default {
     lead: 'Una breve guida per tutti nella cerchia. Niente parole tecniche, promesso.',
     sections: [
       ['Entrare in una cerchia', ['Qualcuno della cerchia ti mostra un QR code o ti manda un link.', 'Inquadralo con l’app EveryoneHome (o con la fotocamera), scrivi il tuo nome e tocca “Entra”.', 'Permetti all’app di condividere dove sei. Scegli “Consenti sempre”, così gli arrivi raggiungono la cerchia anche ad app chiusa.']],
-      ['Vedere i tuoi cari', ['“Mappa” mostra chi sta condividendo. Tocca una persona per vedere dov’è, la batteria e i luoghi di oggi.', '“Chiedi come sta” manda un messaggio gentile. Vede chi l’ha chiesto.']],
+      ['Vedere i tuoi cari', ['“Mappa” mostra chi sta condividendo. Tocca una persona per vedere dov’è, la batteria e i luoghi di oggi.', '“Chiedi come sta” manda un messaggio gentile. Vede chi l’ha chiesto e può rispondere “Sto bene” con un tocco.']],
       ['Dire che stai bene', ['In “Io” tocca “Sto bene” (o “Sono a casa” quando sei in un luogo di casa). Tutti ricevono un avviso tranquillo. Mentre rientri, “Sto tornando a casa” lo fa sapere senza che nessuno debba chiederlo; l’avviso di arrivo segue da solo.']],
       ['Prendersi una pausa', ['In “Io” scegli “1 ora”, “Fino a stasera” o “Finché la riattivo”. La cerchia vede che sei in pausa, non dove sei.', '“Chi ti vede” mostra chi ha guardato la tua posizione oggi.']],
       ['Luoghi e arrivi', ['In “Cerchia” → “Luoghi” aggiungi casa, scuola, lavoro… Il tuo telefono si accorge quando arrivi o esci e lo dice alla cerchia. Il server non sa mai dove sono i tuoi luoghi.']],
