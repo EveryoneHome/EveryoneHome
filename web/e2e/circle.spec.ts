@@ -75,6 +75,18 @@ test('create a circle, invite, receive encrypted positions', async ({ page, requ
   await page.getByRole('button', { name: 'Circle' }).click();
   await page.screenshot({ path: 'test-results/circle.png' });
   await expectAccessible(page);
+  // Settings, places and the help screen too.
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await expect(page.getByTestId('safety-code')).toHaveText(/\d{5}/);
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.getByRole('button', { name: /Places/ }).first().click();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.getByRole('button', { name: 'Map' }).click();
+  await page.locator('.sos-fab').click();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
   await expect
     .poll(async () => {
       const evs = await (await request.get(`${baseURL}/api/v1/events`, { headers: auth })).json();
