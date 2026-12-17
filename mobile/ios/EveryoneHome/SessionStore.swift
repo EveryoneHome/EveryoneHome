@@ -1,0 +1,83 @@
+import Foundation
+import Security
+import EveryoneHomeCrypto
+
+/// What the native side needs to share a location without the web app open.
+struct Session: Codable, Equatable {
+    let server: String
+    let token: String
+    let circleId: String
+    let memberId: String
+    let epoch: Int
+    let keys: [String: String] // epoch -> b64u circle key
+    let role: String
+
+    var key: Data? { keys[String(epoch)].flatMap { try? EhCrypto.unb64u($0) } }
+}
+
+/// Keeps the session in the Keychain (this device only, after first unlock,
+/// so region events can read it in the background) and small settings in
+/// UserDefaults.
+final class SessionStore {
+    static let shared = SessionStore()
+    private let service = "app.everyonehome.session"
+    private let defaults = UserDefaults.standard
+
+    var session: Session? {
+        get {
+            let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecReturnData as String: true]
+            var out: AnyObject?
+            guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let d = out as? Data else { return nil }
+            return try? JSONDecoder().decode(Session.self, from: d)
+        }
+        set {
+            let base: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service]
+            SecItemDelete(base as CFDictionary)
+            guard let v = newValue, let d = try? JSONEncoder().encode(v) else { return }
+            var add = base
+            add[kSecValueData as String] = d
+            add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            SecItemAdd(add as CFDictionary, nil)
+        }
+    }
+
+    var places: [Place] {
+        get { (defaults.data(forKey: "places")).flatMap { try? JSONDecoder().decode([Place].self, from: $0) } ?? [] }
+        set { defaults.set(try? JSONEncoder().encode(newValue), forKey: "places") }
+    }
+
+    var serverURL: String? {
+        get { defaults.string(forKey: "server") }
+        set { defaults.set(newValue, forKey: "server") }
+    }
+
+    /// Unix seconds until which sharing is paused; -1 until resumed; 0 sharing.
+    var pausedUntil: Int {
+        get { defaults.integer(forKey: "paused") }
+        set { defaults.set(newValue, forKey: "paused") }
+    }
+
+    var sos: Bool {
+        get { defaults.bool(forKey: "sos") }
+        set { defaults.set(newValue, forKey: "sos") }
+    }
+
+    var currentPlace: String? {
+        get { defaults.string(forKey: "place") }
+        set { defaults.set(newValue, forKey: "place") }
+    }
+
+    var placeSince: Int {
+        get { defaults.integer(forKey: "since") }
+        set { defaults.set(newValue, forKey: "since") }
+    }
+
+    func isPaused(now: Int = Int(Date().timeIntervalSince1970)) -> Bool {
+        pausedUntil == -1 || pausedUntil > now
+    }
+
+    func clear() {
+        session = nil
+        for k in ["places", "server", "paused", "sos", "place", "since"] { defaults.removeObject(forKey: k) }
+    }
+}

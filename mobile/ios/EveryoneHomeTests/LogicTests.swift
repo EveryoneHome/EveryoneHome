@@ -1,0 +1,42 @@
+import XCTest
+@testable import EveryoneHome
+
+final class LogicTests: XCTestCase {
+    private let school = Place(id: "p_school", name: "School", lat: 45.0, lon: 9.0, r: 100)
+
+    private func at(_ dLat: Double, _ t: Int, acc: Double = 10) -> Fix { Fix(lat: 45.0 + dLat, lon: 9.0, acc: acc, t: t) }
+
+    func testArriveAndLeaveWithHysteresis() {
+        let f = Fence(places: [school])
+        XCTAssertNil(f.update(at(0.005, 1)))
+        XCTAssertEqual(f.update(at(0.0, 2)), Change(type: "arrive", place: "p_school"))
+        XCTAssertNil(f.update(at(0.0011, 3)))
+        XCTAssertEqual(f.update(at(0.003, 4)), Change(type: "leave", place: "p_school"))
+        XCTAssertNil(f.current)
+    }
+
+    func testBadFixDoesNotArrive() {
+        XCTAssertNil(Fence(places: [school]).update(at(0, 1, acc: 500)))
+    }
+
+    func testServerAddresses() {
+        XCTAssertEqual(Util.normalizeServer(" home.example.org/ "), "https://home.example.org")
+        XCTAssertEqual(Util.normalizeServer("http://192.168.1.2:8080"), "http://192.168.1.2:8080")
+        XCTAssertNil(Util.normalizeServer("not an address"))
+        XCTAssertNil(Util.normalizeServer(""))
+    }
+
+    func testTextsInEveryLanguage() {
+        let en = Set(Texts.table["en"]!.keys)
+        for l in ["it", "de"] { XCTAssertEqual(Set(Texts.table[l]!.keys), en, l) }
+        let banned = ["track", "monitor", "control", "spy", "sorvegli", "tracci", "überwach", "kontroll"]
+        for (l, m) in Texts.table { for (k, v) in m { XCTAssertFalse(banned.contains { v.lowercased().contains($0) }, "\(l)/\(k)") } }
+    }
+
+    func testSessionDecodesFromTheWebMessage() throws {
+        let json = #"{"type":"session","server":"https://h.example","token":"tok","circleId":"c_x","memberId":"m_1","epoch":2,"keys":{"1":"AAAA","2":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},"role":"member"}"#
+        let s = try JSONDecoder().decode(Session.self, from: Data(json.utf8))
+        XCTAssertEqual(s.circleId, "c_x")
+        XCTAssertEqual(s.key?.count, 32)
+    }
+}

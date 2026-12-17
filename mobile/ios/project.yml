@@ -1,0 +1,68 @@
+name: EveryoneHome
+options:
+  bundleIdPrefix: app.everyonehome
+  deploymentTarget:
+    iOS: "16.4"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_STRICT_CONCURRENCY: minimal
+    DEVELOPMENT_LANGUAGE: en
+    EH_VERSION: 0.1.0
+    MARKETING_VERSION: $(EH_VERSION)
+    CURRENT_PROJECT_VERSION: 1
+
+packages:
+  EveryoneHomeCrypto:
+    path: ../../crypto/swift
+
+targets:
+  EveryoneHome:
+    type: application
+    platform: iOS
+    sources:
+      - path: EveryoneHome
+    dependencies:
+      - package: EveryoneHomeCrypto
+    info:
+      path: EveryoneHome/Info.plist
+      properties:
+        CFBundleDisplayName: EveryoneHome
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, it, de]
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIBackgroundModes: [location]
+        NSLocationWhenInUseUsageDescription: EveryoneHome shares where you are only with your circle, encrypted on this iPhone. You can pause any time.
+        NSLocationAlwaysAndWhenInUseUsageDescription: With "Always", your circle sees that you got home even when the app is closed. Only they can read it, and you can pause any time.
+        NSCameraUsageDescription: Scan the QR code of an invite or of another of your devices.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.everyonehome
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    scheme:
+      testTargets:
+        - EveryoneHomeTests
+      gatherCoverageData: false
+
+  EveryoneHomeTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: EveryoneHomeTests
+    dependencies:
+      - target: EveryoneHome
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
