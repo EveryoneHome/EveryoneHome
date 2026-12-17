@@ -39,3 +39,10 @@ alerts and SOS).
 - Telegram learns that your bot sent a short fixed text to your group at a
   given time. It learns nothing else.
 - To stop, tap **Unlink** in Settings: the token file is deleted.
+
+## Calm, not noisy
+
+A burst of updates becomes one note: after an update the group hears nothing
+more for 2 minutes (two people arriving together, a phone at the edge of a
+place). A repeated SOS waits 30 seconds. An SOS is never held back by an
+ordinary update. The app always has the details.
