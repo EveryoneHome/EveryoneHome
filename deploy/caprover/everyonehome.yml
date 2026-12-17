@@ -1,0 +1,25 @@
+captainVersion: 4
+services:
+  $$cap_appname:
+    image: ghcr.io/everyonehome/everyonehome:$$cap_version
+    environment:
+      EH_DATA_DIR: /data
+      EH_PUBLIC_URL: https://$$cap_appname.$$cap_root_domain
+      EH_TRUST_PROXY: "1"
+    volumes:
+      - $$cap_appname-data:/data
+    caproverExtra:
+      containerHttpPort: "8080"
+      websocketSupport: "true"
+caproverOneClickApp:
+  variables:
+    - id: $$cap_version
+      label: Version
+      defaultValue: "0.1.0"
+  instructions:
+    start: EveryoneHome lets your circle share where everyone is, end-to-end encrypted.
+    end: Enable HTTPS for $$cap_appname, then open the app's logs for the one-time setup link.
+  displayName: EveryoneHome
+  isOfficial: true
+  description: "EveryoneHome lets a circle of people who care about each other (a family, a couple, friends) see where everyone is, get a calm note when someone arrives, and ask for help with one long press. Free, self-hosted, and end-to-end encrypted: the server stores only ciphertext."
+  documentation: https://github.com/EveryoneHome/EveryoneHome/blob/main/docs/install.md

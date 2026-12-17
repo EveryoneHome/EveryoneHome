@@ -1,0 +1,41 @@
+name: Deploy files
+
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths: ["deploy/**", "packaging/**", ".github/workflows/deploy-check.yml"]
+  pull_request:
+    paths: ["deploy/**", "packaging/**", ".github/workflows/deploy-check.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - name: Helm lint and render
+        run: |
+          helm lint deploy/helm/everyonehome
+          helm template t deploy/helm/everyonehome --set ingress.enabled=true > /dev/null
+      - name: Compose files are valid
+        run: |
+          for f in deploy/docker-compose.yml deploy/synology/docker-compose.yml deploy/dokploy/docker-compose.yml; do
+            docker compose -f $f config -q && echo "ok $f"
+          done
+          DOMAIN=home.example.org docker compose -f deploy/caddy/docker-compose.yml config -q && echo "ok caddy"
+      - name: JSON and YAML parse
+        run: |
+          for f in $(find deploy -name '*.json'); do jq empty "$f" && echo "ok $f"; done
+          pip install --quiet yq
+          for f in $(find deploy packaging -name '*.yml' -o -name '*.yaml' | grep -v '/templates/'); do yq . "$f" > /dev/null && echo "ok $f"; done
+      - name: Unraid template is well-formed XML
+        run: python3 -c "import sys,xml.dom.minidom as m; m.parse(sys.argv[1])" deploy/unraid/everyonehome.xml
+      - name: The image runs with a read-only root and answers /healthz
+        run: |
+          docker build -t everyonehome:check .
+          docker run -d --name eh --read-only --tmpfs /tmp -p 8080:8080 -v ehdata:/data everyonehome:check
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/healthz && exit 0; sleep 1; done
+          docker logs eh; exit 1

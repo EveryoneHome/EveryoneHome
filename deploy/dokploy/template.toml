@@ -1,0 +1,10 @@
+[variables]
+main_domain = "${domain}"
+
+[config]
+env = ["EVERYONEHOME_HOST=${main_domain}"]
+
+[[config.domains]]
+serviceName = "everyonehome"
+port = 8080
+host = "${main_domain}"

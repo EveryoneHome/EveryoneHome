@@ -1,0 +1,18 @@
+version: "3.7"
+services:
+  app_proxy:
+    environment:
+      APP_HOST: everyonehome_web_1
+      APP_PORT: 8080
+      # Phones authenticate with their own device tokens; the API and the
+      # live stream can't carry Umbrel's login cookie.
+      PROXY_AUTH_WHITELIST: "/api/*,/join,/pair,/assets/*,/tiles/*,/icon.svg,/manifest.webmanifest"
+  web:
+    image: ghcr.io/everyonehome/everyonehome:0.1.0
+    user: "1000:1000"
+    restart: on-failure
+    environment:
+      EH_DATA_DIR: /data
+      EH_TRUST_PROXY: "1"
+    volumes:
+      - ${APP_DATA_DIR}/data:/data

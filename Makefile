@@ -1,7 +1,7 @@
 VERSION ?= dev
 BIN := bin/everyonehome
 
-.PHONY: build test lint vuln web docker run demo vectors clean
+.PHONY: build test test-web e2e lint vuln web docker run demo vectors android ios helm clean
 
 build: web
 	CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version=$(VERSION)" -o $(BIN) ./cmd/everyonehome
@@ -11,6 +11,21 @@ web:
 
 test:
 	go test -race ./...
+
+test-web:
+	cd web && npx tsc -p . && npx vitest run
+
+e2e: build
+	cd web && npx playwright test
+
+android:
+	cd mobile/android && ./gradlew :app:testDebugUnitTest :app:assembleDebug
+
+ios:
+	cd mobile/ios && xcodegen generate && xcodebuild -project EveryoneHome.xcodeproj -scheme EveryoneHome -destination 'generic/platform=iOS Simulator' build
+
+helm:
+	helm lint deploy/helm/everyonehome
 
 lint:
 	gofmt -l . | (! grep .) || (echo "gofmt needed" && exit 1)

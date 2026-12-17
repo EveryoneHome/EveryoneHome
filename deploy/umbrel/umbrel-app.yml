@@ -1,0 +1,24 @@
+manifestVersion: 1
+id: everyonehome
+category: social
+name: EveryoneHome
+version: "0.1.0"
+tagline: Know your people got home
+description: >-
+  EveryoneHome lets a circle of people who care about each other (a family, a couple, friends) see where everyone is, get a calm note when someone arrives, and ask for help with one long press. Free, self-hosted, and end-to-end encrypted: the server stores only ciphertext.
+
+
+  After installing, open the app's logs (or run `everyonehome admin setup-code`) to get the one-time link that creates your circle. The phone apps need an https address: use Tailscale or a reverse proxy.
+releaseNotes: ""
+developer: EveryoneHome
+website: https://github.com/EveryoneHome/EveryoneHome
+dependencies: []
+repo: https://github.com/EveryoneHome/EveryoneHome
+support: https://github.com/EveryoneHome/EveryoneHome/issues
+port: 8470
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: EveryoneHome
+submission: ""

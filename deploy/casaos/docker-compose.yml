@@ -1,0 +1,50 @@
+name: everyonehome
+services:
+  everyonehome:
+    image: ghcr.io/everyonehome/everyonehome:0.1.0
+    container_name: everyonehome
+    user: "0:0"
+    environment:
+      EH_DATA_DIR: /data
+      EH_PUBLIC_URL: ""
+    ports:
+      - target: 8080
+        published: "8470"
+        protocol: tcp
+    restart: unless-stopped
+    volumes:
+      - type: bind
+        source: /DATA/AppData/$AppID/data
+        target: /data
+    x-casaos:
+      envs:
+        - container: EH_PUBLIC_URL
+          description:
+            en_US: The https address people open, for example https://home.example.org. Used in invite links.
+      ports:
+        - container: "8080"
+          description:
+            en_US: Web app and API
+      volumes:
+        - container: /data
+          description:
+            en_US: The database (encrypted data only) and secrets.
+x-casaos:
+  architectures: [amd64, arm64]
+  main: everyonehome
+  author: EveryoneHome
+  developer: EveryoneHome
+  category: Social
+  port_map: "8470"
+  scheme: http
+  index: /
+  title:
+    en_US: EveryoneHome
+  tagline:
+    en_US: Know your people got home
+  description:
+    en_US: |
+      EveryoneHome lets a circle of people who care about each other (a family, a couple, friends) see where everyone is, get a calm note when someone arrives, and ask for help with one long press. Free, self-hosted, and end-to-end encrypted: the server stores only ciphertext.
+  tips:
+    before_install:
+      en_US: After installing, open the container logs to get the one-time link that creates your circle. The phone apps need an https address.

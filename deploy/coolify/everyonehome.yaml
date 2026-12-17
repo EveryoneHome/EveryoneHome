@@ -1,0 +1,22 @@
+# documentation: https://github.com/EveryoneHome/EveryoneHome/blob/main/docs/install.md
+# slogan: Know your people got home. Free, end-to-end encrypted location sharing.
+# tags: location,family,privacy,e2ee
+# logo: svgs/everyonehome.svg
+# port: 8080
+
+services:
+  everyonehome:
+    image: ghcr.io/everyonehome/everyonehome:0.1.0
+    user: "0:0"
+    environment:
+      - SERVICE_FQDN_EVERYONEHOME_8080
+      - EH_PUBLIC_URL=${SERVICE_FQDN_EVERYONEHOME}
+      - EH_TRUST_PROXY=1
+      - EH_DATA_DIR=/data
+    volumes:
+      - everyonehome-data:/data
+    healthcheck:
+      test: ["CMD", "/everyonehome", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

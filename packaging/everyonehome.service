@@ -1,0 +1,31 @@
+[Unit]
+Description=EveryoneHome
+Documentation=https://github.com/EveryoneHome/EveryoneHome/blob/main/docs/install.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+DynamicUser=yes
+StateDirectory=everyonehome
+Environment=EH_DATA_DIR=/var/lib/everyonehome
+EnvironmentFile=-/etc/everyonehome/everyonehome.env
+ExecStart=/usr/bin/everyonehome serve
+Restart=on-failure
+# Hardening
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

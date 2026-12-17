@@ -2,6 +2,7 @@
 package config
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -28,8 +29,11 @@ type Config struct {
 	SetupCode string // EH_SETUP_CODE
 }
 
-// FromEnv builds a Config from the environment.
+// FromEnv builds a Config from the environment. When EH_OPTIONS_FILE names a
+// JSON file (Home Assistant writes /data/options.json), its keys public_url,
+// trust_proxy and event_days fill in what the environment leaves empty.
 func FromEnv() Config {
+	applyOptionsFile(os.Getenv("EH_OPTIONS_FILE"))
 	c := Config{
 		Addr:        env("EH_ADDR", ":8080"),
 		DataDir:     env("EH_DATA_DIR", "data"),
@@ -58,4 +62,34 @@ func env(k, d string) string {
 		return v
 	}
 	return d
+}
+
+func applyOptionsFile(path string) {
+	if path == "" {
+		return
+	}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return
+	}
+	var o struct {
+		PublicURL  string `json:"public_url"`
+		TrustProxy bool   `json:"trust_proxy"`
+		EventDays  int    `json:"event_days"`
+	}
+	if json.Unmarshal(b, &o) != nil {
+		return
+	}
+	set := func(k, v string) {
+		if os.Getenv(k) == "" && v != "" {
+			_ = os.Setenv(k, v)
+		}
+	}
+	set("EH_PUBLIC_URL", o.PublicURL)
+	if o.TrustProxy {
+		set("EH_TRUST_PROXY", "1")
+	}
+	if o.EventDays > 0 {
+		set("EH_EVENT_DAYS", strconv.Itoa(o.EventDays))
+	}
 }

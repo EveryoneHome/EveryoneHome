@@ -1,0 +1,7 @@
+{$DOMAIN} {
+	encode zstd gzip
+	# The live stream must not be buffered.
+	reverse_proxy everyonehome:8080 {
+		flush_interval -1
+	}
+}

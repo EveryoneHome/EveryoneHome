@@ -1,0 +1,32 @@
+# EveryoneHome as a Podman Quadlet (Podman 4.6+). Copy this file and
+# everyonehome.volume to ~/.config/containers/systemd/ (rootless) or
+# /etc/containers/systemd/ (rootful), then:
+#   systemctl --user daemon-reload && systemctl --user start everyonehome
+#   journalctl --user -u everyonehome   # the setup link
+
+[Unit]
+Description=EveryoneHome
+Wants=network-online.target
+After=network-online.target
+
+[Container]
+ContainerName=everyonehome
+Image=ghcr.io/everyonehome/everyonehome:0.1.0
+AutoUpdate=registry
+PublishPort=8080:8080
+Volume=everyonehome.volume:/data
+HealthCmd=["/everyonehome", "healthcheck"]
+HealthInterval=30s
+ReadOnly=true
+Tmpfs=/tmp
+NoNewPrivileges=true
+DropCapability=all
+Environment=EH_PUBLIC_URL=
+Environment=EH_TRUST_PROXY=
+
+[Service]
+Restart=always
+TimeoutStartSec=900
+
+[Install]
+WantedBy=default.target
