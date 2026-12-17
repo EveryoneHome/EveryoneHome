@@ -282,4 +282,3 @@ func simulate(args []string) error {
 	w.Run(ctx)
 	return nil
 }
-
