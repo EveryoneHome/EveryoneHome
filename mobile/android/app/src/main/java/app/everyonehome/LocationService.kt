@@ -66,6 +66,7 @@ class LocationService : Service(), LocationListener {
         when (intent?.action) {
             ACTION_PAUSE_HOUR -> setPaused(System.currentTimeMillis() / 1000 + 3600)
             ACTION_RESUME -> setPaused(0)
+            ACTION_OKAY -> sayOkay(intent.getIntExtra(EXTRA_NOTE, 0))
             ACTION_RELOAD -> {
                 fence.places = store.places
             }
@@ -87,6 +88,18 @@ class LocationService : Service(), LocationListener {
                 .onFailure { Log.w(TAG, "pause: ${it.message}") }
         }
         WebBridgeEvents.emit(JSONObject().put("type", "resume"))
+    }
+
+    /** "I'm okay", straight from the note that asked how you are. */
+    private fun sayOkay(noteId: Int) {
+        if (noteId != 0) NotificationManagerCompat.from(this).cancel(noteId)
+        val s = store.session ?: return
+        val key = s.key ?: return
+        io.execute {
+            val body = JSONObject().put("type", "okay").put("t", System.currentTimeMillis() / 1000)
+            runCatching { Net(s).addEvent("alert", EhCrypto.seal(key, s.epoch, "event", s.circleId, body.toString())) }
+                .onFailure { Log.w(TAG, "okay: ${it.message}") }
+        }
     }
 
     private fun notification(): Notification {
@@ -312,12 +325,14 @@ class LocationService : Service(), LocationListener {
         if (kind == "seen") return
         if (MainActivity.visible) return // the app shows its own gentle toast
         val lang = store.lang
+        var askedMe = false
         val text = runCatching {
             val epoch = EhCrypto.epochOf(sealed)
             val key = s.keys[epoch] ?: error("no key for epoch")
             val body = JSONObject(EhCrypto.openString(key, "event", s.circleId, sealed))
             val who = store.people[from] ?: "…"
             val place = body.optString("placeName").ifEmpty { store.places.firstOrNull { it.id == body.optString("place") }?.name }
+            askedMe = body.optString("type") == "ping" && body.optString("target") == s.memberId
             Texts.describe(lang, body.optString("type"), who, place, body.optString("target").ifEmpty { null }, s.memberId) ?: return
         }.getOrElse {
             // A key we don't have yet (rotation): say only that something happened.
@@ -325,16 +340,23 @@ class LocationService : Service(), LocationListener {
         }
         val sos = kind == "sos"
         val open = PendingIntent.getActivity(this, 10, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        val n = NotificationCompat.Builder(this, if (sos) CHANNEL_SOS else CHANNEL_UPDATES)
+        val id = (System.currentTimeMillis() % 100000).toInt() + 100
+        val b = NotificationCompat.Builder(this, if (sos) CHANNEL_SOS else CHANNEL_UPDATES)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(text)
             .setContentIntent(open)
             .setAutoCancel(true)
             .setPriority(if (sos) NotificationCompat.PRIORITY_MAX else NotificationCompat.PRIORITY_DEFAULT)
             .setCategory(if (sos) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_STATUS)
-            .build()
+        if (askedMe) {
+            val okay = PendingIntent.getService(
+                this, id, Intent(this, LocationService::class.java).setAction(ACTION_OKAY).putExtra(EXTRA_NOTE, id),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            b.addAction(NotificationCompat.Action(0, Texts.t(lang, "reply_okay"), okay))
+        }
         if (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
-            NotificationManagerCompat.from(this).notify((System.currentTimeMillis() % 100000).toInt() + 100, n)
+            NotificationManagerCompat.from(this).notify(id, b.build())
         }
     }
 
@@ -360,6 +382,8 @@ class LocationService : Service(), LocationListener {
         const val CHANNEL_SOS = "sos"
         const val ACTION_PAUSE_HOUR = "app.everyonehome.PAUSE_HOUR"
         const val ACTION_RESUME = "app.everyonehome.RESUME"
+        const val ACTION_OKAY = "app.everyonehome.OKAY"
+        const val EXTRA_NOTE = "note"
         const val ACTION_RELOAD = "app.everyonehome.RELOAD"
 
         fun round5(x: Double) = Math.round(x * 1e5) / 1e5
