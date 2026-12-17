@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { inviteURL, parsePairingCode, unb64u, wrap } from '../crypto';
 import { t } from '../i18n';
-import { Avatar, Button, Card, Chip, Field, Icon, QR } from '../components/ui';
+import { Avatar, Button, Card, Chip, Field, FieldGroup, Icon, QR } from '../components/ui';
 import { isNative, scanWithNative } from '../lib/native';
 import { keyringOf } from '../lib/session';
 import type { Circle, CircleView } from '../lib/state';
@@ -108,7 +108,7 @@ export function InviteSheet({ circle, view, onClose }: { circle: Circle; view: C
   }, [role, circle, view.circleName]);
   return (
     <Panel title={t('inviteQr')} onClose={onClose}>
-      <Field label={t('inviteRole')}>
+      <FieldGroup label={t('inviteRole')}>
         <div className="wrap">
           {(['member', 'viewer', 'admin'] as const).map((r) => (
             <Chip key={r} selected={role === r} onClick={() => setRole(r)}>
@@ -116,7 +116,7 @@ export function InviteSheet({ circle, view, onClose }: { circle: Circle; view: C
             </Chip>
           ))}
         </div>
-      </Field>
+      </FieldGroup>
       {role === 'viewer' && <p className="tiny">{t('roleViewerHelp')}</p>}
       {url && <QR text={url} size={260} label={t('inviteQr')} />}
       <p className="small muted center">{t('inviteHint')}</p>

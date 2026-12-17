@@ -89,6 +89,14 @@ test('two people in a circle look out for each other', async ({ browser }) => {
   // Simple mode for Anna: big, plain, the essentials.
   await anna.getByRole('button', { name: 'Circle' }).click();
   await anna.getByRole('button', { name: 'Settings' }).click();
+  // A picture instead of her initial; Luca sees it next to her name.
+  const picture = anna.getByRole('group', { name: 'Your picture' });
+  await picture.getByText('Your picture').click(); // clicking the label picks nothing
+  await expect(picture.getByRole('button', { pressed: true })).toHaveAccessibleName('Your initial');
+  await picture.getByRole('button', { name: '🦊' }).click();
+  await anna.getByRole('group', { name: 'Colour' }).getByRole('button', { name: 'Sage' }).click();
+  await anna.getByRole('button', { name: 'Save' }).first().click();
+  await expect(luca.getByText('🦊').first()).toBeVisible();
   await anna.getByLabel('Simple mode').check();
   await expect(anna.getByText('Hi Anna')).toBeVisible();
   await expect(anna.getByText(/Luca is/)).toBeVisible();

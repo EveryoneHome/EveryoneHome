@@ -1,7 +1,7 @@
 // EveryoneHome's design system: warm, calm, readable. Teal on cream, soft
 // shadows, big touch targets (at least 44 px), never a blinking red dot.
 import QRCode from 'qrcode';
-import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { t } from '../i18n';
 
 export function Avatar({ name, color, emoji, size = 44, paused = false, ring = true }: { name: string; color: string; emoji?: string; size?: number; paused?: boolean; ring?: boolean }) {
@@ -41,6 +41,18 @@ export function Field({ label, help, children }: { label: string; help?: string;
       {children}
       {help && <span className="field-help">{help}</span>}
     </label>
+  );
+}
+
+/** Like Field, for a set of buttons: a <label> around buttons would click the first one. */
+export function FieldGroup({ label, help, children }: { label: string; help?: string; children: ReactNode }) {
+  const id = useId();
+  return (
+    <div className="field" role="group" aria-labelledby={id}>
+      <span className="field-label" id={id}>{label}</span>
+      {children}
+      {help && <span className="field-help">{help}</span>}
+    </div>
   );
 }
 
