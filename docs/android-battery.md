@@ -5,6 +5,11 @@ your circle" notification). Stock Android lets it run. Some manufacturers stop
 background apps anyway to save battery, and then arrivals arrive late or not at
 all. If someone's arrivals stop, check their phone here.
 
+The app helps with the first steps: on the **Me** tab it asks for location
+"all the time", and if Android still saves battery on EveryoneHome it shows
+*"Arrivals might be late on this phone"* with a button to the battery
+settings. The brand-specific switches below it cannot reach.
+
 Do these once, on the phone of the person who shares:
 
 1. **Location**: Settings → Apps → EveryoneHome → Permissions → Location →
