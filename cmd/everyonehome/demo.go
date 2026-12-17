@@ -135,21 +135,21 @@ var demoNames = map[string][]string{
 
 // build makes one visitor's circle: Marco (the admin) drives, Giulia walks
 // to school, Sara cycles, Nonna Rosa stays home. They move until ctx ends.
-func (d *demoState) build(ctx context.Context, server string) (*sim.Client, error) {
+func (d *demoState) build(ctx context.Context, server string) (admin, nonna *sim.Client, err error) {
 	code := store.RandomToken()[:20]
 	if err := d.st.AddSetupCode(ctx, code); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	admin, err := sim.Setup(ctx, server, code, d.names[0], "Marco")
+	admin, err = sim.Setup(ctx, server, code, d.names[0], "Marco")
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	var places []sim.Place
 	for i, p := range demoPlaces {
 		p.Name = d.names[i+1]
 		pl, err := admin.AddPlace(ctx, p)
 		if err != nil {
-			return admin, err
+			return admin, nonna, err
 		}
 		places = append(places, pl)
 	}
@@ -168,17 +168,18 @@ func (d *demoState) build(ctx context.Context, server string) (*sim.Client, erro
 	for _, p := range people {
 		link, err := admin.NewInvite(ctx, "member", d.names[0])
 		if err != nil {
-			return admin, err
+			return admin, nonna, err
 		}
 		inv, err := sim.ParseInvite(link)
 		if err != nil {
-			return admin, err
+			return admin, nonna, err
 		}
 		cl, err := sim.Join(ctx, inv, p.name, p.emoji)
 		if err != nil {
-			return admin, err
+			return admin, nonna, err
 		}
 		if p.name == "Nonna Rosa" {
+			nonna = cl
 			_ = cl.SetProfile(ctx, sim.Profile{Name: p.name, Color: sim.ColorFor(cl.Creds.MemberID), Emoji: p.emoji, Simple: true})
 		}
 		w := &sim.Walker{C: cl, Places: places, Speed: d.speed, Pace: p.pace, Log: d.log}
@@ -200,7 +201,46 @@ func (d *demoState) build(ctx context.Context, server string) (*sim.Client, erro
 			w.Run(ctx)
 		}(i, w)
 	}
-	return admin, nil
+	return admin, nonna, nil
+}
+
+// greet: a little after the visitor joins, Nonna Rosa asks how they are,
+// so they see a gentle note and can answer it with one tap.
+func (d *demoState) greet(ctx context.Context, circleID string, nonna *sim.Client) {
+	if nonna == nil {
+		return
+	}
+	known := map[string]bool{}
+	if ms, err := d.st.Members(ctx, circleID); err == nil {
+		for _, m := range ms {
+			known[m.ID] = true
+		}
+	}
+	tick := time.NewTicker(3 * time.Second)
+	defer tick.Stop()
+	for range 200 { // about 10 minutes
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+		}
+		ms, err := d.st.Members(ctx, circleID)
+		if err != nil {
+			continue
+		}
+		for _, m := range ms {
+			if known[m.ID] {
+				continue
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(40 * time.Second):
+			}
+			_ = nonna.Event(ctx, "ping", sim.EventBody{Type: "ping", Target: m.ID, T: time.Now().Unix()})
+			return
+		}
+	}
 }
 
 // stayPut is someone who stays at one place and checks in now and then.
@@ -254,10 +294,13 @@ func (d *demoState) invite(w http.ResponseWriter, r *http.Request) {
 	d.mu.Unlock()
 
 	life, end := context.WithTimeout(d.ctx, d.stay)
-	admin, err := d.build(life, server)
+	admin, nonna, err := d.build(life, server)
 	var link string
 	if err == nil {
 		link, err = admin.NewInvite(life, "member", d.names[0])
+	}
+	if err == nil {
+		go d.greet(life, admin.Creds.CircleID, nonna)
 	}
 	go func() {
 		<-life.Done()
