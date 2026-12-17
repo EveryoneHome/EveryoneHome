@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Join, Recover, Welcome } from '../screens/Onboarding';
+import { Join, NeedsHttps, Recover, Welcome } from '../screens/Onboarding';
 
 // The screens someone sees before they are in a circle. They talk to the
 // server only when a form is sent, so they render fine here.
@@ -18,3 +18,5 @@ export const Invited: StoryObj = {
 export const BrokenInvite: StoryObj = { name: 'Invite link incomplete', render: () => <Join onDone={noop} url="https://home.example.org/join#t=x" /> };
 
 export const RecoverCircle: StoryObj = { name: 'Recover a circle', render: () => <Recover onDone={noop} url="https://home.example.org/recover#t=demo&c=c_demo" /> };
+
+export const NoHttps: StoryObj = { name: 'Opened over plain http', render: () => <NeedsHttps /> };
