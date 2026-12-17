@@ -15,8 +15,9 @@ everyonehome demo -speed 120      # people move 120× faster than real time
 
 Everything lives in a temporary folder and disappears when you stop it.
 For a public demo, set `EH_PUBLIC_URL` and `EH_TRUST_PROXY=1` behind HTTPS.
-The demo hands out at most `-max-visitors` invites (300) and one per IP every
-10 seconds.
+The demo hands out one invite per IP every 10 seconds and holds at most
+`-max-visitors` visitors (300). Visitors leave the circle by themselves after
+`-visit` (2 hours), which makes room for new ones and keeps the map readable.
 
 ## `everyonehome simulate`
 

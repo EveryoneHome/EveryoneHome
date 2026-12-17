@@ -40,6 +40,7 @@ func demo(args []string) error {
 	speed := fs.Float64("speed", 30, "how much faster than real time people move")
 	maxVisitors := fs.Int("max-visitors", 300, "stop handing out invites after this many")
 	lang := fs.String("lang", "en", "language of the demo's names: en, it or de")
+	stay := fs.Duration("visit", 2*time.Hour, "how long a visitor stays in the demo circle before making room")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -66,7 +67,7 @@ func demo(args []string) error {
 		return err
 	}
 	srv := newServer(c, st, log)
-	d := &demoState{max: *maxVisitors, public: c.PublicURL, names: demoNames[*lang]}
+	d := &demoState{max: *maxVisitors, public: c.PublicURL, names: demoNames[*lang], st: st, stay: *stay}
 	if d.names == nil {
 		d.names = demoNames["en"]
 	}
@@ -121,6 +122,9 @@ type demoState struct {
 	max      int
 	public   string
 	last     map[string]time.Time
+	st       *store.Store
+	stay     time.Duration
+	keep     map[string]bool // the simulated people, never removed
 }
 
 // demoNames: the circle, then one name per demo place.
@@ -191,8 +195,49 @@ func (d *demoState) build(ctx context.Context, server, code string, speed float6
 			w.Run(ctx)
 		}(i, w)
 	}
+	d.keep = map[string]bool{}
+	ms, err := d.st.Members(ctx, admin.Creds.CircleID)
+	if err != nil {
+		return err
+	}
+	for _, m := range ms {
+		d.keep[m.ID] = true
+	}
 	d.admin = admin
+	go d.makeRoom(ctx)
 	return nil
+}
+
+// makeRoom removes visitors who have been in the demo circle longer than
+// -visit, so a public demo keeps working (and its map stays readable).
+func (d *demoState) makeRoom(ctx context.Context) {
+	t := time.NewTicker(min(5*time.Minute, max(d.stay/2, time.Second)))
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+		ms, err := d.st.Members(ctx, d.admin.Creds.CircleID)
+		if err != nil {
+			continue
+		}
+		left := 0
+		for _, m := range ms {
+			if d.keep[m.ID] {
+				continue
+			}
+			if time.Since(time.Unix(m.CreatedAt, 0)) > d.stay {
+				_ = d.admin.Do(ctx, "DELETE", "/members/"+m.ID, nil, nil)
+				continue
+			}
+			left++
+		}
+		d.mu.Lock()
+		d.visitors = left
+		d.mu.Unlock()
+	}
 }
 
 // stayPut is someone who stays at one place and checks in now and then.
@@ -220,9 +265,18 @@ func (d *demoState) invite(w http.ResponseWriter, r *http.Request) {
 	if fwd := r.Header.Get("X-Forwarded-For"); fwd != "" && os.Getenv("EH_TRUST_PROXY") != "" {
 		ip = strings.TrimSpace(strings.Split(fwd, ",")[0])
 	}
-	if time.Since(d.last[ip]) < 10*time.Second || d.visitors >= d.max || d.admin == nil {
+	switch {
+	case d.admin == nil:
 		d.mu.Unlock()
-		http.Error(w, "The demo is busy, try again in a minute.", http.StatusTooManyRequests)
+		http.Error(w, "The demo is starting, try again in a moment.", http.StatusServiceUnavailable)
+		return
+	case time.Since(d.last[ip]) < 10*time.Second:
+		d.mu.Unlock()
+		http.Error(w, "You just opened the demo. Wait a few seconds and try again.", http.StatusTooManyRequests)
+		return
+	case d.visitors >= d.max:
+		d.mu.Unlock()
+		http.Error(w, "The demo is full right now. Visitors make room after a while: try again later.", http.StatusTooManyRequests)
 		return
 	}
 	d.last[ip] = time.Now()
