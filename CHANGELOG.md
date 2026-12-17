@@ -27,7 +27,10 @@ partners, friends) to know everyone got home.
   devices (AES-GCM, P-256 key wrap). The server stores only locked data and
   times. See [spec/crypto.md](spec/crypto.md) and the
   [threat model](docs/threat-model.md).
-- The circle key changes whenever someone leaves.
+- The circle key changes whenever someone leaves. Each new key is vouched for
+  by the old one (the key chain), so the server can't slip in a key of its
+  own, and a safety code lets two people check side by side that their
+  devices share the same key.
 - Recovery code: if every phone is lost, whoever runs the server makes a
   one-time recovery link, and the code opens the circle again.
 - Encrypted backup and export. No telemetry, no accounts, no ads.
