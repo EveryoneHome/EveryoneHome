@@ -145,6 +145,22 @@ export default {
     contact: 'Apri una issue o una discussione su GitHub.',
     usage: 'Mantieni proporzioni e colori del logo e lascia spazio attorno.',
   },
+  guide: {
+    meta: 'Come si usa EveryoneHome',
+    title: 'Come si usa EveryoneHome',
+    lead: 'Una breve guida per tutti nella cerchia. Niente parole tecniche, promesso.',
+    sections: [
+      ['Entrare in una cerchia', ['Qualcuno della cerchia ti mostra un QR code o ti manda un link.', 'Inquadralo con l’app EveryoneHome (o con la fotocamera), scrivi il tuo nome e tocca “Entra”.', 'Permetti all’app di condividere dove sei. Scegli “Consenti sempre”, così gli arrivi raggiungono la cerchia anche ad app chiusa.']],
+      ['Vedere i tuoi cari', ['“Mappa” mostra chi sta condividendo. Tocca una persona per vedere dov’è, la batteria e i luoghi di oggi.', '“Chiedi come sta” manda un messaggio gentile. Vede chi l’ha chiesto.']],
+      ['Dire che stai bene', ['In “Io” tocca “Sto bene” (o “Sono a casa” quando sei in un luogo di casa). Tutti ricevono un avviso tranquillo.']],
+      ['Prendersi una pausa', ['In “Io” scegli “1 ora”, “Fino a stasera” o “Finché la riattivo”. La cerchia vede che sei in pausa, non dove sei.', '“Chi ti vede” mostra chi ha guardato la tua posizione oggi.']],
+      ['Luoghi e arrivi', ['In “Cerchia” → “Luoghi” aggiungi casa, scuola, lavoro… Il tuo telefono si accorge quando arrivi o esci e lo dice alla cerchia. Il server non sa mai dove sono i tuoi luoghi.']],
+      ['Quando serve aiuto', ['Tocca “SOS” e tieni premuto il pulsante grande per 3 secondi. Tutti ricevono un avviso con la tua posizione in diretta.', 'Quando stai bene, tocca “Ora sto bene”. EveryoneHome non è un servizio di emergenza: in pericolo chiama il 112.']],
+      ['Modalità semplice', ['Nelle Impostazioni attiva “Modalità semplice”: testo grande e solo tre cose, chi è dove, “Sto bene” e aiuto. Perfetta per i nonni.']],
+      ['Un telefono nuovo o un computer', ['Sul nuovo dispositivo apri l’indirizzo del tuo server: mostra un QR code. Sul vecchio telefono vai in “Cerchia” → “Ho un codice da inquadrare” e inquadralo.', 'Avete perso tutti i telefoni? Chi gestisce il server può creare un link di recupero: aprilo e scrivi il codice di recupero annotato quando è nata la cerchia.']],
+      ['Uscire', ['Impostazioni → “Esci dalla cerchia”. Smetti subito di condividere e di vedere.']],
+    ],
+  },
   privacyPage: {
     meta: 'Privacy',
     title: 'Privacy',

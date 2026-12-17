@@ -105,6 +105,7 @@ const header = (l, path) => `<a class="skip" href="#main">${l.lang === 'it' ? 'V
 const footer = (l) => `<footer class="foot"><div class="wrap">
   <div><a class="brand" href="${prefix(l)}">${logo(28)}<span>EveryoneHome</span></a><p>${esc(l.footer.tagline)}</p></div>
   <div class="links">
+    <a href="${prefix(l)}guide/">${esc(l.guide.title)}</a>
     <a href="${prefix(l)}invited/">${esc(l.invited.eyebrow)}</a>
     <a href="${prefix(l)}press/">${esc(l.nav.press)}</a>
     <a href="${prefix(l)}privacy/">${esc(l.nav.privacy)}</a>
@@ -210,6 +211,7 @@ const invited = (l) => {
   <p class="ctas"><a class="btn" href="${prefix(l)}#apps">${esc(v.cta)}</a></p>
   <p class="note">${esc(v.openHelp)}</p>
   <p class="note">${esc(v.notSure)}</p>
+  <p class="links-row"><a href="${prefix(l)}guide/">${esc(l.guide.title)} →</a></p>
 </div></section>`);
 };
 
@@ -241,6 +243,16 @@ const press = (l) => {
   <p><span class="display-sample">Bricolage Grotesque</span> · <span>Inter</span></p><p>${esc(p.typeBody)}</p>
   ${shots.length ? `<h2>${esc(p.shotsTitle)}</h2><div class="shots">${shots.map((f) => `<a href="/assets/screens/${f}"><img src="/assets/screens/${f}" alt="${esc(l.mock.circle)}: ${esc(l.mock.status)}" loading="lazy"></a>`).join('')}</div>` : ''}
   <h2>${esc(p.contactTitle)}</h2><p><a href="${repo}/issues">${esc(p.contact)}</a></p>
+</div></section>`);
+};
+
+const guide = (l) => {
+  const g = l.guide;
+  return page(l, 'guide/', `${g.meta} · EveryoneHome`, g.lead, `
+<section class="hero small-hero"><div class="wrap narrow-wrap"><h1>${esc(g.title)}</h1><p class="lead">${esc(g.lead)}</p></div></section>
+<section><div class="wrap narrow-wrap">
+  <nav class="toc" aria-label="${esc(g.title)}"><ol>${g.sections.map(([t], i) => `<li><a href="#s${i + 1}">${esc(t)}</a></li>`).join('')}</ol></nav>
+  ${g.sections.map(([t, ps], i) => `<h2 id="s${i + 1}">${esc(t)}</h2>${ps.map((p) => `<p>${esc(p)}</p>`).join('')}`).join('\n  ')}
 </div></section>`);
 };
 
@@ -298,7 +310,7 @@ export function build() {
   const pages = [];
   for (const l of langs) {
     const base = l.lang === 'en' ? '' : `${l.lang}/`;
-    pages.push([`${base}index.html`, home(l)], [`${base}invited/index.html`, invited(l)], [`${base}press/index.html`, press(l)], [`${base}privacy/index.html`, privacyPage(l)]);
+    pages.push([`${base}index.html`, home(l)], [`${base}invited/index.html`, invited(l)], [`${base}press/index.html`, press(l)], [`${base}privacy/index.html`, privacyPage(l)], [`${base}guide/index.html`, guide(l)]);
   }
   for (const [rel, html] of pages) {
     const text = html.replace(/<[^>]+>/g, ' ');

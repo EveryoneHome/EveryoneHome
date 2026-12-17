@@ -145,6 +145,22 @@ export default {
     contact: 'Eröffne ein Issue oder eine Diskussion auf GitHub.',
     usage: 'Bitte Proportionen und Farben des Logos beibehalten und Abstand lassen.',
   },
+  guide: {
+    meta: 'So benutzt du EveryoneHome',
+    title: 'So benutzt du EveryoneHome',
+    lead: 'Eine kurze Anleitung für alle im Kreis. Ohne Fachwörter, versprochen.',
+    sections: [
+      ['Einem Kreis beitreten', ['Jemand aus dem Kreis zeigt dir einen QR-Code oder schickt dir einen Link.', 'Scanne ihn mit der EveryoneHome-App (oder der Kamera), gib deinen Namen ein und tippe auf „Beitreten“.', 'Erlaube der App zu teilen, wo du bist. Wähle „Immer erlauben“, damit Ankünfte deinen Kreis auch bei geschlossener App erreichen.']],
+      ['Deine Leute sehen', ['„Karte“ zeigt alle, die teilen. Tippe auf eine Person für Ort, Akku und die Orte von heute.', '„Fragen, wie es geht“ schickt eine freundliche Nachricht. Sie sehen, wer gefragt hat.']],
+      ['Sagen, dass alles gut ist', ['Tippe unter „Ich“ auf „Mir geht es gut“ (oder „Ich bin zu Hause“, wenn du an einem Zuhause-Ort bist). Alle bekommen eine ruhige Nachricht.']],
+      ['Eine Pause machen', ['Wähle unter „Ich“ „1 Stunde“, „Bis heute Abend“ oder „Bis ich es wieder einschalte“. Der Kreis sieht, dass du pausierst, nicht wo du bist.', '„Wer dich sieht“ zeigt, wer heute deine Position angesehen hat.']],
+      ['Orte und Ankünfte', ['Unter „Kreis“ → „Orte“ fügst du Zuhause, Schule, Arbeit … hinzu. Dein Handy bemerkt selbst, wann du ankommst oder gehst, und sagt es dem Kreis. Der Server weiß nie, wo deine Orte sind.']],
+      ['Wenn du Hilfe brauchst', ['Tippe auf „SOS“ und halte den großen Knopf 3 Sekunden gedrückt. Alle bekommen eine Meldung mit deiner Live-Position.', 'Wenn alles gut ist, tippe auf „Mir geht es wieder gut“. EveryoneHome ist kein Notdienst: In Gefahr ruf 112 an.']],
+      ['Einfacher Modus', ['Schalte in den Einstellungen den „Einfachen Modus“ ein: große Schrift und nur drei Dinge, wer wo ist, „Mir geht es gut“ und Hilfe. Ideal für Großeltern.']],
+      ['Ein neues Handy oder ein Computer', ['Öffne auf dem neuen Gerät die Adresse deines Servers. Es zeigt einen QR-Code. Geh auf dem alten Handy zu „Kreis“ → „Ich habe einen Code zum Scannen“ und scanne ihn.', 'Alle Handys verloren? Wer den Server betreibt, kann einen Wiederherstellungslink erstellen. Öffne ihn und gib den Code ein, den du beim Anlegen des Kreises notiert hast.']],
+      ['Austreten', ['Einstellungen → „Kreis verlassen“. Du teilst und siehst sofort nichts mehr.']],
+    ],
+  },
   privacyPage: {
     meta: 'Datenschutz',
     title: 'Datenschutz',

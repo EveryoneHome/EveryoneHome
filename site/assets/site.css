@@ -161,3 +161,7 @@ a.card:hover { transform: translateY(-2px); border-color: var(--teal); }
 @media (max-width: 600px) { h1 br { display: none; } h1 { font-size: 2.3rem; } }
 .small-hero + section { padding-top: 8px; }
 .card h2 { margin-top: 0; font-size: 1.25rem; }
+.toc { background: var(--paper); border: 1px solid var(--line); border-radius: 20px; padding: 16px 24px; }
+.toc ol { margin: 0; padding-left: 20px; columns: 2; column-gap: 32px; }
+@media (max-width: 600px) { .toc ol { columns: 1; } }
+.toc li { margin: 0 0 8px; break-inside: avoid; }
