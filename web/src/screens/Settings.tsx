@@ -259,6 +259,27 @@ function TelegramSettings({ circle }: { circle: Circle }) {
         {st?.linked ? (
           <>
             <p className="small">{t('telegramLinked')}</p>
+            <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0 }}>
+              <legend className="small">{t('telegramWhat')}</legend>
+              <div className="row wrap">
+                {(['alert', 'sos'] as const).map((k) => {
+                  const on = circle.view.telegramKinds.includes(k);
+                  return (
+                    <Chip
+                      key={k}
+                      selected={on}
+                      aria-pressed={on}
+                      onClick={() => {
+                        const next = on ? circle.view.telegramKinds.filter((x) => x !== k) : [...circle.view.telegramKinds, k];
+                        void circle.api.patchCircle({ telegram_kinds: next }).then(() => circle.load());
+                      }}
+                    >
+                      {k === 'sos' ? t('telegramKindSos') : t('telegramKindAlert')}
+                    </Chip>
+                  );
+                })}
+              </div>
+            </fieldset>
             <div className="row wrap">
               <Button variant="secondary" onClick={() => circle.api.testTelegram()}>
                 {t('telegramTest')}

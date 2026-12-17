@@ -78,8 +78,8 @@ export const de: Dict = {
   sosActive: '{name} hat um Hilfe gebeten',
 
   you: 'du',
-  statusAtPlace: 'Bei {place}',
-  statusAtPlaceFor: 'Bei {place} {duration}',
+  statusAtPlace: '{place}',
+  statusAtPlaceFor: '{place}, {duration}',
   statusMoving: 'Unterwegs',
   statusMovingTo: 'Unterwegs nach {place}',
   statusOut: 'Unterwegs',
@@ -213,4 +213,7 @@ export const de: Dict = {
   phoneAlwaysTitle: "Auch teilen, wenn die App geschlossen ist",
   phoneAlwaysBody: "Wähle „Immer zulassen“, damit dein Kreis auch bei geschlossener App erfährt, dass du angekommen bist. Sonst ändert sich nichts.",
   phoneAllow: "Erlauben",
+  telegramWhat: "Der Gruppe Bescheid geben bei",
+  telegramKindAlert: "Ankünften und Rückmeldungen",
+  telegramKindSos: "Hilferufen",
 };
