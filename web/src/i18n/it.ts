@@ -227,6 +227,8 @@ export const it: Dict = {
   phoneBatteryTitle: "Su questo telefono gli arrivi potrebbero tardare",
   phoneBatteryBody: "Questo telefono può fermare le app per risparmiare batteria. Scegli “Senza restrizioni” (o “Non ottimizzare”) per EveryoneHome, così gli arrivi raggiungono la tua cerchia in tempo.",
   phoneBattery: "Apri impostazioni batteria",
+  phoneRefreshBody: "L’aggiornamento app in background è spento, quindi l’iPhone potrebbe non avvisare EveryoneHome quando arrivi. Attivalo in Impostazioni → EveryoneHome.",
+  phoneRefresh: "Apri Impostazioni",
   telegramWhat: "Manda un avviso al gruppo per",
   telegramKindAlert: "Arrivi e aggiornamenti",
   telegramKindSos: "Richieste di aiuto",

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { t } from '../i18n';
 import { Avatar, Button, Card, Chip, Icon } from '../components/ui';
-import { isNative, onNative, toNative, type FromNative } from '../lib/native';
+import { isNative, nativePlatform, onNative, toNative, type FromNative } from '../lib/native';
 import type { Prefs } from '../lib/session';
 import type { Circle, CircleView } from '../lib/state';
 import { statusOf } from '../lib/status';
@@ -118,13 +118,14 @@ type Perm = Extract<FromNative, { type: 'permission' }>;
 function PhoneSharing() {
   const [perm, setPerm] = useState<Perm | null>(null);
   useEffect(() => onNative((m) => m.type === 'permission' && setPerm(m)), []);
+  const ios = nativePlatform() === 'ios';
   if (perm?.location === 'always' && perm.notifications && perm.battery === 'limited') {
     return (
       <Card tone="teal">
         <div className="stack">
           <strong>{t('phoneBatteryTitle')}</strong>
-          <p className="small">{t('phoneBatteryBody')}</p>
-          <Button variant="secondary" onClick={() => toNative({ type: 'batterySettings' })}>{t('phoneBattery')}</Button>
+          <p className="small">{ios ? t('phoneRefreshBody') : t('phoneBatteryBody')}</p>
+          <Button variant="secondary" onClick={() => toNative({ type: 'batterySettings' })}>{ios ? t('phoneRefresh') : t('phoneBattery')}</Button>
         </div>
       </Card>
     );

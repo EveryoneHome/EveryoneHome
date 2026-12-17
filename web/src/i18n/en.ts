@@ -238,6 +238,8 @@ export const en = {
   phoneBatteryTitle: "Arrivals might be late on this phone",
   phoneBatteryBody: "This phone may pause apps to save battery. Choose “Unrestricted” (or “Don’t optimize”) for EveryoneHome so arrivals reach your circle on time.",
   phoneBattery: "Open battery settings",
+  phoneRefreshBody: "Background App Refresh is off, so the iPhone may not wake EveryoneHome when you arrive. Turn it on in Settings → EveryoneHome.",
+  phoneRefresh: "Open Settings",
   telegramWhat: "Send a note to the group for",
   telegramKindAlert: "Arrivals and check-ins",
   telegramKindSos: "Help requests",

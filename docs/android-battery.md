@@ -8,7 +8,8 @@ all. If someone's arrivals stop, check their phone here.
 The app helps with the first steps: on the **Me** tab it asks for location
 "all the time", and if Android still saves battery on EveryoneHome it shows
 *"Arrivals might be late on this phone"* with a button to the battery
-settings. The brand-specific switches below it cannot reach.
+settings. The brand-specific switches below it cannot reach. (On iPhone the
+same card appears when Background App Refresh is off.)
 
 Do these once, on the phone of the person who shares:
 

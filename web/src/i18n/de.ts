@@ -227,6 +227,8 @@ export const de: Dict = {
   phoneBatteryTitle: "Ankünfte könnten auf diesem Handy später kommen",
   phoneBatteryBody: "Dieses Handy hält Apps eventuell an, um Akku zu sparen. Wähle „Nicht eingeschränkt“ (oder „Nicht optimieren“) für EveryoneHome, damit Ankünfte deinen Kreis rechtzeitig erreichen.",
   phoneBattery: "Akku-Einstellungen öffnen",
+  phoneRefreshBody: "Die Hintergrundaktualisierung ist aus, daher weckt das iPhone EveryoneHome bei Ankunft eventuell nicht. Schalte sie unter Einstellungen → EveryoneHome ein.",
+  phoneRefresh: "Einstellungen öffnen",
   telegramWhat: "Der Gruppe Bescheid geben bei",
   telegramKindAlert: "Ankünften und Rückmeldungen",
   telegramKindSos: "Hilferufen",
