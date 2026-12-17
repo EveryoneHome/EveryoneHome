@@ -52,3 +52,14 @@ self.addEventListener('fetch', (e) => {
     );
   }
 });
+
+// Tapping a note opens the app (or brings its tab to the front).
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((tabs) => {
+      for (const t of tabs) if ('focus' in t) return t.focus();
+      return self.clients.openWindow('/');
+    }),
+  );
+});

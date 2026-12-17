@@ -128,6 +128,10 @@ export const de: Dict = {
   serverCantRead: 'Der Server kann nicht lesen, wo du bist.',
   locationOff: 'Dieser Browser teilt deinen Standort nicht. Auf dem Handy macht das die App für dich.',
   shareFromBrowser: 'Aus diesem Browser teilen',
+  browserNotesTitle: 'Hinweise in diesem Browser',
+  browserNotesBody: 'Wenn dieser Tab im Hintergrund ist, sagt dir ein ruhiger Hinweis, wenn jemand ankommt, dass es jemandem gut geht oder jemand um Hilfe bittet.',
+  browserNotesBlocked: 'Hinweise sind für diese Seite in den Browser-Einstellungen ausgeschaltet.',
+  browserNotes: 'Hinweise zeigen',
 
   circleMembers: 'Menschen',
   inviteQr: 'Mit QR-Code einladen',

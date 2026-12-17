@@ -134,6 +134,10 @@ export const en = {
   serverCantRead: 'The server can’t read where you are.',
   locationOff: 'This browser isn’t sharing your position. On a phone, the app does it for you.',
   shareFromBrowser: 'Share from this browser',
+  browserNotesTitle: 'Notes in this browser',
+  browserNotesBody: 'When this tab is in the background, a calm note tells you when someone arrives, is okay or asks for help.',
+  browserNotesBlocked: 'Notes are turned off for this site in the browser’s settings.',
+  browserNotes: 'Show notes',
 
   // Circle
   circleMembers: 'People',

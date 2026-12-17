@@ -108,6 +108,7 @@ export function MeTab({ circle, view, prefs, setPrefs }: { circle: Circle; view:
             <Icon name="lock" size={18} /> {t('serverCantRead')}
           </p>
         </section>
+        {!isNative() && <BrowserNotes />}
         {isNative() && me.role !== 'viewer' && <PhoneSharing />}
         {!isNative() && me.role !== 'viewer' && (
           <Card>
@@ -122,6 +123,26 @@ export function MeTab({ circle, view, prefs, setPrefs }: { circle: Circle; view:
         )}
       </div>
     </div>
+  );
+}
+
+/** In a browser: notes about the circle while this tab is in the background. */
+function BrowserNotes() {
+  const supported = typeof window !== 'undefined' && 'Notification' in window;
+  const [perm, setPerm] = useState(() => (supported ? Notification.permission : 'denied'));
+  if (!supported || perm === 'granted') return null;
+  return (
+    <Card>
+      <div className="stack">
+        <span style={{ fontWeight: 600 }}>{t('browserNotesTitle')}</span>
+        <p className="small muted">{perm === 'denied' ? t('browserNotesBlocked') : t('browserNotesBody')}</p>
+        {perm !== 'denied' && (
+          <Button variant="secondary" onClick={async () => setPerm(await Notification.requestPermission())}>
+            {t('browserNotes')}
+          </Button>
+        )}
+      </div>
+    </Card>
   );
 }
 

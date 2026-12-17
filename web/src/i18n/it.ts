@@ -128,6 +128,10 @@ export const it: Dict = {
   serverCantRead: 'Il server non può leggere dove sei.',
   locationOff: 'Questo browser non condivide la tua posizione. Sul telefono lo fa l’app per te.',
   shareFromBrowser: 'Condividi da questo browser',
+  browserNotesTitle: 'Avvisi in questo browser',
+  browserNotesBody: 'Quando questa scheda è in secondo piano, un avviso tranquillo ti dice quando qualcuno arriva, sta bene o chiede aiuto.',
+  browserNotesBlocked: 'Gli avvisi per questo sito sono disattivati nelle impostazioni del browser.',
+  browserNotes: 'Mostra gli avvisi',
 
   circleMembers: 'Persone',
   inviteQr: 'Invita con un QR',

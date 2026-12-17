@@ -202,6 +202,7 @@ test('a place, and a calm note when someone arrives', async ({ browser }) => {
   await sam.getByRole('button', { name: 'Join' }).click();
   await sam.getByRole('button', { name: 'Me' }).click();
   await sam.getByLabel('Share from this browser').check();
+  await expect(sam.getByText('Notes in this browser')).toBeVisible();
   await expect(anna.locator('.pin[aria-label="Sam"]')).toHaveCount(1);
 
   // On the way back Sam lets everyone know, without anyone asking.

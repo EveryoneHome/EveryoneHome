@@ -41,6 +41,18 @@ export function describeEvent(c: Circle, e: CircleEvent): string | null {
   }
 }
 
+/** A browser note. Phones' browsers only allow notes through the service worker. */
+async function showNote(body: string, tag?: string) {
+  const opts = { body, tag, icon: '/icon-192.png' };
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    if (reg) await reg.showNotification('EveryoneHome', opts);
+    else new Notification('EveryoneHome', opts);
+  } catch {
+    /* not allowed here */
+  }
+}
+
 function useTheme(pref: Prefs['map']): Theme {
   const [dark, setDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches);
   useEffect(() => {
@@ -73,7 +85,7 @@ export function Main({ circle, info, onSignedOut }: { circle: Circle; info: Tile
   useEffect(() => {
     circle.describe = (e) => describeEvent(circle, e);
     circle.onAlert = (e, text) => {
-      if (!isNative() && 'Notification' in window && Notification.permission === 'granted' && document.hidden) new Notification('EveryoneHome', { body: text, tag: e.type === 'sos' ? 'sos' : undefined });
+      if (!isNative() && 'Notification' in window && Notification.permission === 'granted' && document.hidden) void showNote(text, e.type === 'sos' ? 'sos' : undefined);
     };
   }, [circle]);
 
