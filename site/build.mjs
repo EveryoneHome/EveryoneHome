@@ -12,6 +12,9 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
 const out = join(here, 'dist');
 const cfg = JSON.parse(readFileSync(join(here, 'site.config.json'), 'utf8'));
+// A deployment can set its own addresses without editing the file.
+if (process.env.SITE_BASE_URL) cfg.baseUrl = process.env.SITE_BASE_URL.replace(/\/+$/, '');
+if (process.env.SITE_DEMO_URL) cfg.demoUrl = process.env.SITE_DEMO_URL;
 const langs = [en, it, de];
 const repo = cfg.repo;
 const blob = (p) => `${repo}/blob/main/${p}`;
