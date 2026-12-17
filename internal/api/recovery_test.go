@@ -25,7 +25,11 @@ func TestRecoveryAfterAllPhonesAreLost(t *testing.T) {
 	rk, _ := ehcrypto.NewDeviceKey()
 	sealedPriv, _ := ehcrypto.SealRecovery(code, rk.Private(), 1, cid)
 	w1, _ := ehcrypto.Wrap(admin.key, rk.Public(), cid, 1)
-	if s := admin.do("PUT", "/api/v1/circle/recovery", map[string]any{"recovery": sealedPriv, "public_key": rk.Public(), "epoch": 1, "wrapped": w1}, nil); s != 204 {
+	anchor, _ := ehcrypto.SealRecovery(code, admin.key, 1, cid)
+	if s := admin.do("PUT", "/api/v1/circle/recovery", map[string]any{"recovery": sealedPriv, "public_key": rk.Public(), "epoch": 1, "wrapped": w1}, nil); s != 400 {
+		t.Fatalf("recovery key without an anchor: %d", s)
+	}
+	if s := admin.do("PUT", "/api/v1/circle/recovery", map[string]any{"recovery": sealedPriv, "public_key": rk.Public(), "epoch": 1, "wrapped": w1, "anchor": anchor}, nil); s != 204 {
 		t.Fatalf("put recovery: %d", s)
 	}
 
@@ -41,11 +45,12 @@ func TestRecoveryAfterAllPhonesAreLost(t *testing.T) {
 	for _, d := range snap.Devices {
 		env[d.ID], _ = ehcrypto.Wrap(k2, d.PublicKey, cid, 2)
 	}
-	if s := admin.do("POST", "/api/v1/circle/rotate", map[string]any{"from_epoch": 1, "to_epoch": 2, "envelopes": env}, nil); s != 409 {
+	chain, _ := ehcrypto.Seal(admin.key, 1, ehcrypto.PurposeKeyChain, cid, k2)
+	if s := admin.do("POST", "/api/v1/circle/rotate", map[string]any{"from_epoch": 1, "to_epoch": 2, "envelopes": env, "chain": chain}, nil); s != 409 {
 		t.Fatalf("rotation without the recovery key: %d", s)
 	}
 	env[store.RecoveryDevice], _ = ehcrypto.Wrap(k2, snap.RecoveryKey, cid, 2)
-	if s := admin.do("POST", "/api/v1/circle/rotate", map[string]any{"from_epoch": 1, "to_epoch": 2, "envelopes": env}, nil); s != 200 {
+	if s := admin.do("POST", "/api/v1/circle/rotate", map[string]any{"from_epoch": 1, "to_epoch": 2, "envelopes": env, "chain": chain}, nil); s != 200 {
 		t.Fatalf("rotate: %d", s)
 	}
 
@@ -64,7 +69,9 @@ func TestRecoveryAfterAllPhonesAreLost(t *testing.T) {
 		CircleID  string         `json:"circle_id"`
 		Recovery  string         `json:"recovery"`
 		PublicKey string         `json:"public_key"`
+		Anchor    string         `json:"anchor"`
 		Envelopes map[int]string `json:"envelopes"`
+		Chain     map[int]string `json:"chain"`
 	}
 	if s := e.do("POST", "/api/v1/recover", "", map[string]string{"token": inv.Token}, &got); s != 200 {
 		t.Fatalf("recover: %d", s)
@@ -75,6 +82,13 @@ func TestRecoveryAfterAllPhonesAreLost(t *testing.T) {
 	priv, _, err := ehcrypto.OpenRecovery(code, got.Recovery, cid)
 	if err != nil {
 		t.Fatal(err)
+	}
+	// The anchor and the chain vouch for the keys the envelopes carry.
+	if k, e, err := ehcrypto.OpenRecovery(code, got.Anchor, cid); err != nil || e != 1 || string(k) != string(admin.key) {
+		t.Fatalf("anchor: %v", err)
+	}
+	if k, err := ehcrypto.Open(admin.key, ehcrypto.PurposeKeyChain, cid, got.Chain[2]); err != nil || string(k) != string(k2) {
+		t.Fatalf("chain: %v", err)
 	}
 	rec, _ := ehcrypto.DeviceKeyFromPrivate(priv)
 	for epoch, want := range map[int][]byte{1: admin.key, 2: k2} {

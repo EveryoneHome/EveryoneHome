@@ -6,7 +6,7 @@ export const WRAP_PREFIX = 'wrap:v1:';
 export const RECOVERY_PREFIX = 'rec:v1:';
 export const RECOVERY_ITERATIONS = 310000;
 
-export type Purpose = 'location' | 'place' | 'profile' | 'circle' | 'event' | 'device' | 'export';
+export type Purpose = 'location' | 'place' | 'profile' | 'circle' | 'event' | 'device' | 'export' | 'keychain';
 
 const subtle = globalThis.crypto.subtle;
 const te = new TextEncoder();

@@ -15,14 +15,18 @@ import (
 
 // RecoveryInfo is what a recovering admin device downloads.
 type RecoveryInfo struct {
-	Recovery  string         `json:"recovery"`
-	PublicKey string         `json:"public_key,omitempty"`
+	Recovery  string `json:"recovery"`
+	PublicKey string `json:"public_key,omitempty"`
+	// Anchor is the circle key of the epoch the recovery key was made in,
+	// sealed with the recovery code: the trusted start of the key chain.
+	Anchor    string         `json:"anchor,omitempty"`
 	Envelopes map[int]string `json:"envelopes,omitempty"`
+	Chain     map[int]string `json:"chain,omitempty"`
 }
 
 // SetRecoveryKey stores the recovery blob, the recovery public key and the
 // envelope of the current epoch, replacing any earlier recovery key.
-func (s *Store) SetRecoveryKey(ctx context.Context, circleID, blob, publicKey string, epoch int, wrapped string) error {
+func (s *Store) SetRecoveryKey(ctx context.Context, circleID, blob, publicKey, anchor string, epoch int, wrapped string) error {
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -41,8 +45,8 @@ func (s *Store) SetRecoveryKey(ctx context.Context, circleID, blob, publicKey st
 	if _, err := tx.ExecContext(ctx, `UPDATE circles SET recovery=? WHERE id=?`, blob, circleID); err != nil {
 		return err
 	}
-	if _, err := tx.ExecContext(ctx, `INSERT INTO recovery_keys(circle_id, public_key) VALUES(?, ?)
-		ON CONFLICT(circle_id) DO UPDATE SET public_key=excluded.public_key`, circleID, publicKey); err != nil {
+	if _, err := tx.ExecContext(ctx, `INSERT INTO recovery_keys(circle_id, public_key, anchor) VALUES(?, ?, ?)
+		ON CONFLICT(circle_id) DO UPDATE SET public_key=excluded.public_key, anchor=excluded.anchor`, circleID, publicKey, anchor); err != nil {
 		return err
 	}
 	// Older envelopes were for the old key; only this epoch's is valid now.
@@ -72,7 +76,11 @@ func (s *Store) RecoveryInfo(ctx context.Context, circleID string) (*RecoveryInf
 	if info.Recovery, err = s.Recovery(ctx, circleID); err != nil {
 		return nil, err
 	}
-	if info.PublicKey, err = s.RecoveryPublicKey(ctx, circleID); err != nil {
+	err = s.DB.QueryRowContext(ctx, `SELECT public_key, anchor FROM recovery_keys WHERE circle_id=?`, circleID).Scan(&info.PublicKey, &info.Anchor)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return nil, err
+	}
+	if info.Chain, err = s.KeyChain(ctx, circleID); err != nil {
 		return nil, err
 	}
 	rows, err := s.DB.QueryContext(ctx, `SELECT epoch, wrapped FROM recovery_envelopes WHERE circle_id=? ORDER BY epoch`, circleID)

@@ -51,6 +51,11 @@ The next admin device online creates a new key, wraps it for every remaining
 device and re-encrypts the places. The removed person's old key no longer
 opens anything new.
 
+Anyone can wrap a key for a device's public key, the server too. So the new
+key also travels **sealed with the old one** (the key chain), and devices
+accept a new key only when the key they already trust vouches for it. A server
+operator can't slip in a key of its own to read what comes next.
+
 ## What the server operator can still learn
 
 Honesty matters more than marketing:
@@ -60,6 +65,11 @@ Honesty matters more than marketing:
 - **That an SOS happened**, and when (the kind is plain so Telegram alerts work).
 - **Map views**: if you use public OpenStreetMap tiles, OSM sees map areas
   requested by your browser. Use a local PMTiles file to avoid that.
+- **A removed member working with the operator** knows the old key, so
+  together they could pass off a key of their own at the next rotation.
+  Likewise, when pairing a second device the server could swap the key the new
+  device receives. Comparing short safety codes between devices is planned
+  for both.
 - A malicious operator could **serve a modified web app** that steals keys.
   This is the classic limit of web-delivered end-to-end encryption. The native
   apps load the web app from your server too. Mitigations: run your own

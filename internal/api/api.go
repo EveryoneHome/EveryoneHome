@@ -241,7 +241,7 @@ func (s *Server) recover(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusConflict, "no_recovery_key", "")
 		return
 	}
-	writeJSON(w, 200, map[string]any{"circle_id": circleID, "recovery": info.Recovery, "public_key": info.PublicKey, "envelopes": info.Envelopes})
+	writeJSON(w, 200, map[string]any{"circle_id": circleID, "recovery": info.Recovery, "public_key": info.PublicKey, "anchor": info.Anchor, "envelopes": info.Envelopes, "chain": info.Chain})
 }
 
 func (s *Server) createPairing(w http.ResponseWriter, r *http.Request) {
@@ -426,11 +426,20 @@ func (s *Server) keys(w http.ResponseWriter, r *http.Request) {
 		storeErr(w, err)
 		return
 	}
+	chain, err := s.Store.KeyChain(r.Context(), a.Circle.ID)
+	if err != nil {
+		storeErr(w, err)
+		return
+	}
 	out := map[string]string{}
 	for e, wr := range env {
 		out[strconv.Itoa(e)] = wr
 	}
-	writeJSON(w, 200, map[string]any{"epoch": a.Circle.Epoch, "rotation_needed": a.Circle.RotationNeeded, "envelopes": out})
+	links := map[string]string{}
+	for e, c := range chain {
+		links[strconv.Itoa(e)] = c
+	}
+	writeJSON(w, 200, map[string]any{"epoch": a.Circle.Epoch, "rotation_needed": a.Circle.RotationNeeded, "envelopes": out, "chain": links})
 }
 
 func (s *Server) removeDevice(w http.ResponseWriter, r *http.Request) {
@@ -555,6 +564,7 @@ func (s *Server) putRecovery(w http.ResponseWriter, r *http.Request) {
 		PublicKey string `json:"public_key"`
 		Epoch     int    `json:"epoch"`
 		Wrapped   string `json:"wrapped"`
+		Anchor    string `json:"anchor"`
 	}
 	if !readJSON(w, r, &req) {
 		return
@@ -564,11 +574,12 @@ func (s *Server) putRecovery(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.PublicKey != "" {
-		if req.Recovery == "" || !ehcrypto.ValidPublicKey(req.PublicKey) || !ehcrypto.WrapPattern.MatchString(req.Wrapped) {
+		if req.Recovery == "" || !ehcrypto.ValidPublicKey(req.PublicKey) || !ehcrypto.WrapPattern.MatchString(req.Wrapped) ||
+			!strings.HasPrefix(req.Anchor, ehcrypto.RecoveryPrefix) || len(req.Anchor) > 200 {
 			fail(w, http.StatusBadRequest, "bad_recovery", "")
 			return
 		}
-		if err := s.Store.SetRecoveryKey(r.Context(), a.Circle.ID, req.Recovery, req.PublicKey, req.Epoch, req.Wrapped); err != nil {
+		if err := s.Store.SetRecoveryKey(r.Context(), a.Circle.ID, req.Recovery, req.PublicKey, req.Anchor, req.Epoch, req.Wrapped); err != nil {
 			storeErr(w, err)
 			return
 		}
@@ -590,12 +601,21 @@ func (s *Server) rotate(w http.ResponseWriter, r *http.Request) {
 		Envelopes map[string]string `json:"envelopes"`
 		Places    map[string]string `json:"places"`
 		Recovery  string            `json:"recovery"`
+		// Chain is the new key sealed with the old one (spec/crypto.md).
+		Chain string `json:"chain"`
 	}
 	if !readJSON(w, r, &req) {
 		return
 	}
 	if req.ToEpoch != req.FromEpoch+1 {
 		fail(w, http.StatusBadRequest, "bad_epoch", "")
+		return
+	}
+	if !sealed(w, "chain", req.Chain, false) {
+		return
+	}
+	if e, err := ehcrypto.Epoch(req.Chain); err != nil || e != req.FromEpoch {
+		fail(w, http.StatusBadRequest, "bad_chain", "the chain must be sealed with the current key")
 		return
 	}
 	for _, e := range req.Envelopes {
@@ -609,7 +629,7 @@ func (s *Server) rotate(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if err := s.Store.Rotate(r.Context(), a.Circle.ID, req.FromEpoch, req.ToEpoch, req.Envelopes, req.Places); err != nil {
+	if err := s.Store.Rotate(r.Context(), a.Circle.ID, req.FromEpoch, req.ToEpoch, req.Chain, req.Envelopes, req.Places); err != nil {
 		storeErr(w, err)
 		return
 	}

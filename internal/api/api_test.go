@@ -207,20 +207,34 @@ func TestInvitesRolesAndRevocation(t *testing.T) {
 		w, _ := ehcrypto.Wrap(newKey, d.PublicKey, giulia.creds.CircleID, 2)
 		env[d.ID] = w
 	}
-	if s := giulia.do("POST", "/api/v1/circle/rotate", map[string]any{"from_epoch": 1, "to_epoch": 2, "envelopes": env}, nil); s != 200 {
+	// The new key sealed with the old one is required: it lets devices tell
+	// a real rotation from a key the server made up.
+	if s := giulia.do("POST", "/api/v1/circle/rotate", map[string]any{"from_epoch": 1, "to_epoch": 2, "envelopes": env}, nil); s != 400 {
+		t.Fatalf("rotate without a chain: %d", s)
+	}
+	wrongEpoch, _ := ehcrypto.Seal(newKey, 2, ehcrypto.PurposeKeyChain, giulia.creds.CircleID, newKey)
+	if s := giulia.do("POST", "/api/v1/circle/rotate", map[string]any{"from_epoch": 1, "to_epoch": 2, "envelopes": env, "chain": wrongEpoch}, nil); s != 400 {
+		t.Fatalf("rotate with a chain under the new key: %d", s)
+	}
+	chain, _ := ehcrypto.Seal(giulia.key, 1, ehcrypto.PurposeKeyChain, giulia.creds.CircleID, newKey)
+	if s := giulia.do("POST", "/api/v1/circle/rotate", map[string]any{"from_epoch": 1, "to_epoch": 2, "envelopes": env, "chain": chain}, nil); s != 200 {
 		t.Fatalf("rotate: %d", s)
 	}
 	var mine struct {
 		Epoch     int               `json:"epoch"`
 		Envelopes map[string]string `json:"envelopes"`
+		Chain     map[string]string `json:"chain"`
 	}
 	admin.do("GET", "/api/v1/me/keys", nil, &mine)
 	got, err := admin.device.Unwrap(mine.Envelopes["2"], admin.creds.CircleID, 2)
 	if err != nil || string(got) != string(newKey) || mine.Epoch != 2 {
 		t.Fatalf("unwrap rotated key: %v", err)
 	}
+	if link, err := ehcrypto.Open(admin.key, ehcrypto.PurposeKeyChain, admin.creds.CircleID, mine.Chain["2"]); err != nil || string(link) != string(newKey) {
+		t.Fatalf("key chain does not vouch for the new key: %v", err)
+	}
 	// A second rotation from the same epoch conflicts.
-	if s := giulia.do("POST", "/api/v1/circle/rotate", map[string]any{"from_epoch": 1, "to_epoch": 2, "envelopes": env}, nil); s != 409 {
+	if s := giulia.do("POST", "/api/v1/circle/rotate", map[string]any{"from_epoch": 1, "to_epoch": 2, "envelopes": env, "chain": chain}, nil); s != 409 {
 		t.Fatalf("stale rotate: %d", s)
 	}
 }

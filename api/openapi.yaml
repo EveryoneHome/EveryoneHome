@@ -126,7 +126,7 @@ paths:
           application/json:
             schema: { type: object, required: [token], properties: { token: { type: string } } }
       responses:
-        "200": { description: "circle_id, recovery, public_key, envelopes (epoch → wrap:v1)" }
+        "200": { description: "circle_id, recovery, public_key, anchor, envelopes (epoch → wrap:v1), chain (epoch → enc:v1)" }
         "404": { description: "not a pending recovery link" }
         "409": { description: "the circle has no recovery key" }
   /pairings:
@@ -164,7 +164,7 @@ paths:
       requestBody: { content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/Sealed" } } } } } }
       responses: { "200": { description: OK }, "403": { $ref: "#/components/responses/Error" }, "409": { $ref: "#/components/responses/Error" } }
   /me/keys:
-    get: { summary: Wrapped circle keys for this device, responses: { "200": { description: "{epoch, rotation_needed, envelopes}" } } }
+    get: { summary: Wrapped circle keys for this device, responses: { "200": { description: "{epoch, rotation_needed, envelopes, chain}: chain[n] is key n sealed with key n-1 (spec/crypto.md, Key chain)" } } }
   /devices/{id}:
     delete: { summary: Remove one of my devices, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { "204": { description: Removed } } }
   /circle:
@@ -186,9 +186,24 @@ paths:
                 public_key: { type: string, description: "recovery public key, b64u" }
                 epoch: { type: integer, description: "current circle epoch" }
                 wrapped: { type: string, description: "wrap:v1 of the current circle key for public_key" }
+                anchor: { type: string, description: "rec:v1 sealing of the current circle key; required with public_key" }
       responses: { "204": { description: Stored }, "409": { description: "epoch is not the current one" } }
   /circle/rotate:
-    post: { summary: "Admin: move to a new key, with an envelope for every device", responses: { "200": { description: Rotated }, "409": { $ref: "#/components/responses/Error" } } }
+    post:
+      summary: "Admin: move to a new key, with an envelope for every device (and `recovery`) and the key chain link"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [from_epoch, to_epoch, envelopes, chain]
+              properties:
+                from_epoch: { type: integer }
+                to_epoch: { type: integer, description: "from_epoch + 1" }
+                envelopes: { type: object, additionalProperties: { $ref: "#/components/schemas/Wrapped" } }
+                places: { type: object, additionalProperties: { $ref: "#/components/schemas/Sealed" }, description: "places re-sealed with the new key" }
+                chain: { $ref: "#/components/schemas/Sealed", description: "the new key sealed with the current one (purpose keychain)" }
+      responses: { "200": { description: Rotated }, "400": { $ref: "#/components/responses/Error" }, "409": { $ref: "#/components/responses/Error" } }
   /invites:
     post:
       summary: "Admin: create a one-time invite"

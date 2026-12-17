@@ -153,6 +153,26 @@ func (s *Store) Envelopes(ctx context.Context, deviceID string) (map[int]string,
 	return out, rows.Err()
 }
 
+// KeyChain returns, for each epoch after the first, the new circle key
+// sealed with the key of the epoch before (see spec/crypto.md, "Key chain").
+func (s *Store) KeyChain(ctx context.Context, circleID string) (map[int]string, error) {
+	rows, err := s.DB.QueryContext(ctx, `SELECT epoch, sealed FROM key_chain WHERE circle_id=? ORDER BY epoch`, circleID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[int]string{}
+	for rows.Next() {
+		var e int
+		var v string
+		if err := rows.Scan(&e, &v); err != nil {
+			return nil, err
+		}
+		out[e] = v
+	}
+	return out, rows.Err()
+}
+
 // PutEnvelope stores a wrapped key for a device of the same circle.
 func (s *Store) PutEnvelope(ctx context.Context, circleID, deviceID string, epoch int, wrapped string) error {
 	res, err := s.DB.ExecContext(ctx, `INSERT INTO key_envelopes(device_id, epoch, wrapped)
@@ -175,7 +195,7 @@ const RecoveryDevice = "recovery"
 // (and the recovery key, when the circle has one). Older envelopes stay, so
 // remaining devices can still read what was sealed before; places may be
 // re-sealed with the new key in the same call.
-func (s *Store) Rotate(ctx context.Context, circleID string, fromEpoch, toEpoch int, envelopes map[string]string, places map[string]string) error {
+func (s *Store) Rotate(ctx context.Context, circleID string, fromEpoch, toEpoch int, chain string, envelopes map[string]string, places map[string]string) error {
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -187,6 +207,11 @@ func (s *Store) Rotate(ctx context.Context, circleID string, fromEpoch, toEpoch 
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
 		return ErrConflict
+	}
+	// The new key sealed with the old one: devices accept a new key only if
+	// it matches, so the server can't hand out a key of its own.
+	if _, err := tx.ExecContext(ctx, `INSERT INTO key_chain(circle_id, epoch, sealed) VALUES(?, ?, ?)`, circleID, toEpoch, chain); err != nil {
+		return err
 	}
 	for dev, w := range envelopes {
 		if dev == RecoveryDevice {

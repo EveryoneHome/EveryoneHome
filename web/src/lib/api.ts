@@ -105,7 +105,7 @@ export class Api {
     return this.req<Snapshot>('GET', '/circle');
   }
   keys() {
-    return this.req<{ epoch: number; rotation_needed: boolean; envelopes: Record<string, string> }>('GET', '/me/keys');
+    return this.req<{ epoch: number; rotation_needed: boolean; envelopes: Record<string, string>; chain?: Record<string, string> }>('GET', '/me/keys');
   }
   putLocation(data: string) {
     return this.req<WireLocation>('PUT', '/me/location', { data });
@@ -158,11 +158,11 @@ export class Api {
   getRecovery() {
     return this.req<{ recovery: string; public_key?: string; envelopes?: Record<string, string> }>('GET', '/circle/recovery');
   }
-  putRecovery(body: { recovery: string; public_key?: string; epoch?: number; wrapped?: string }) {
+  putRecovery(body: { recovery: string; public_key?: string; epoch?: number; wrapped?: string; anchor?: string }) {
     return this.req<void>('PUT', '/circle/recovery', body);
   }
   recover(token: string) {
-    return this.req<{ circle_id: string; recovery: string; public_key: string; envelopes: Record<string, string> }>('POST', '/recover', { token });
+    return this.req<{ circle_id: string; recovery: string; public_key: string; anchor: string; envelopes: Record<string, string>; chain?: Record<string, string> }>('POST', '/recover', { token });
   }
   history(memberId: string, since: number) {
     return this.req<WireLocation[]>('GET', `/members/${encodeURIComponent(memberId)}/history?since=${since}`);

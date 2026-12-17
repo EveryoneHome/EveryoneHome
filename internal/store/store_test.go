@@ -140,19 +140,19 @@ func TestRotationNeedsEveryDeviceAndTheRecoveryKey(t *testing.T) {
 	s, _ := open(t)
 	ctx := context.Background()
 	cr := circle(t, s)
-	if err := s.SetRecoveryKey(ctx, cr.CircleID, "rec:v1:x", "pk-recovery", 1, "wrap-r1"); err != nil {
+	if err := s.SetRecoveryKey(ctx, cr.CircleID, "rec:v1:x", "pk-recovery", "anchor", 1, "wrap-r1"); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.SetRecoveryKey(ctx, cr.CircleID, "rec:v1:x", "pk-recovery", 5, "wrap-r5"); !errors.Is(err, ErrConflict) {
+	if err := s.SetRecoveryKey(ctx, cr.CircleID, "rec:v1:x", "pk-recovery", "anchor", 5, "wrap-r5"); !errors.Is(err, ErrConflict) {
 		t.Fatalf("recovery key for a wrong epoch: %v", err)
 	}
-	if err := s.Rotate(ctx, cr.CircleID, 1, 2, map[string]string{cr.DeviceID: "w2"}, nil); !errors.Is(err, ErrConflict) {
+	if err := s.Rotate(ctx, cr.CircleID, 1, 2, "chain-2", map[string]string{cr.DeviceID: "w2"}, nil); !errors.Is(err, ErrConflict) {
 		t.Fatalf("rotation without the recovery key: %v", err)
 	}
-	if err := s.Rotate(ctx, cr.CircleID, 1, 2, map[string]string{RecoveryDevice: "r2"}, nil); !errors.Is(err, ErrConflict) {
+	if err := s.Rotate(ctx, cr.CircleID, 1, 2, "chain-2", map[string]string{RecoveryDevice: "r2"}, nil); !errors.Is(err, ErrConflict) {
 		t.Fatalf("rotation without a device: %v", err)
 	}
-	if err := s.Rotate(ctx, cr.CircleID, 1, 2, map[string]string{cr.DeviceID: "w2", RecoveryDevice: "r2"}, nil); err != nil {
+	if err := s.Rotate(ctx, cr.CircleID, 1, 2, "chain-2", map[string]string{cr.DeviceID: "w2", RecoveryDevice: "r2"}, nil); err != nil {
 		t.Fatal(err)
 	}
 	info, _ := s.RecoveryInfo(ctx, cr.CircleID)
@@ -160,7 +160,7 @@ func TestRotationNeedsEveryDeviceAndTheRecoveryKey(t *testing.T) {
 		t.Fatalf("recovery info: %+v", info)
 	}
 	// A new recovery code replaces the key; old envelopes go with it.
-	if err := s.SetRecoveryKey(ctx, cr.CircleID, "rec:v1:y", "pk-new", 2, "wrap-new"); err != nil {
+	if err := s.SetRecoveryKey(ctx, cr.CircleID, "rec:v1:y", "pk-new", "anchor", 2, "wrap-new"); err != nil {
 		t.Fatal(err)
 	}
 	info, _ = s.RecoveryInfo(ctx, cr.CircleID)
@@ -175,7 +175,7 @@ func TestDeletingACircleLeavesNothing(t *testing.T) {
 	cr := circle(t, s)
 	_, _ = s.PutPlace(ctx, cr.CircleID, "", "enc:place")
 	_, _ = s.AddEvent(ctx, cr.CircleID, cr.MemberID, "alert", "enc:x")
-	_ = s.SetRecoveryKey(ctx, cr.CircleID, "rec:v1:x", "pk", 1, "w")
+	_ = s.SetRecoveryKey(ctx, cr.CircleID, "rec:v1:x", "pk", "anchor", 1, "w")
 	if err := s.DeleteCircle(ctx, cr.CircleID); err != nil {
 		t.Fatal(err)
 	}

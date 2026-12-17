@@ -1,12 +1,13 @@
 // The circle as this device sees it: the server's snapshot, decrypted, kept
 // up to date by the stream. Nothing here ever leaves the device in clear.
 import { useSyncExternalStore } from 'react';
-import { b64u, epochOf, newCircleKey, unwrap, wrap, type Purpose } from '../crypto';
+import { b64u, epochOf, newCircleKey, unb64u, unwrap, wrap, type Purpose } from '../crypto';
 import { Api, ApiError, type Snapshot, type WireEvent, type WireLocation, type WireMember, type WirePlace } from './api';
 import { Geofence } from './geo';
 import { isNative, onNative, toNative } from './native';
 import { deviceOf, keyringOf, saveSession, withKey, type Session } from './session';
 import { makeRecoveryKey } from './recovery';
+import { acceptKeys, chainLink } from './keychain';
 import { getLang } from '../i18n';
 
 export interface Profile {
@@ -169,14 +170,20 @@ export class Circle {
     const k = await this.api.keys();
     const dev = await deviceOf(this.session);
     let s = this.session;
+    const candidates: Record<number, Uint8Array> = {};
     for (const [e, w] of Object.entries(k.envelopes)) {
       if (!s.keys[e]) {
         try {
-          s = withKey(s, Number(e), await unwrap(dev, w, s.circleId, Number(e)));
+          candidates[Number(e)] = await unwrap(dev, w, s.circleId, Number(e));
         } catch {
           /* not for us */
         }
       }
+    }
+    if (Object.keys(candidates).length) {
+      const trusted = Object.fromEntries(Object.entries(s.keys).map(([e, v]) => [Number(e), unb64u(v)]));
+      const all = await acceptKeys(trusted, candidates, k.chain, s.circleId);
+      for (const [e, key] of Object.entries(all)) if (!s.keys[e]) s = withKey(s, Number(e), key);
     }
     if (k.epoch > s.epoch && s.keys[k.epoch]) s = { ...s, epoch: k.epoch };
     if (s !== this.session) {
@@ -505,11 +512,14 @@ export class Circle {
     const from = snap.circle.epoch;
     const to = from + 1;
     const key = newCircleKey();
+    const prev = keyringOf(this.session).keys.get(from);
+    if (!prev) throw new Error('missing the current key');
+    const chain = await chainLink(prev, from, key, this.session.circleId);
     const envelopes: Record<string, string> = {};
     for (const d of snap.devices) envelopes[d.id] = await wrap(key, d.public_key, this.session.circleId, to);
     // Keep the recovery code able to open the new key.
     if (snap.recovery_key) envelopes.recovery = await wrap(key, snap.recovery_key, this.session.circleId, to);
-    await this.api.rotate({ from_epoch: from, to_epoch: to, envelopes });
+    await this.api.rotate({ from_epoch: from, to_epoch: to, envelopes, chain });
     this.session = withKey(this.session, to, key);
     saveSession(this.session);
     this.pushNativeSession();

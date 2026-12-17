@@ -7,6 +7,7 @@ package mcp
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -224,6 +225,7 @@ func (s *Server) keyFor(ctx context.Context, epoch int) ([]byte, error) {
 	}
 	var res struct {
 		Envelopes map[string]string `json:"envelopes"`
+		Chain     map[string]string `json:"chain"`
 	}
 	if err := s.client().Do(ctx, "GET", "/me/keys", nil, &res); err != nil {
 		return nil, err
@@ -236,15 +238,7 @@ func (s *Server) keyFor(ctx context.Context, epoch int) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	for e, w := range res.Envelopes {
-		n, _ := strconv.Atoi(e)
-		if _, ok := s.Cfg.Keys[e]; ok {
-			continue
-		}
-		if k, err := dk.Unwrap(w, s.Cfg.Creds.CircleID, n); err == nil {
-			s.Cfg.Keys[e] = ehcrypto.EncodeKey(k)
-		}
-	}
+	s.acceptKeys(dk, res.Envelopes, res.Chain)
 	if s.Path != "" {
 		_ = s.Cfg.Save(s.Path)
 	}
@@ -252,6 +246,51 @@ func (s *Server) keyFor(ctx context.Context, epoch int) ([]byte, error) {
 		return ehcrypto.DecodeKey(k)
 	}
 	return nil, fmt.Errorf("no key for epoch %d", epoch)
+}
+
+// acceptKeys adds the keys of new epochs, in order. A key newer than the ones
+// this device has counts only if the previous key vouches for it (the key
+// chain), so the server can't slip in a key of its own. Older epochs (from
+// before this device joined) only open old data and are taken as they are.
+func (s *Server) acceptKeys(dk *ehcrypto.DeviceKey, envelopes, chain map[string]string) {
+	low := 0
+	for e := range s.Cfg.Keys {
+		if n, err := strconv.Atoi(e); err == nil && (low == 0 || n < low) {
+			low = n
+		}
+	}
+	epochs := make([]int, 0, len(envelopes))
+	for e := range envelopes {
+		if n, err := strconv.Atoi(e); err == nil {
+			epochs = append(epochs, n)
+		}
+	}
+	sort.Ints(epochs)
+	for _, n := range epochs {
+		e := strconv.Itoa(n)
+		if _, ok := s.Cfg.Keys[e]; ok {
+			continue
+		}
+		k, err := dk.Unwrap(envelopes[e], s.Cfg.Creds.CircleID, n)
+		if err != nil {
+			continue
+		}
+		if low == 0 || n > low {
+			prevEnc, ok := s.Cfg.Keys[strconv.Itoa(n-1)]
+			if !ok {
+				continue
+			}
+			prev, err := ehcrypto.DecodeKey(prevEnc)
+			if err != nil {
+				continue
+			}
+			link, err := ehcrypto.Open(prev, ehcrypto.PurposeKeyChain, s.Cfg.Creds.CircleID, chain[e])
+			if err != nil || !bytes.Equal(link, k) {
+				continue
+			}
+		}
+		s.Cfg.Keys[e] = ehcrypto.EncodeKey(k)
+	}
 }
 
 func (s *Server) open(ctx context.Context, purpose, sealed string, v any) error {

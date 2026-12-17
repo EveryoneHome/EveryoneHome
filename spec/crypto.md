@@ -61,6 +61,29 @@ wrapped   = "wrap:v1:" + b64u(eph.public[65] || nonce[12] || AES-256-GCM(kek, no
 P-256 is used (not X25519) because it is in WebCrypto, Android's
 `KeyAgreement` on every API level, CryptoKit and Go's standard library.
 
+### Key chain
+
+Anyone can wrap a key for a public key, the server included. So that the
+server can't hand out a key of its own at a rotation (and read whatever is
+sealed with it), every rotation also carries the new key sealed with the old
+one:
+
+```
+chain[n] = enc:v1 sealing (epoch n-1, purpose "keychain") of the 32 raw bytes of key n
+```
+
+`POST /api/v1/circle/rotate` requires `chain`, sealed with the current epoch.
+`GET /api/v1/me/keys` and `POST /api/v1/recover` return the `chain` map. A
+device takes the key of epoch `n` from an envelope only if it already trusts
+the key of `n-1` and `chain[n]` opens with it to the same 32 bytes; it walks
+the epochs in order, so several rotations while a phone was off are fine.
+Keys of epochs older than every key the device trusts (from before it
+joined) only open old data and are taken as they are.
+
+The chain can't help against someone who knew the old key, like a removed
+member, working together with the server operator. Comparing safety codes
+between devices is planned for that.
+
 ### Pairing a browser or a second device
 
 The new device makes a key pair and shows a QR code with
@@ -108,18 +131,21 @@ this:
 recovery   = rec:v1 sealing of the 32-byte private scalar (epoch field = 1)
 public_key = b64u(uncompressed recovery public key)
 envelope   = wrap:v1 of the circle key for public_key, like for a device
+anchor     = rec:v1 sealing of the circle key itself (epoch field = its epoch)
 ```
 
-The server stores all three (`PUT /api/v1/circle/recovery`) and lists
+The anchor is where a recovering device starts the key chain: newer keys
+count only if the chain vouches for them. The server stores all four (`PUT /api/v1/circle/recovery`) and lists
 `recovery_key` in the circle snapshot. Every rotation must include an envelope
 named `recovery` for it, or the server refuses the rotation, so the code keeps
 opening the newest key. Making a new recovery code replaces the key pair.
 
 When every phone is lost, the server owner runs `everyonehome admin
 recovery-link`, a one-time admin invite **without** a key in it. `POST
-/api/v1/recover {token}` returns the sealed scalar, the public key and the
-envelopes of every epoch; the device opens them with the code, then joins with
-the same token. The server never sees the code, the scalar or a circle key.
+/api/v1/recover {token}` returns the sealed scalar, the public key, the anchor,
+the envelopes of every epoch and the key chain; the device opens them with the
+code, checks every newer key against the chain, then joins with the same
+token. The server never sees the code, the scalar or a circle key.
 
 ## What the server sees
 

@@ -114,6 +114,32 @@ test('every phone lost: the recovery code brings the circle back', async ({ brow
   const recovery = (await anna.getByTestId('recovery-code').textContent())!;
   await anna.getByRole('button', { name: 'I wrote it down' }).click();
   await expect(anna.getByText('The Bianchis')).toBeVisible();
+
+  // Bob joins and is removed again: the circle gets a new key, and Anna's
+  // device seals it with the old one (the key chain).
+  await anna.getByRole('button', { name: 'Circle' }).click();
+  await anna.getByRole('button', { name: 'Invite with a QR code' }).click();
+  await anna.getByRole('button', { name: 'Copy the link instead' }).click();
+  const invite = await anna.getByTestId('invite-url').inputValue();
+  await anna.getByRole('button', { name: 'Back' }).click();
+  const bob = await person(browser);
+  await bob.goto(invite.replace(/^https?:\/\/[^/]+/, ''));
+  await bob.getByLabel('Your name in the circle').fill('Bob');
+  await bob.getByRole('button', { name: 'Join' }).click();
+  await expect(bob.getByText('The Bianchis')).toBeVisible();
+  await bob.context().close();
+  anna.on('dialog', (d) => d.accept());
+  await anna.getByRole('button', { name: '··· Bob' }).click();
+  await anna.getByRole('button', { name: 'Remove from the circle' }).click();
+  await expect(anna.getByText('Bob')).toHaveCount(0);
+  await expect.poll(() => anna.evaluate(() => JSON.parse(localStorage.getItem('eh.session')!).epoch as number)).toBe(2);
+  // A new name, sealed with the new key.
+  await anna.getByRole('button', { name: 'Settings' }).click();
+  await anna.getByLabel('Name of the circle').fill('The Bianchi family');
+  await anna.getByLabel('Name of the circle').locator('xpath=..').getByRole('button').click();
+  await anna.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(anna.getByRole('heading', { name: 'The Bianchi family' })).toBeVisible();
+
   const circleId = await anna.evaluate(() => JSON.parse(localStorage.getItem('eh.session')!).circleId as string);
   await anna.context().close(); // the phone is gone
 
@@ -131,7 +157,8 @@ test('every phone lost: the recovery code brings the circle back', async ({ brow
   await expect(again.getByText('This recovery code doesn’t open the circle.', { exact: false })).toBeVisible();
   await again.getByLabel('Recovery code').fill(recovery.toLowerCase());
   await again.getByRole('button', { name: 'Open the circle' }).click();
-  await expect(again.getByText('The Bianchis')).toBeVisible();
+  // The newest key came back too, vouched for by the chain.
+  await expect(again.getByText('The Bianchi family').first()).toBeVisible();
   await again.getByRole('button', { name: 'Circle' }).click();
   await expect(again.getByText('Admin').first()).toBeVisible();
 });
