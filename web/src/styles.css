@@ -196,7 +196,7 @@ input, select, textarea { font: inherit; color: var(--ink); }
 .section-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 dialog { border: 0; border-radius: 20px; padding: 20px; background: var(--paper); color: var(--ink); max-width: min(420px, calc(100% - 32px)); box-shadow: var(--shadow); }
 dialog::backdrop { background: rgba(30, 26, 20, 0.35); }
-.code-box { font-family: ui-monospace, Menlo, monospace; font-size: 22px; letter-spacing: 0.08em; text-align: center; padding: 16px; border-radius: 14px; background: var(--teal-soft); color: var(--teal-dark); word-break: break-all; }
+.code-box { font-family: ui-monospace, Menlo, monospace; font-size: 22px; letter-spacing: 0.08em; text-align: center; padding: 16px; border-radius: 14px; background: var(--teal-soft); color: var(--teal-dark); overflow-wrap: anywhere; }
 video.scanner { width: 100%; border-radius: 16px; background: #000; aspect-ratio: 1; object-fit: cover; }
 input[type='range'] { width: 100%; accent-color: var(--teal); }
 
