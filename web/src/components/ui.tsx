@@ -133,7 +133,7 @@ export function Toasts({
   items: { id: number; text: string; tone: 'calm' | 'sos'; reply?: boolean }[];
   onClose: (id: number) => void;
   /** A one-tap answer, for notes that ask something ("how are you?"). */
-  reply?: { label: string; run: (id: number) => void };
+  reply?: { label: string; run: (id: number) => void | Promise<void> };
 }) {
   return (
     <div className="toasts" role="status" aria-live="polite">
@@ -141,7 +141,7 @@ export function Toasts({
         <div key={x.id} className={`toast toast-${x.tone}`}>
           <span>{x.text}</span>
           {x.reply && reply && (
-            <button className="btn btn-secondary toast-reply" onClick={() => reply.run(x.id)}>
+            <button className="btn btn-secondary toast-reply" onClick={() => void reply.run(x.id)}>
               {reply.label}
             </button>
           )}

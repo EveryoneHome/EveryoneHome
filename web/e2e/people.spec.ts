@@ -56,7 +56,7 @@ test('two people in a circle look out for each other', async ({ browser }) => {
 
   // A quick "I'm okay".
   await luca.getByRole('button', { name: 'I’m okay' }).click();
-  await expect(anna.getByText('Luca is okay')).toBeVisible();
+  await expect(anna.getByRole('status').getByText('Luca is okay')).toBeVisible();
 
   // Anna asks how he is; Luca gets a gentle note.
   await anna.getByRole('region', { name: 'People' }).getByRole('button', { name: /Luca/ }).click();
@@ -64,7 +64,9 @@ test('two people in a circle look out for each other', async ({ browser }) => {
   await expect(luca.getByText('Anna would like to know how you are')).toBeVisible();
   // He answers from the note itself.
   await luca.getByRole('status').getByRole('button', { name: 'I’m okay' }).click();
-  await expect(anna.getByText('Luca is okay')).toBeVisible();
+  // The note goes away once the answer is out, and Anna gets it.
+  await expect(luca.getByText('Anna would like to know how you are')).toHaveCount(0);
+  await expect(anna.getByRole('status').getByText('Luca is okay').last()).toBeVisible();
 
   // He pauses; Anna sees that, not a stale position.
   await luca.getByRole('button', { name: '1 hour' }).click();

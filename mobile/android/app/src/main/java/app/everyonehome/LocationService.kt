@@ -92,12 +92,16 @@ class LocationService : Service(), LocationListener {
 
     /** "I'm okay", straight from the note that asked how you are. */
     private fun sayOkay(noteId: Int) {
-        if (noteId != 0) NotificationManagerCompat.from(this).cancel(noteId)
+        // While asking for help yourself, "I'm okay" would end that for
+        // everyone: leave the note, whose tap opens the app's help screen.
+        if (store.sos) return
         val s = store.session ?: return
         val key = s.key ?: return
         io.execute {
             val body = JSONObject().put("type", "okay").put("t", System.currentTimeMillis() / 1000)
             runCatching { Net(s).addEvent("alert", EhCrypto.seal(key, s.epoch, "event", s.circleId, body.toString())) }
+                // The note goes away only once the answer is out, so it can be tapped again.
+                .onSuccess { if (noteId != 0) NotificationManagerCompat.from(this).cancel(noteId) }
                 .onFailure { Log.w(TAG, "okay: ${it.message}") }
         }
     }
@@ -348,7 +352,7 @@ class LocationService : Service(), LocationListener {
             .setAutoCancel(true)
             .setPriority(if (sos) NotificationCompat.PRIORITY_MAX else NotificationCompat.PRIORITY_DEFAULT)
             .setCategory(if (sos) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_STATUS)
-        if (askedMe) {
+        if (askedMe && !store.sos) {
             val okay = PendingIntent.getService(
                 this, id, Intent(this, LocationService::class.java).setAction(ACTION_OKAY).putExtra(EXTRA_NOTE, id),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,

@@ -3,6 +3,7 @@ import { ago, formatTime, setLang, t, useLang, type Lang } from '../i18n';
 import { Avatar, Button, Chip, Icon, Sheet, Toasts } from '../components/ui';
 import { MapView } from '../map/MapView';
 import type { Theme, TileInfo } from '../map/style';
+import { failureKind } from '../lib/api';
 import { isNative, onNative, toNative } from '../lib/native';
 import { loadPrefs, savePrefs, type Prefs } from '../lib/session';
 import { useCircle, type Circle, type CircleEvent, type Person } from '../lib/state';
@@ -82,13 +83,21 @@ export function Main({ circle, info, onSignedOut }: { circle: Circle; info: Tile
     setPrefsState(p);
   };
 
-  const reply = {
-    label: circle.homeNow() ? t('meImHome') : t('meImOkay'),
-    run: (id: number) => {
-      circle.dismissToast(id);
-      void circle.imHome().catch(() => undefined);
-    },
-  };
+  // While you're asking for help yourself, "I'm okay" would end that for
+  // everyone, so the one-tap answer is offered only outside SOS.
+  const reply = v.mySos
+    ? undefined
+    : {
+        label: circle.homeNow() ? t('meImHome') : t('meImOkay'),
+        run: async (id: number) => {
+          try {
+            await circle.imHome();
+            circle.dismissToast(id);
+          } catch (e) {
+            circle.say(failureKind(e) === 'offline' ? t('errorOffline') : t('errorGeneric'));
+          }
+        },
+      };
 
   useEffect(() => {
     circle.describe = (e) => describeEvent(circle, e);

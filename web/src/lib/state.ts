@@ -421,6 +421,14 @@ export class Circle {
     if (e.type !== 'sos') setTimeout(() => this.dismissToast(toast.id), reply ? 30000 : 8000);
   }
 
+  /** A short calm note of our own, such as "no connection". */
+  say(text: string) {
+    const toast: Toast = { id: ++this.toastSeq, text, tone: 'calm' };
+    this.toasts = [...this.toasts, toast].slice(-3);
+    this.set({});
+    setTimeout(() => this.dismissToast(toast.id), 6000);
+  }
+
   dismissToast(id: number) {
     this.toasts = this.toasts.filter((t) => t.id !== id);
     this.set({});
