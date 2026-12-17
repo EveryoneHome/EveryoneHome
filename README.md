@@ -54,6 +54,9 @@ make build    # web app + binary in bin/
 make run      # serve on :8080 with ./data
 ```
 
+See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) for
+reporting a vulnerability, and [CHANGELOG.md](CHANGELOG.md).
+
 ## License
 
 [AGPL-3.0](LICENSE). From the makers of [OpenTodo](https://github.com/opentodoapp/opentodo).
