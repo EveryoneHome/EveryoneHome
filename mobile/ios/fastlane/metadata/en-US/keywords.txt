@@ -1,0 +1,1 @@
+family,location,share,safety,privacy,encrypted,self-hosted,open source,home,SOS

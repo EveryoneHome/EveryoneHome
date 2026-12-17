@@ -45,3 +45,15 @@ open EveryoneHome.xcodeproj
 CI builds both on every change (`.github/workflows/android.yml`, `ios.yml`).
 Publishing to the stores is a separate, manual step that needs your Apple and
 Google accounts: nothing here uploads anything.
+
+## Store listings
+
+Texts for the stores, in English, Italian and German, are ready but nothing is
+published:
+
+- `android/fastlane/metadata/android/<locale>/`: the layout Google Play
+  (fastlane supply) and **F-Droid** read. The app uses no Google services, so
+  it fits F-Droid as it is.
+- `ios/fastlane/metadata/<locale>/`: App Store texts for fastlane deliver.
+
+Screenshots still need to be taken on real devices.

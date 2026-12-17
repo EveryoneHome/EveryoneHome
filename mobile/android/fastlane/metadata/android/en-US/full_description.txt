@@ -1,0 +1,15 @@
+EveryoneHome lets a circle of people who care about each other share where they are, gently. Families, partners, friends who look out for each other.
+
+It runs on a server you own (a home server, a NAS, Home Assistant or a small cloud box), and everything is end-to-end encrypted on the phones: the server can't read a single position, name or place.
+
+• Calm notes when someone arrives or leaves a place, worked out on the phone
+• "I'm okay" and "I'm home" with one tap
+• SOS: hold the button and the whole circle knows at once, with your live position
+• Simple mode for grandparents: large text, just the essentials
+• Pause sharing any time; everyone sees who can see them and who looked
+• Invite with a QR code; get the circle back with a recovery code if every phone is lost
+• English, Italiano, Deutsch
+
+Free, open source (AGPL-3.0), no accounts, no ads, no trackers, no subscriptions. Ever.
+
+EveryoneHome needs a server: see the install guide at github.com/EveryoneHome/EveryoneHome.

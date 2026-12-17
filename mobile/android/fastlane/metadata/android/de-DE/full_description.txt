@@ -1,0 +1,15 @@
+Mit EveryoneHome teilt ein Kreis von Menschen, die einander wichtig sind, behutsam, wo sie gerade sind. Familien, Paare, Freunde, die füreinander da sind.
+
+Es läuft auf einem Server, der dir gehört (Heimserver, NAS, Home Assistant oder ein kleiner Cloud-Server), und alles ist auf den Handys Ende-zu-Ende-verschlüsselt: Der Server kann keine Position, keinen Namen und keinen Ort lesen.
+
+• Ruhige Hinweise, wenn jemand an einem Ort ankommt oder ihn verlässt, berechnet auf dem Handy
+• „Mir geht es gut“ und „Ich bin zu Hause“ mit einem Tipp
+• SOS: Knopf gedrückt halten, und der ganze Kreis weiß es sofort, mit deiner Live-Position
+• Einfacher Modus für Großeltern: große Schrift, nur das Wichtigste
+• Teilen jederzeit pausieren; alle sehen, wer sie sieht und wer geschaut hat
+• Einladung per QR-Code; Wiederherstellung mit einem Code, wenn alle Handys weg sind
+• Deutsch, English, Italiano
+
+Kostenlos, Open Source (AGPL-3.0), keine Konten, keine Werbung, keine Tracker, keine Abos. Niemals.
+
+EveryoneHome braucht einen Server: Die Installationsanleitung findest du auf github.com/EveryoneHome/EveryoneHome.
