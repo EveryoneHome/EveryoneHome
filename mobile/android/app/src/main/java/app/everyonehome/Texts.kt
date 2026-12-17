@@ -11,6 +11,7 @@ object Texts {
             "leave" to "{name} left {place}",
             "home" to "{name} is home",
             "okay" to "{name} is okay",
+            "onway" to "{name} is on the way home",
             "sos" to "{name} needs help",
             "sos_end" to "{name} is okay now",
             "ping" to "{name} would like to know how you are",
@@ -28,6 +29,7 @@ object Texts {
             "leave" to "{place}: uscita di {name}",
             "home" to "{name} è a casa",
             "okay" to "{name} sta bene",
+            "onway" to "{name} sta tornando a casa",
             "sos" to "{name} ha bisogno di aiuto",
             "sos_end" to "{name} ora sta bene",
             "ping" to "{name} vorrebbe sapere come stai",
@@ -45,6 +47,7 @@ object Texts {
             "leave" to "{place}: {name} ist gegangen",
             "home" to "{name} ist zu Hause",
             "okay" to "{name} geht es gut",
+            "onway" to "{name} ist auf dem Heimweg",
             "sos" to "{name} braucht Hilfe",
             "sos_end" to "{name} geht es wieder gut",
             "ping" to "{name} möchte wissen, wie es dir geht",
@@ -74,7 +77,7 @@ object Texts {
      */
     fun describe(lang: String, type: String, who: String, place: String?, target: String?, me: String): String? = when (type) {
         "arrive", "leave" -> t(lang, type, "name" to who, "place" to (place ?: ""))
-        "home", "okay", "sos", "sos_end" -> t(lang, type, "name" to who)
+        "home", "okay", "onway", "sos", "sos_end" -> t(lang, type, "name" to who)
         "ping" -> if (target == me) t(lang, "ping", "name" to who) else null
         else -> null
     }

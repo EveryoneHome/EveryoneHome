@@ -13,7 +13,7 @@ partners, friends) to know everyone got home.
 - Map of everyone who is sharing, with battery and today's places.
 - Places (home, school, work…) with arrive and leave notes, worked out on
   each phone. The server never learns where your places are.
-- "I'm okay" and "I'm home", "Ask how they are", and SOS: hold for three
+- "I'm okay", "I'm home" and "I'm on my way home", "Ask how they are", and SOS: hold for three
   seconds, everyone sees your live position until you say you're okay.
 - Pause sharing for an hour, until tonight, or until you turn it back on.
   "Who sees you" lists who looked at your position today.

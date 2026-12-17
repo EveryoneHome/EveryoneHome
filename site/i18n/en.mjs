@@ -152,7 +152,7 @@ export default {
     sections: [
       ['Join a circle', ['Someone in the circle shows you a QR code, or sends you a link.', 'Scan it with the EveryoneHome app (or the phone camera), type your name, and tap “Join”.', 'Allow the app to share where you are. Choose “Allow all the time” so arrivals reach your circle even when the app is closed.']],
       ['See your people', ['“Map” shows everyone who is sharing. Tap a person to see where they are, their battery and today’s places.', '“Ask how they are” sends a gentle note. They see who asked.']],
-      ['Say you’re okay', ['On “Me”, tap “I’m okay” (or “I’m home” when you’re at a home place). Everyone gets a calm note.']],
+      ['Say you’re okay', ['On “Me”, tap “I’m okay” (or “I’m home” when you’re at a home place). Everyone gets a calm note. On the way back, “I’m on my way home” lets them know without anyone having to ask; the arrival note follows by itself.']],
       ['Take a break', ['On “Me”, pick “1 hour”, “Until tonight” or “Until I turn it back on”. The circle sees that you paused, not where you are.', '“Who sees you” lists who looked at your position today.']],
       ['Places and arrivals', ['On “Circle” → “Places”, add home, school, work… Your phone notices when you arrive or leave, and tells the circle. The server never knows where your places are.']],
       ['When you need help', ['Tap “SOS”, then hold the big button for 3 seconds. Everyone gets an alert with your live position.', 'When you’re fine, tap “I’m okay now”. EveryoneHome is not an emergency service: in danger, call 112.']],

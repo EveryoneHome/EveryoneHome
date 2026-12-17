@@ -51,7 +51,7 @@ export interface Place {
 }
 
 export interface EventBody {
-  type: 'arrive' | 'leave' | 'home' | 'okay' | 'sos' | 'sos_end' | 'seen' | 'ping';
+  type: 'arrive' | 'leave' | 'home' | 'okay' | 'onway' | 'sos' | 'sos_end' | 'seen' | 'ping';
   place?: string;
   placeName?: string;
   target?: string;
@@ -465,6 +465,17 @@ export class Circle {
   async imHome() {
     const home = this.homeNow();
     await this.sendEvent('alert', { type: home ? 'home' : 'okay', place: home ?? undefined, t: now() });
+  }
+
+  /** The circle's home place, when one is marked with the home icon. */
+  homePlace() {
+    return this.view.places.find((p) => p.icon === 'home') ?? null;
+  }
+
+  /** "On my way home": a note you choose to send; the arrive note follows on its own. */
+  async onMyWay() {
+    const home = this.homePlace();
+    await this.sendEvent('alert', { type: 'onway', place: home?.id, placeName: home?.name, t: now() });
   }
 
   async okay() {

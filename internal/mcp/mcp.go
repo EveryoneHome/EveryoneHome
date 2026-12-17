@@ -509,6 +509,8 @@ func (s *Server) call(ctx context.Context, name string, args map[string]any) (st
 				what = "said they're home"
 			case "okay":
 				what = "said they're okay"
+			case "onway":
+				what = "is on the way home"
 			case "sos":
 				what = "ASKED FOR HELP"
 			case "sos_end":

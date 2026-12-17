@@ -28,6 +28,8 @@ export function describeEvent(c: Circle, e: CircleEvent): string | null {
       return t('alertHome', { name: who });
     case 'okay':
       return t('alertOkay', { name: who });
+    case 'onway':
+      return t('alertOnWay', { name: who });
     case 'sos':
       return t('sosFrom', { name: who });
     case 'sos_end':

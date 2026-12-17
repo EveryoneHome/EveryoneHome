@@ -10,6 +10,7 @@ export function MeTab({ circle, view, prefs, setPrefs }: { circle: Circle; view:
   const me = view.me!;
   const paused = circle.isPaused(me);
   const [sent, setSent] = useState(false);
+  const [onWaySent, setOnWaySent] = useState(false);
   const others = view.people.filter((p) => !p.me);
   const looked = useMemo(() => {
     const start = new Date();
@@ -55,6 +56,18 @@ export function MeTab({ circle, view, prefs, setPrefs }: { circle: Circle; view:
             }}
           >
             <Icon name={sent ? 'check' : circle.homeNow() ? 'home' : 'heart'} /> {sent ? t('meSent') : circle.homeNow() ? t('meImHome') : t('meImOkay')}
+          </Button>
+        )}
+        {me.role !== 'viewer' && !paused && circle.homePlace() && !circle.homeNow() && (
+          <Button
+            variant="secondary"
+            onClick={async () => {
+              await circle.onMyWay();
+              setOnWaySent(true);
+              setTimeout(() => setOnWaySent(false), 4000);
+            }}
+          >
+            <Icon name={onWaySent ? 'check' : 'home'} /> {onWaySent ? t('meSent') : t('meOnWay')}
           </Button>
         )}
         {me.role !== 'viewer' && (

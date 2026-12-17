@@ -204,6 +204,10 @@ test('a place, and a calm note when someone arrives', async ({ browser }) => {
   await sam.getByLabel('Share from this browser').check();
   await expect(anna.locator('.pin[aria-label="Sam"]')).toHaveCount(1);
 
+  // On the way back Sam lets everyone know, without anyone asking.
+  await sam.getByRole('button', { name: 'I’m on my way home' }).click();
+  await expect(anna.getByText('Sam is on the way home')).toBeVisible();
+
   // Sam walks home: his browser notices the arrival by itself.
   await sam.context().setGeolocation({ latitude: 44.4949, longitude: 11.3426 });
   await expect(anna.getByText('Sam arrived at Home')).toBeVisible({ timeout: 15000 });
