@@ -24,6 +24,8 @@ export const it: Dict = {
   since: 'dalle {time}',
   until: 'fino alle {time}',
   errorGeneric: 'Qualcosa è andato storto. Non si è perso nulla: riprova.',
+  errorBusy: 'Il server è occupato. Aspetta un minuto e riprova.',
+  errorOffline: 'Nessuna connessione in questo momento. Riprova quando sei di nuovo online.',
   offline: 'Il tuo server non risponde. Ci rimettiamo in pari appena torna.',
 
   welcomeInvite: 'Hai ricevuto un invito? Apri il link che ti hanno mandato, o inquadra il suo QR code con l’app.',

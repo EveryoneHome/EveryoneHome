@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { b64u, newCircleKey, newDeviceKey, newRecoveryCode, parseInviteURL, random, seal, unwrap, wrap, pairingCode, type DeviceKey } from '../crypto';
 import { t, useLang } from '../i18n';
-import { Api, ApiError } from '../lib/api';
+import { Api, ApiError, failureKind } from '../lib/api';
 import { colorFor } from '../lib/state';
 import { makeRecoveryKey, openRecovered } from '../lib/recovery';
 import { newSession, saveSession, type Session } from '../lib/session';
@@ -86,7 +86,7 @@ export function Setup({ onDone }: { onDone: (s: Session) => void }) {
       history.replaceState(null, '', '/');
       setRecovery({ code: rc, session });
     } catch (e) {
-      setErr(e instanceof ApiError && e.status === 404 ? t('setupBadCode') : t('errorGeneric'));
+      setErr(e instanceof ApiError && e.status === 404 ? t('setupBadCode') : failText(e));
     } finally {
       setBusy(false);
     }
@@ -158,7 +158,7 @@ export function Join({ onDone, url = location.href }: { onDone: (s: Session) => 
       history.replaceState(null, '', '/');
       onDone(session);
     } catch (e) {
-      setErr(e instanceof ApiError && (e.status === 410 || e.status === 404) ? t('joinExpired') : t('errorGeneric'));
+      setErr(e instanceof ApiError && (e.status === 410 || e.status === 404) ? t('joinExpired') : failText(e));
     } finally {
       setBusy(false);
     }
@@ -306,7 +306,7 @@ export function Recover({ onDone, url = location.href }: { onDone: (s: Session) 
       history.replaceState(null, '', '/');
       onDone(session);
     } catch (e) {
-      setErr(e instanceof ApiError && (e.status === 404 || e.status === 410) ? t('joinExpired') : e instanceof ApiError && e.status === 409 ? t('recoverNoKey') : t('errorGeneric'));
+      setErr(e instanceof ApiError && (e.status === 404 || e.status === 410) ? t('joinExpired') : e instanceof ApiError && e.status === 409 ? t('recoverNoKey') : failText(e));
     } finally {
       setBusy(false);
     }
@@ -333,4 +333,10 @@ export function Recover({ onDone, url = location.href }: { onDone: (s: Session) 
       <p className="tiny">{t('privacyLine')}</p>
     </Shell>
   );
+}
+
+/** A failed request in words: busy, offline, or the generic message. */
+function failText(e: unknown): string {
+  const k = failureKind(e);
+  return k === 'busy' ? t('errorBusy') : k === 'offline' ? t('errorOffline') : t('errorGeneric');
 }

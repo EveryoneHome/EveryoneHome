@@ -24,6 +24,8 @@ export const en = {
   since: 'since {time}',
   until: 'until {time}',
   errorGeneric: 'Something went wrong. Nothing was lost; please try again.',
+  errorBusy: 'The server is busy. Please wait a minute and try again.',
+  errorOffline: 'No connection right now. Try again when you’re back online.',
   offline: 'No connection to your server. We will catch up as soon as it is back.',
 
   // Setup

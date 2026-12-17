@@ -6,6 +6,13 @@ export class ApiError extends Error {
   }
 }
 
+/** Why a request failed, in a word: rate limited, offline, or something else. */
+export function failureKind(e: unknown): 'busy' | 'offline' | 'other' {
+  if (e instanceof ApiError) return e.status === 429 || e.status === 503 ? 'busy' : 'other';
+  if (e instanceof TypeError || (typeof navigator !== 'undefined' && navigator.onLine === false)) return 'offline';
+  return 'other';
+}
+
 export interface Credentials {
   circle_id: string;
   member_id: string;
