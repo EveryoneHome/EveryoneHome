@@ -1,0 +1,9 @@
+.git
+data
+bin
+**/node_modules
+mobile
+site
+docs
+web/storybook-static
+web/test-results
