@@ -443,8 +443,15 @@ export class Circle {
     return this.api.addEvent(kind, await this.seal('event', body));
   }
 
+  /** The place you're at, when it's one marked with the home icon. */
+  homeNow(): string | null {
+    const at = this.view.me?.loc?.place;
+    return at && this.view.places.find((p) => p.id === at)?.icon === 'home' ? at : null;
+  }
+
+  /** "I'm home" at a home place, "I'm okay" anywhere else. */
   async imHome() {
-    const home = this.view.me?.loc?.place;
+    const home = this.homeNow();
     await this.sendEvent('alert', { type: home ? 'home' : 'okay', place: home ?? undefined, t: now() });
   }
 

@@ -54,7 +54,7 @@ export function MeTab({ circle, view, prefs, setPrefs }: { circle: Circle; view:
               setTimeout(() => setSent(false), 4000);
             }}
           >
-            <Icon name={sent ? 'check' : 'home'} /> {sent ? t('meSent') : me.loc?.place ? t('meImHome') : t('meImOkay')}
+            <Icon name={sent ? 'check' : circle.homeNow() ? 'home' : 'heart'} /> {sent ? t('meSent') : circle.homeNow() ? t('meImHome') : t('meImOkay')}
           </Button>
         )}
         {me.role !== 'viewer' && (
