@@ -418,7 +418,7 @@ export class Circle {
   async shareLocation(fix: { lat: number; lon: number; acc?: number; bat?: number; charging?: boolean; t: number }) {
     const me = this.view.me;
     if (!me || me.role === 'viewer' || this.isPaused(me)) return;
-    const change = this.fence.update(fix);
+    const changes = this.fence.changes(fix);
     const prev = me.loc;
     const moving = prev ? distanceMoved(prev, fix) > 80 : false;
     const loc: Loc = {
@@ -433,7 +433,8 @@ export class Circle {
       since: this.fence.current ? this.fence.since || fix.t : undefined,
     };
     await this.api.putLocation(await this.seal('location', loc));
-    if (change && !isNative()) {
+    if (isNative()) return; // the phone app sends its own
+    for (const change of changes) {
       const pl = this.view.places.find((p) => p.id === change.place);
       await this.sendEvent('alert', { type: change.type, place: change.place, placeName: pl?.name, t: fix.t });
     }

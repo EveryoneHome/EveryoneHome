@@ -65,6 +65,13 @@ final class Fence {
         }
         return nil
     }
+
+    /// Everything one fix means: a leave, an arrival, or both (one place straight into the next).
+    func changes(_ f: Fix) -> [Change] {
+        guard let first = update(f) else { return [] }
+        if first.type == "leave", let then = update(f) { return [first, then] }
+        return [first]
+    }
 }
 
 enum Util {

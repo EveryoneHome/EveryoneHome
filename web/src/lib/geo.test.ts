@@ -26,8 +26,11 @@ describe('geo', () => {
     const gym = { id: 'gym', lat: 45.482, lon: 9.227, r: 100 };
     const g = new Geofence([school, gym]);
     expect(g.update({ lat: 45.478, lon: 9.227, t: 1 })).toEqual({ type: 'arrive', place: 'school' });
-    expect(g.update({ lat: 45.482, lon: 9.227, t: 2 })).toEqual({ type: 'leave', place: 'school' });
-    expect(g.update({ lat: 45.482, lon: 9.227, t: 3 })).toEqual({ type: 'arrive', place: 'gym' });
+    expect(g.changes({ lat: 45.482, lon: 9.227, t: 2 })).toEqual([
+      { type: 'leave', place: 'school' },
+      { type: 'arrive', place: 'gym' },
+    ]);
+    expect(g.changes({ lat: 45.482, lon: 9.227, t: 3 })).toEqual([]);
   });
   it('a removed place is forgotten quietly, and the place you are in counts', () => {
     const g = new Geofence([school]);

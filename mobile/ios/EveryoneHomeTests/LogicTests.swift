@@ -19,8 +19,8 @@ final class LogicTests: XCTestCase {
         let gym = Place(id: "p_gym", name: "Gym", lat: 45.004, lon: 9.0, r: 100)
         let f = Fence(places: [school, gym])
         XCTAssertEqual(f.update(at(0, 1)), Change(type: "arrive", place: "p_school"))
-        XCTAssertEqual(f.update(at(0.004, 2)), Change(type: "leave", place: "p_school"))
-        XCTAssertEqual(f.update(at(0.004, 3)), Change(type: "arrive", place: "p_gym"))
+        XCTAssertEqual(f.changes(at(0.004, 2)), [Change(type: "leave", place: "p_school"), Change(type: "arrive", place: "p_gym")])
+        XCTAssertEqual(f.changes(at(0.004, 3)), [])
     }
 
     func testBadFixDoesNotArrive() {

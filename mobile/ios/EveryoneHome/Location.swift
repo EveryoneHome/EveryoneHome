@@ -130,7 +130,7 @@ final class Location: NSObject, CLLocationManagerDelegate {
 
     private func share(_ fix: Fix, prev: Fix?) {
         guard let s = store.session, let key = s.key, s.role != "viewer", !store.isPaused() else { return }
-        let change = fence.update(fix)
+        let changes = fence.changes(fix)
         store.currentPlace = fence.current
         store.placeSince = fence.since
         UIDevice.current.isBatteryMonitoringEnabled = true
@@ -150,11 +150,10 @@ final class Location: NSObject, CLLocationManagerDelegate {
             loc["place"] = c
             loc["since"] = fence.since
         }
-        var event: [String: Any]?
-        if let ch = change {
+        let events: [[String: Any]] = changes.map { ch in
             var body: [String: Any] = ["type": ch.type, "place": ch.place, "t": fix.t]
             if let p = store.places.first(where: { $0.id == ch.place }) { body["placeName"] = p.name }
-            event = body
+            return body
         }
         let task = UIApplication.shared.beginBackgroundTask(withName: "share", expirationHandler: nil)
         Task {
@@ -164,9 +163,11 @@ final class Location: NSObject, CLLocationManagerDelegate {
                let sealed = try? EhCrypto.seal(key: key, epoch: s.epoch, purpose: "location", circleId: s.circleId, plaintext: d) {
                 try? await net.putLocation(sealed)
             }
-            if let e = event, let d = try? JSONSerialization.data(withJSONObject: e),
-               let sealed = try? EhCrypto.seal(key: key, epoch: s.epoch, purpose: "event", circleId: s.circleId, plaintext: d) {
-                try? await net.addEvent("alert", sealed)
+            for e in events {
+                if let d = try? JSONSerialization.data(withJSONObject: e),
+                   let sealed = try? EhCrypto.seal(key: key, epoch: s.epoch, purpose: "event", circleId: s.circleId, plaintext: d) {
+                    try? await net.addEvent("alert", sealed)
+                }
             }
         }
     }

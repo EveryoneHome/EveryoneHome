@@ -199,7 +199,7 @@ class LocationService : Service(), LocationListener {
         val s = store.session ?: return
         val key = s.key ?: return
         if (s.role == "viewer" || store.isPaused()) return
-        val change = fence.update(fix)
+        val changes = fence.changes(fix)
         store.currentPlace = fence.current
         store.placeSince = fence.since
         val (bat, charging) = battery()
@@ -215,7 +215,7 @@ class LocationService : Service(), LocationListener {
         val net = Net(s)
         runCatching { net.putLocation(EhCrypto.seal(key, s.epoch, "location", s.circleId, loc.toString())) }
             .onFailure { Log.w(TAG, "location upload: ${it.message}") }
-        if (change != null) {
+        for (change in changes) {
             val place = store.places.firstOrNull { it.id == change.place }
             val body = JSONObject().put("type", change.type).put("place", change.place).put("t", fix.t)
             place?.let { body.put("placeName", it.name) }

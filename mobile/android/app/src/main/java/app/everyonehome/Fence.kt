@@ -58,4 +58,11 @@ class Fence(var places: List<Place> = emptyList()) {
         }
         return null
     }
+
+    /** Everything one fix means: a leave, an arrival, or both (one place straight into the next). */
+    fun changes(f: Fix): List<Change> {
+        val first = update(f) ?: return emptyList()
+        val then = if (first.type == "leave") update(f) else null
+        return listOfNotNull(first, then)
+    }
 }

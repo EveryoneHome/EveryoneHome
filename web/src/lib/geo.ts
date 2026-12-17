@@ -58,4 +58,12 @@ export class Geofence {
     }
     return null;
   }
+
+  /** Everything one fix means: a leave, an arrival, or both (one place straight into the next). */
+  changes(p: LatLon & { acc?: number; t: number }): { type: 'arrive' | 'leave'; place: string }[] {
+    const first = this.update(p);
+    if (!first) return [];
+    const then = first.type === 'leave' ? this.update(p) : null;
+    return then ? [first, then] : [first];
+  }
 }
