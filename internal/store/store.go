@@ -12,6 +12,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	_ "modernc.org/sqlite"
@@ -64,6 +65,15 @@ CREATE INDEX IF NOT EXISTS devices_member ON devices(member_id);
 CREATE TABLE IF NOT EXISTS key_envelopes (
   device_id TEXT NOT NULL REFERENCES devices(id) ON DELETE CASCADE, epoch INTEGER NOT NULL,
   wrapped TEXT NOT NULL, PRIMARY KEY (device_id, epoch));
+CREATE TABLE IF NOT EXISTS recovery_keys (
+  circle_id TEXT PRIMARY KEY REFERENCES circles(id) ON DELETE CASCADE, public_key TEXT NOT NULL,
+  anchor TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS key_chain (
+  circle_id TEXT NOT NULL REFERENCES circles(id) ON DELETE CASCADE, epoch INTEGER NOT NULL,
+  sealed TEXT NOT NULL, PRIMARY KEY (circle_id, epoch));
+CREATE TABLE IF NOT EXISTS recovery_envelopes (
+  circle_id TEXT NOT NULL REFERENCES circles(id) ON DELETE CASCADE, epoch INTEGER NOT NULL,
+  wrapped TEXT NOT NULL, PRIMARY KEY (circle_id, epoch));
 CREATE TABLE IF NOT EXISTS invites (
   token_hash TEXT PRIMARY KEY, circle_id TEXT NOT NULL REFERENCES circles(id) ON DELETE CASCADE,
   role TEXT NOT NULL, created_by TEXT NOT NULL, expires_at INTEGER NOT NULL, used_at INTEGER);
@@ -102,6 +112,16 @@ func Open(path string) (*Store, error) {
 	if _, err := db.Exec(schema); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("migrate: %w", err)
+	}
+	// Columns added after a table first shipped; "duplicate column" means done.
+	for _, q := range []string{
+		`ALTER TABLE recovery_keys ADD COLUMN anchor TEXT NOT NULL DEFAULT ''`,
+		`ALTER TABLE invites ADD COLUMN challenge TEXT NOT NULL DEFAULT ''`,
+	} {
+		if _, err := db.Exec(q); err != nil && !strings.Contains(err.Error(), "duplicate column") {
+			db.Close()
+			return nil, fmt.Errorf("migrate: %w", err)
+		}
 	}
 	return &Store{DB: db, Now: time.Now}, nil
 }

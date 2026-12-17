@@ -3,6 +3,8 @@ package api
 
 import (
 	"context"
+	"crypto/subtle"
+	"errors"
 	"log/slog"
 	"net/http"
 	"regexp"
@@ -29,6 +31,9 @@ type Server struct {
 	Version  string
 	Notifier Notifier
 	Log      *slog.Logger
+	// DemoVisit is set by `everyonehome demo`: how long a visitor stays.
+	// The app shows a calm note that this is a shared demo.
+	DemoVisit time.Duration
 	// Extra lets other packages (telegram, tiles, web) add routes.
 	Extra func(mux *http.ServeMux, auth func(http.HandlerFunc) http.HandlerFunc)
 
@@ -82,11 +87,13 @@ func (s *Server) Handler() http.Handler {
 		s.Log = slog.Default()
 	}
 	s.open = newLimiter(20, 10, s.Config.TrustProxy)
+	s.open.local = s.DemoVisit > 0
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, 200, map[string]string{"status": "ok"}) })
 	mux.HandleFunc("GET /api/v1/info", s.info)
 	mux.HandleFunc("POST /api/v1/setup", s.open.wrap(s.setup))
 	mux.HandleFunc("POST /api/v1/join", s.open.wrap(s.join))
+	mux.HandleFunc("POST /api/v1/recover", s.open.wrap(s.recover))
 	mux.HandleFunc("POST /api/v1/pairings", s.open.wrap(s.createPairing))
 	mux.HandleFunc("GET /api/v1/pairings/{id}", s.open.wrap(s.collectPairing))
 	mux.HandleFunc("GET /api/v1/pairings/{id}/key", s.auth(s.pairingKey))
@@ -128,7 +135,9 @@ func securityHeaders(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		hd := w.Header()
 		hd.Set("X-Content-Type-Options", "nosniff")
-		hd.Set("Referrer-Policy", "no-referrer")
+		// strict-origin: OpenStreetMap tiles refuse requests without a Referer; only the
+		// origin is sent, never a path.
+		hd.Set("Referrer-Policy", "strict-origin")
 		hd.Set("X-Frame-Options", "DENY")
 		hd.Set("Permissions-Policy", "geolocation=(self), camera=(self), microphone=()")
 		h.ServeHTTP(w, r)
@@ -152,14 +161,15 @@ func (s *Server) RunJanitor(ctx context.Context) {
 }
 
 type info struct {
-	Name          string `json:"name"`
-	Version       string `json:"version"`
-	SetupOpen     bool   `json:"setup_open"`
-	Circles       int    `json:"circles"`
-	TilesURL      string `json:"tiles_url,omitempty"`
-	PMTiles       bool   `json:"pmtiles"`
-	PublicURL     string `json:"public_url,omitempty"`
-	CryptoVersion int    `json:"crypto_version"`
+	Name          string  `json:"name"`
+	Version       string  `json:"version"`
+	SetupOpen     bool    `json:"setup_open"`
+	Circles       int     `json:"circles"`
+	TilesURL      string  `json:"tiles_url,omitempty"`
+	PMTiles       bool    `json:"pmtiles"`
+	PublicURL     string  `json:"public_url,omitempty"`
+	CryptoVersion int     `json:"crypto_version"`
+	DemoHours     float64 `json:"demo_hours,omitempty"`
 }
 
 func (s *Server) info(w http.ResponseWriter, r *http.Request) {
@@ -169,7 +179,7 @@ func (s *Server) info(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	c, _ := s.Store.CircleCount(r.Context())
-	writeJSON(w, 200, info{"EveryoneHome", s.Version, n > 0, c, s.Config.TilesURL, s.Config.PMTiles != "", s.Config.PublicURL, 1})
+	writeJSON(w, 200, info{"EveryoneHome", s.Version, n > 0, c, s.Config.TilesURL, s.Config.PMTiles != "", s.Config.PublicURL, 1, s.DemoVisit.Hours()})
 }
 
 var circleIDPattern = regexp.MustCompile(`^c_[A-Za-z0-9_-]{16,32}$`)
@@ -203,12 +213,32 @@ type joinReq struct {
 	Token      string          `json:"token"`
 	ProfileEnc string          `json:"profile_enc"`
 	Device     store.NewDevice `json:"device"`
+	// RecoveryProof is the unwrapped recovery challenge (recovery links only).
+	RecoveryProof string `json:"recovery_proof,omitempty"`
 }
 
 func (s *Server) join(w http.ResponseWriter, r *http.Request) {
 	var req joinReq
 	if !readJSON(w, r, &req) || !sealed(w, "profile_enc", req.ProfileEnc, false) || !validDevice(w, req.Device) {
 		return
+	}
+	// A recovery link joins as admin only with proof that the recovery code
+	// opened the recovery key: the challenge from /recover, unwrapped.
+	cid, _, err := s.Store.RecoveryForInvite(r.Context(), req.Token)
+	if err != nil && !errors.Is(err, store.ErrNotFound) {
+		storeErr(w, err)
+		return
+	}
+	if cid != "" {
+		want, err := s.Store.RecoveryChallenge(r.Context(), req.Token, func() string { return "" })
+		if err != nil {
+			storeErr(w, err)
+			return
+		}
+		if want == "" || req.RecoveryProof == "" || subtle.ConstantTimeCompare([]byte(req.RecoveryProof), []byte(want)) != 1 {
+			fail(w, http.StatusForbidden, "recovery_proof", "open the recovery key with the recovery code first")
+			return
+		}
 	}
 	c, err := s.Store.Join(r.Context(), req.Token, req.ProfileEnc, req.Device)
 	if err != nil {
@@ -219,6 +249,46 @@ func (s *Server) join(w http.ResponseWriter, r *http.Request) {
 		s.Hub.Publish(c.CircleID, "member", m)
 	}
 	writeJSON(w, http.StatusCreated, c)
+}
+
+// recover hands the sealed recovery key to whoever holds a recovery link, so
+// they can open it with the recovery code before joining with the same token.
+func (s *Server) recover(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Token string `json:"token"`
+	}
+	if !readJSON(w, r, &req) || req.Token == "" {
+		fail(w, http.StatusBadRequest, "bad_request", "")
+		return
+	}
+	circleID, info, err := s.Store.RecoveryForInvite(r.Context(), req.Token)
+	if err != nil {
+		storeErr(w, err)
+		return
+	}
+	if info.PublicKey == "" {
+		fail(w, http.StatusConflict, "no_recovery_key", "")
+		return
+	}
+	// The challenge: a random value wrapped for the recovery key. Only someone
+	// who opened the recovery key with the code can unwrap it, so the link
+	// alone can't join. It stays the same for the life of the link.
+	nonce, err := s.Store.RecoveryChallenge(r.Context(), req.Token, func() string { return ehcrypto.EncodeKey(ehcrypto.NewKey()) })
+	if err != nil {
+		storeErr(w, err)
+		return
+	}
+	raw, err := ehcrypto.DecodeKey(nonce)
+	if err != nil {
+		storeErr(w, err)
+		return
+	}
+	wrapped, err := ehcrypto.Wrap(raw, info.PublicKey, circleID, 0)
+	if err != nil {
+		storeErr(w, err)
+		return
+	}
+	writeJSON(w, 200, map[string]any{"circle_id": circleID, "recovery": info.Recovery, "public_key": info.PublicKey, "anchor": info.Anchor, "envelopes": info.Envelopes, "chain": info.Chain, "challenge": wrapped})
 }
 
 func (s *Server) createPairing(w http.ResponseWriter, r *http.Request) {
@@ -403,11 +473,20 @@ func (s *Server) keys(w http.ResponseWriter, r *http.Request) {
 		storeErr(w, err)
 		return
 	}
+	chain, err := s.Store.KeyChain(r.Context(), a.Circle.ID)
+	if err != nil {
+		storeErr(w, err)
+		return
+	}
 	out := map[string]string{}
 	for e, wr := range env {
 		out[strconv.Itoa(e)] = wr
 	}
-	writeJSON(w, 200, map[string]any{"epoch": a.Circle.Epoch, "rotation_needed": a.Circle.RotationNeeded, "envelopes": out})
+	links := map[string]string{}
+	for e, c := range chain {
+		links[strconv.Itoa(e)] = c
+	}
+	writeJSON(w, 200, map[string]any{"epoch": a.Circle.Epoch, "rotation_needed": a.Circle.RotationNeeded, "envelopes": out, "chain": links})
 }
 
 func (s *Server) removeDevice(w http.ResponseWriter, r *http.Request) {
@@ -430,6 +509,9 @@ type circleResp struct {
 	Device    string           `json:"device"`
 	Invites   int              `json:"pending_invites"`
 	Telegram  bool             `json:"telegram"`
+	// RecoveryKey is the public recovery key; rotations wrap for it too,
+	// under the envelope name "recovery".
+	RecoveryKey string `json:"recovery_key,omitempty"`
 }
 
 func (s *Server) circle(w http.ResponseWriter, r *http.Request) {
@@ -442,6 +524,10 @@ func (s *Server) circle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if resp.Devices, err = s.Store.Devices(ctx, a.Circle.ID); err != nil {
+		storeErr(w, err)
+		return
+	}
+	if resp.RecoveryKey, err = s.Store.RecoveryPublicKey(ctx, a.Circle.ID); err != nil {
 		storeErr(w, err)
 		return
 	}
@@ -507,17 +593,25 @@ func (s *Server) deleteCircle(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) getRecovery(w http.ResponseWriter, r *http.Request) {
-	b, err := s.Store.Recovery(r.Context(), AuthFrom(r).Circle.ID)
+	info, err := s.Store.RecoveryInfo(r.Context(), AuthFrom(r).Circle.ID)
 	if err != nil {
 		storeErr(w, err)
 		return
 	}
-	writeJSON(w, 200, map[string]string{"recovery": b})
+	writeJSON(w, 200, info)
 }
 
+// putRecovery stores the recovery blob. With public_key and wrapped, the blob
+// is the sealed private half of a recovery key, and wrapped is the current
+// circle key for it; later rotations must wrap for it too.
 func (s *Server) putRecovery(w http.ResponseWriter, r *http.Request) {
+	a := AuthFrom(r)
 	var req struct {
-		Recovery string `json:"recovery"`
+		Recovery  string `json:"recovery"`
+		PublicKey string `json:"public_key"`
+		Epoch     int    `json:"epoch"`
+		Wrapped   string `json:"wrapped"`
+		Anchor    string `json:"anchor"`
 	}
 	if !readJSON(w, r, &req) {
 		return
@@ -526,7 +620,26 @@ func (s *Server) putRecovery(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, "bad_recovery", "")
 		return
 	}
-	if err := s.Store.SetRecovery(r.Context(), AuthFrom(r).Circle.ID, req.Recovery); err != nil {
+	if req.PublicKey != "" {
+		if req.Recovery == "" || !ehcrypto.ValidPublicKey(req.PublicKey) || !ehcrypto.WrapPattern.MatchString(req.Wrapped) ||
+			!strings.HasPrefix(req.Anchor, ehcrypto.RecoveryPrefix) || len(req.Anchor) > 200 {
+			fail(w, http.StatusBadRequest, "bad_recovery", "")
+			return
+		}
+		if err := s.Store.SetRecoveryKey(r.Context(), a.Circle.ID, req.Recovery, req.PublicKey, req.Anchor, req.Epoch, req.Wrapped); err != nil {
+			storeErr(w, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	// The bare blob (no recovery key) is the older form. Once a recovery key
+	// exists it would leave the key and its envelopes behind, so it is refused.
+	if k, err := s.Store.RecoveryPublicKey(r.Context(), a.Circle.ID); err != nil || k != "" {
+		fail(w, http.StatusConflict, "recovery_key", "this circle has a recovery key; send public_key, epoch, wrapped and anchor")
+		return
+	}
+	if err := s.Store.SetRecovery(r.Context(), a.Circle.ID, req.Recovery); err != nil {
 		storeErr(w, err)
 		return
 	}
@@ -540,13 +653,21 @@ func (s *Server) rotate(w http.ResponseWriter, r *http.Request) {
 		ToEpoch   int               `json:"to_epoch"`
 		Envelopes map[string]string `json:"envelopes"`
 		Places    map[string]string `json:"places"`
-		Recovery  string            `json:"recovery"`
+		// Chain is the new key sealed with the old one (spec/crypto.md).
+		Chain string `json:"chain"`
 	}
 	if !readJSON(w, r, &req) {
 		return
 	}
 	if req.ToEpoch != req.FromEpoch+1 {
 		fail(w, http.StatusBadRequest, "bad_epoch", "")
+		return
+	}
+	if !sealed(w, "chain", req.Chain, false) {
+		return
+	}
+	if e, err := ehcrypto.Epoch(req.Chain); err != nil || e != req.FromEpoch {
+		fail(w, http.StatusBadRequest, "bad_chain", "the chain must be sealed with the current key")
 		return
 	}
 	for _, e := range req.Envelopes {
@@ -560,12 +681,9 @@ func (s *Server) rotate(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if err := s.Store.Rotate(r.Context(), a.Circle.ID, req.FromEpoch, req.ToEpoch, req.Envelopes, req.Places); err != nil {
+	if err := s.Store.Rotate(r.Context(), a.Circle.ID, req.FromEpoch, req.ToEpoch, req.Chain, req.Envelopes, req.Places); err != nil {
 		storeErr(w, err)
 		return
-	}
-	if strings.HasPrefix(req.Recovery, ehcrypto.RecoveryPrefix) {
-		_ = s.Store.SetRecovery(r.Context(), a.Circle.ID, req.Recovery)
 	}
 	s.Hub.Publish(a.Circle.ID, "key", map[string]int{"epoch": req.ToEpoch})
 	writeJSON(w, 200, map[string]int{"epoch": req.ToEpoch})

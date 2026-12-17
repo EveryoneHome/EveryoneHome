@@ -10,3 +10,16 @@
 Everything personal is encrypted on the phones; this add-on stores only
 ciphertext. Backups are "cold": the add-on stops for a few seconds while Home
 Assistant copies the database.
+
+## Commands
+
+Open a terminal on Home Assistant (for example with the "Advanced SSH &
+Web Terminal" add-on, protection mode off) and run:
+
+```sh
+docker exec $(docker ps -qf name=everyonehome) /everyonehome admin setup-code     # a new setup link
+docker exec $(docker ps -qf name=everyonehome) /everyonehome admin recovery-link  # every phone lost
+```
+
+A recovery link works once, for two hours, and only together with the
+circle's recovery code.

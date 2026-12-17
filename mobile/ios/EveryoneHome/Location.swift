@@ -129,8 +129,8 @@ final class Location: NSObject, CLLocationManagerDelegate {
     // MARK: sharing
 
     private func share(_ fix: Fix, prev: Fix?) {
-        guard let s = store.session, let key = s.key, s.role != "viewer", !store.isPaused() else { return }
-        let change = fence.update(fix)
+        guard let s0 = store.session, s0.key != nil, s0.role != "viewer", !store.isPaused() else { return }
+        let changes = fence.changes(fix)
         store.currentPlace = fence.current
         store.placeSince = fence.since
         UIDevice.current.isBatteryMonitoringEnabled = true
@@ -150,23 +150,27 @@ final class Location: NSObject, CLLocationManagerDelegate {
             loc["place"] = c
             loc["since"] = fence.since
         }
-        var event: [String: Any]?
-        if let ch = change {
+        let events: [[String: Any]] = changes.map { ch in
             var body: [String: Any] = ["type": ch.type, "place": ch.place, "t": fix.t]
             if let p = store.places.first(where: { $0.id == ch.place }) { body["placeName"] = p.name }
-            event = body
+            return body
         }
         let task = UIApplication.shared.beginBackgroundTask(withName: "share", expirationHandler: nil)
         Task {
             defer { UIApplication.shared.endBackgroundTask(task) }
+            // Pick up a new circle key after a rotation, even with the app closed.
+            let s = await KeyChain.refresh(s0)
+            guard let key = s.key else { return }
             let net = Net(session: s)
             if let d = try? JSONSerialization.data(withJSONObject: loc),
                let sealed = try? EhCrypto.seal(key: key, epoch: s.epoch, purpose: "location", circleId: s.circleId, plaintext: d) {
                 try? await net.putLocation(sealed)
             }
-            if let e = event, let d = try? JSONSerialization.data(withJSONObject: e),
-               let sealed = try? EhCrypto.seal(key: key, epoch: s.epoch, purpose: "event", circleId: s.circleId, plaintext: d) {
-                try? await net.addEvent("alert", sealed)
+            for e in events {
+                if let d = try? JSONSerialization.data(withJSONObject: e),
+                   let sealed = try? EhCrypto.seal(key: key, epoch: s.epoch, purpose: "event", circleId: s.circleId, plaintext: d) {
+                    try? await net.addEvent("alert", sealed)
+                }
             }
         }
     }

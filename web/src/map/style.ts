@@ -73,6 +73,8 @@ export interface TileInfo {
   pmtiles: boolean;
   tiles_url?: string;
   glyphs_url?: string;
+  /** Set on the public demo: how many hours a visitor stays. */
+  demoHours?: number;
 }
 
 export function buildStyle(info: TileInfo, theme: Theme, lang: string, base = ''): StyleSpecification {

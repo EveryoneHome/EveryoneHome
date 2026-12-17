@@ -44,10 +44,12 @@ class Fence(var places: List<Place> = emptyList()) {
         if (cur != null) {
             val p = places.firstOrNull { it.id == cur }
             if (p != null && distance(f.lat, f.lon, p.lat, p.lon) <= p.r + max(40.0, p.r * 0.3)) return null
-            current = inside?.id
+            // Forget the old place first: if this fix is already in another
+            // place, the next one says so ("left school", then "arrived").
+            current = null
             since = f.t
-            if (p == null) return null
-            return Change("leave", cur)
+            if (p != null) return Change("leave", cur)
+            // The place was removed: nothing to say about it, maybe about this one.
         }
         if (inside != null && f.acc <= max(100.0, inside.r)) {
             current = inside.id
@@ -55,5 +57,12 @@ class Fence(var places: List<Place> = emptyList()) {
             return Change("arrive", inside.id)
         }
         return null
+    }
+
+    /** Everything one fix means: a leave, an arrival, or both (one place straight into the next). */
+    fun changes(f: Fix): List<Change> {
+        val first = update(f) ?: return emptyList()
+        val then = if (first.type == "leave") update(f) else null
+        return listOfNotNull(first, then)
     }
 }

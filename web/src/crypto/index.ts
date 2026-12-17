@@ -6,7 +6,7 @@ export const WRAP_PREFIX = 'wrap:v1:';
 export const RECOVERY_PREFIX = 'rec:v1:';
 export const RECOVERY_ITERATIONS = 310000;
 
-export type Purpose = 'location' | 'place' | 'profile' | 'circle' | 'event' | 'device' | 'export';
+export type Purpose = 'location' | 'place' | 'profile' | 'circle' | 'event' | 'device' | 'export' | 'keychain';
 
 const subtle = globalThis.crypto.subtle;
 const te = new TextEncoder();
@@ -115,6 +115,23 @@ export class Keyring {
     if (!k) throw new Error('missing key for epoch');
     return open<T>(k, purpose, this.circleId, sealed);
   }
+}
+
+// ---- safety code ----
+
+/**
+ * A short code two people compare side by side: the same code means their
+ * devices hold the same circle key, so nobody in between swapped it. 20
+ * digits (about 66 bits) from SHA-256 over the circle, the epoch and the key.
+ */
+export async function safetyCode(key: Uint8Array, epoch: number, circleId: string): Promise<string> {
+  const h = new Uint8Array(await subtle.digest('SHA-256', concat(te.encode(`everyonehome:v1:safety:${circleId}:${epoch}:`), key) as Bytes));
+  const groups: string[] = [];
+  for (let i = 0; i < 4; i++) {
+    const n = (h[i * 3] << 16) | (h[i * 3 + 1] << 8) | h[i * 3 + 2];
+    groups.push(String(n % 100000).padStart(5, '0'));
+  }
+  return groups.join(' ');
 }
 
 // ---- device keys (P-256) ----

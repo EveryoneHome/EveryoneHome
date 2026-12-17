@@ -1,11 +1,13 @@
 // The circle as this device sees it: the server's snapshot, decrypted, kept
 // up to date by the stream. Nothing here ever leaves the device in clear.
 import { useSyncExternalStore } from 'react';
-import { b64u, epochOf, newCircleKey, sealRecovery, unwrap, wrap, type Purpose } from '../crypto';
+import { b64u, epochOf, newCircleKey, unb64u, unwrap, wrap, type Purpose } from '../crypto';
 import { Api, ApiError, type Snapshot, type WireEvent, type WireLocation, type WireMember, type WirePlace } from './api';
 import { Geofence } from './geo';
 import { isNative, onNative, toNative } from './native';
 import { deviceOf, keyringOf, saveSession, withKey, type Session } from './session';
+import { makeRecoveryKey } from './recovery';
+import { acceptKeys, chainLink } from './keychain';
 import { getLang } from '../i18n';
 
 export interface Profile {
@@ -49,7 +51,7 @@ export interface Place {
 }
 
 export interface EventBody {
-  type: 'arrive' | 'leave' | 'home' | 'okay' | 'sos' | 'sos_end' | 'seen' | 'ping';
+  type: 'arrive' | 'leave' | 'home' | 'okay' | 'onway' | 'sos' | 'sos_end' | 'seen' | 'ping';
   place?: string;
   placeName?: string;
   target?: string;
@@ -118,7 +120,7 @@ const empty: CircleView = {
   removed: false,
 };
 
-export type Toast = { id: number; text: string; tone: 'calm' | 'sos'; memberId?: string };
+export type Toast = { id: number; text: string; tone: 'calm' | 'sos'; memberId?: string; reply?: boolean };
 
 export class Circle {
   view: CircleView = empty;
@@ -168,14 +170,20 @@ export class Circle {
     const k = await this.api.keys();
     const dev = await deviceOf(this.session);
     let s = this.session;
+    const candidates: Record<number, Uint8Array> = {};
     for (const [e, w] of Object.entries(k.envelopes)) {
       if (!s.keys[e]) {
         try {
-          s = withKey(s, Number(e), await unwrap(dev, w, s.circleId, Number(e)));
+          candidates[Number(e)] = await unwrap(dev, w, s.circleId, Number(e));
         } catch {
           /* not for us */
         }
       }
+    }
+    if (Object.keys(candidates).length) {
+      const trusted = Object.fromEntries(Object.entries(s.keys).map(([e, v]) => [Number(e), unb64u(v)]));
+      const all = await acceptKeys(trusted, candidates, k.chain, s.circleId);
+      for (const [e, key] of Object.entries(all)) if (!s.keys[e]) s = withKey(s, Number(e), key);
     }
     if (k.epoch > s.epoch && s.keys[k.epoch]) s = { ...s, epoch: k.epoch };
     if (s !== this.session) {
@@ -213,7 +221,11 @@ export class Circle {
   private pushNativeSession() {
     if (!isNative()) return;
     const s = this.session;
-    toNative({ type: 'session', server: s.server || location.origin, token: s.token, circleId: s.circleId, memberId: s.memberId, epoch: s.epoch, keys: s.keys, role: s.role });
+    // The device key lets the phone pick up a new circle key by itself after
+    // a rotation (checked against the key chain), even with the app closed.
+    const d = s.device;
+    const devicePub = d.x && d.y ? b64u(new Uint8Array([4, ...unb64u(d.x), ...unb64u(d.y)])) : undefined;
+    toNative({ type: 'session', server: s.server || location.origin, token: s.token, circleId: s.circleId, memberId: s.memberId, epoch: s.epoch, keys: s.keys, role: s.role, deviceD: d.d, devicePub });
   }
 
   private pushNativeState() {
@@ -398,11 +410,23 @@ export class Circle {
   private notify(e: CircleEvent) {
     const text = this.describe?.(e);
     if (!text) return;
-    const toast: Toast = { id: ++this.toastSeq, text, tone: e.type === 'sos' ? 'sos' : 'calm', memberId: e.memberId };
-    this.toasts = [...this.toasts, toast].slice(-3);
+    // Someone asked how you are: the note offers a one-tap answer.
+    const reply = e.type === 'ping' && e.target === this.session.memberId;
+    const toast: Toast = { id: ++this.toastSeq, text, tone: e.type === 'sos' ? 'sos' : 'calm', memberId: e.memberId, reply };
+    // Once someone is okay again, their help request no longer needs to shout.
+    const rest = e.type === 'sos_end' ? this.toasts.filter((x) => !(x.tone === 'sos' && x.memberId === e.memberId)) : this.toasts;
+    this.toasts = [...rest, toast].slice(-3);
     this.set({});
     this.onAlert?.(e, text);
-    if (e.type !== 'sos') setTimeout(() => this.dismissToast(toast.id), 8000);
+    if (e.type !== 'sos') setTimeout(() => this.dismissToast(toast.id), reply ? 30000 : 8000);
+  }
+
+  /** A short calm note of our own, such as "no connection". */
+  say(text: string) {
+    const toast: Toast = { id: ++this.toastSeq, text, tone: 'calm' };
+    this.toasts = [...this.toasts, toast].slice(-3);
+    this.set({});
+    setTimeout(() => this.dismissToast(toast.id), 6000);
   }
 
   dismissToast(id: number) {
@@ -415,7 +439,7 @@ export class Circle {
   async shareLocation(fix: { lat: number; lon: number; acc?: number; bat?: number; charging?: boolean; t: number }) {
     const me = this.view.me;
     if (!me || me.role === 'viewer' || this.isPaused(me)) return;
-    const change = this.fence.update(fix);
+    const changes = this.fence.changes(fix);
     const prev = me.loc;
     const moving = prev ? distanceMoved(prev, fix) > 80 : false;
     const loc: Loc = {
@@ -430,7 +454,8 @@ export class Circle {
       since: this.fence.current ? this.fence.since || fix.t : undefined,
     };
     await this.api.putLocation(await this.seal('location', loc));
-    if (change && !isNative()) {
+    if (isNative()) return; // the phone app sends its own
+    for (const change of changes) {
       const pl = this.view.places.find((p) => p.id === change.place);
       await this.sendEvent('alert', { type: change.type, place: change.place, placeName: pl?.name, t: fix.t });
     }
@@ -440,9 +465,27 @@ export class Circle {
     return this.api.addEvent(kind, await this.seal('event', body));
   }
 
+  /** The place you're at, when it's one marked with the home icon. */
+  homeNow(): string | null {
+    const at = this.view.me?.loc?.place;
+    return at && this.view.places.find((p) => p.id === at)?.icon === 'home' ? at : null;
+  }
+
+  /** "I'm home" at a home place, "I'm okay" anywhere else. */
   async imHome() {
-    const home = this.view.me?.loc?.place;
+    const home = this.homeNow();
     await this.sendEvent('alert', { type: home ? 'home' : 'okay', place: home ?? undefined, t: now() });
+  }
+
+  /** The circle's home place, when one is marked with the home icon. */
+  homePlace() {
+    return this.view.places.find((p) => p.icon === 'home') ?? null;
+  }
+
+  /** "On my way home": a note you choose to send; the arrive note follows on its own. */
+  async onMyWay() {
+    const home = this.homePlace();
+    await this.sendEvent('alert', { type: 'onway', place: home?.id, placeName: home?.name, t: now() });
   }
 
   async okay() {
@@ -494,9 +537,14 @@ export class Circle {
     const from = snap.circle.epoch;
     const to = from + 1;
     const key = newCircleKey();
+    const prev = keyringOf(this.session).keys.get(from);
+    if (!prev) throw new Error('missing the current key');
+    const chain = await chainLink(prev, from, key, this.session.circleId);
     const envelopes: Record<string, string> = {};
     for (const d of snap.devices) envelopes[d.id] = await wrap(key, d.public_key, this.session.circleId, to);
-    await this.api.rotate({ from_epoch: from, to_epoch: to, envelopes });
+    // Keep the recovery code able to open the new key.
+    if (snap.recovery_key) envelopes.recovery = await wrap(key, snap.recovery_key, this.session.circleId, to);
+    await this.api.rotate({ from_epoch: from, to_epoch: to, envelopes, chain });
     this.session = withKey(this.session, to, key);
     saveSession(this.session);
     this.pushNativeSession();
@@ -505,7 +553,7 @@ export class Circle {
   async newRecoveryCode(code: string) {
     const s = this.session;
     const key = keyringOf(s).current();
-    await this.api.putRecovery(await sealRecovery(code, key, s.epoch, s.circleId));
+    await this.api.putRecovery(await makeRecoveryKey(code, key, s.epoch, s.circleId));
   }
 
   sessionKeyB64() {

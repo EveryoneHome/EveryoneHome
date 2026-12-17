@@ -287,3 +287,36 @@ func TestNoOtherTextCanBeSent(t *testing.T) {
 		t.Fatalf("free text not refused: %v", err)
 	}
 }
+
+func TestBurstsBecomeOneNote(t *testing.T) {
+	now := time.Date(2026, 5, 1, 8, 0, 0, 0, time.UTC)
+	s := &telegram.Service{Now: func() time.Time { return now }}
+	if telegram.QuietForTest(s, "c1", telegram.MsgAlert) {
+		t.Fatal("first alert held back")
+	}
+	now = now.Add(time.Minute)
+	if !telegram.QuietForTest(s, "c1", telegram.MsgAlert) {
+		t.Fatal("second alert within the window went out")
+	}
+	if telegram.QuietForTest(s, "c2", telegram.MsgAlert) {
+		t.Fatal("another circle was held back")
+	}
+	// An SOS is never held back by an ordinary alert, only by another SOS.
+	if telegram.QuietForTest(s, "c1", telegram.MsgSOS) {
+		t.Fatal("SOS held back by an alert")
+	}
+	now = now.Add(10 * time.Second)
+	if !telegram.QuietForTest(s, "c1", telegram.MsgSOS) {
+		t.Fatal("repeated SOS within seconds went out")
+	}
+	now = now.Add(telegram.AlertQuiet)
+	if telegram.QuietForTest(s, "c1", telegram.MsgAlert) || telegram.QuietForTest(s, "c1", telegram.MsgSOS) {
+		t.Fatal("held back after the window")
+	}
+	// A send that failed does not hold back the next one.
+	now = now.Add(time.Second)
+	telegram.UnquietForTest(s, "c1", telegram.MsgAlert)
+	if telegram.QuietForTest(s, "c1", telegram.MsgAlert) {
+		t.Fatal("held back after a failed send")
+	}
+}

@@ -66,9 +66,15 @@ jobs:
             for fmt in deb rpm apk; do VERSION=$v GOARCH=$arch nfpm package -p $fmt -f packaging/nfpm.yaml -t bin/; done
           done
           (cd bin && sha256sum * > SHA256SUMS)
+      - name: Release notes from CHANGELOG.md
+        run: |
+          v=${GITHUB_REF_NAME#v}
+          awk -v v="$v" '$0 ~ "^## \\[" v "\\]" {on=1; next} /^## \[/ {on=0} on' CHANGELOG.md > notes.md
+          test -s notes.md || echo "See CHANGELOG.md" > notes.md
       - uses: softprops/action-gh-release@v2
         with:
           draft: true
+          body_path: notes.md
           files: bin/*
 
   helm:

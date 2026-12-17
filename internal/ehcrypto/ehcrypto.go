@@ -43,6 +43,9 @@ const (
 	PurposeEvent    = "event"
 	PurposeDevice   = "device"
 	PurposeExport   = "export"
+	// PurposeKeyChain seals a new circle key with the previous one, so devices
+	// can tell a real rotation from a key the server made up.
+	PurposeKeyChain = "keychain"
 )
 
 var (

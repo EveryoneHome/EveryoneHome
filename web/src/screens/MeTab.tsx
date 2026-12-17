@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { t } from '../i18n';
 import { Avatar, Button, Card, Chip, Icon } from '../components/ui';
-import { isNative, onNative, toNative, type FromNative } from '../lib/native';
+import { isNative, nativePlatform, onNative, toNative, type FromNative } from '../lib/native';
 import type { Prefs } from '../lib/session';
 import type { Circle, CircleView } from '../lib/state';
 import { statusOf } from '../lib/status';
@@ -10,6 +10,7 @@ export function MeTab({ circle, view, prefs, setPrefs }: { circle: Circle; view:
   const me = view.me!;
   const paused = circle.isPaused(me);
   const [sent, setSent] = useState(false);
+  const [onWaySent, setOnWaySent] = useState(false);
   const others = view.people.filter((p) => !p.me);
   const looked = useMemo(() => {
     const start = new Date();
@@ -54,7 +55,19 @@ export function MeTab({ circle, view, prefs, setPrefs }: { circle: Circle; view:
               setTimeout(() => setSent(false), 4000);
             }}
           >
-            <Icon name={sent ? 'check' : 'home'} /> {sent ? t('meSent') : me.loc?.place ? t('meImHome') : t('meImOkay')}
+            <Icon name={sent ? 'check' : circle.homeNow() ? 'home' : 'heart'} /> {sent ? t('meSent') : circle.homeNow() ? t('meImHome') : t('meImOkay')}
+          </Button>
+        )}
+        {me.role !== 'viewer' && !paused && circle.homePlace() && !circle.homeNow() && (
+          <Button
+            variant="secondary"
+            onClick={async () => {
+              await circle.onMyWay();
+              setOnWaySent(true);
+              setTimeout(() => setOnWaySent(false), 4000);
+            }}
+          >
+            <Icon name={onWaySent ? 'check' : 'home'} /> {onWaySent ? t('meSent') : t('meOnWay')}
           </Button>
         )}
         {me.role !== 'viewer' && (
@@ -95,6 +108,7 @@ export function MeTab({ circle, view, prefs, setPrefs }: { circle: Circle; view:
             <Icon name="lock" size={18} /> {t('serverCantRead')}
           </p>
         </section>
+        {!isNative() && <BrowserNotes />}
         {isNative() && me.role !== 'viewer' && <PhoneSharing />}
         {!isNative() && me.role !== 'viewer' && (
           <Card>
@@ -112,12 +126,44 @@ export function MeTab({ circle, view, prefs, setPrefs }: { circle: Circle; view:
   );
 }
 
+/** In a browser: notes about the circle while this tab is in the background. */
+function BrowserNotes() {
+  const supported = typeof window !== 'undefined' && 'Notification' in window;
+  const [perm, setPerm] = useState(() => (supported ? Notification.permission : 'denied'));
+  if (!supported || perm === 'granted') return null;
+  return (
+    <Card>
+      <div className="stack">
+        <span style={{ fontWeight: 600 }}>{t('browserNotesTitle')}</span>
+        <p className="small muted">{perm === 'denied' ? t('browserNotesBlocked') : t('browserNotesBody')}</p>
+        {perm !== 'denied' && (
+          <Button variant="secondary" onClick={async () => setPerm(await Notification.requestPermission())}>
+            {t('browserNotes')}
+          </Button>
+        )}
+      </div>
+    </Card>
+  );
+}
+
 type Perm = Extract<FromNative, { type: 'permission' }>;
 
 /** On the phone: what the app may do, and a calm way to allow more. */
 function PhoneSharing() {
   const [perm, setPerm] = useState<Perm | null>(null);
   useEffect(() => onNative((m) => m.type === 'permission' && setPerm(m)), []);
+  const ios = nativePlatform() === 'ios';
+  if (perm?.location === 'always' && perm.notifications && perm.battery === 'limited') {
+    return (
+      <Card tone="teal">
+        <div className="stack">
+          <strong>{t('phoneBatteryTitle')}</strong>
+          <p className="small">{ios ? t('phoneRefreshBody') : t('phoneBatteryBody')}</p>
+          <Button variant="secondary" onClick={() => toNative({ type: 'batterySettings' })}>{ios ? t('phoneRefresh') : t('phoneBattery')}</Button>
+        </div>
+      </Card>
+    );
+  }
   if (perm?.location === 'always' && perm.notifications) {
     return (
       <p className="tiny row" style={{ gap: 6 }}>

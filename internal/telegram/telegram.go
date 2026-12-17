@@ -43,6 +43,56 @@ type Service struct {
 
 	mu      sync.Mutex
 	pollers map[string]context.CancelFunc
+
+	// Now is the clock (tests set it); nil means time.Now.
+	Now      func() time.Time
+	quietMu  sync.Mutex
+	lastSent map[string]time.Time
+}
+
+// Quiet windows: a burst of updates (two people arriving, a phone at the edge
+// of a place) becomes one note in the group, and a repeated SOS doesn't
+// buzz everyone's phone again within seconds. The app always has the details.
+var (
+	AlertQuiet = 2 * time.Minute
+	SOSQuiet   = 30 * time.Second
+)
+
+// quiet reports whether msg was sent to the circle too recently, and if not,
+// records it as sent now.
+func (s *Service) quiet(circleID, msg string) bool {
+	now := time.Now()
+	if s.Now != nil {
+		now = s.Now()
+	}
+	window := AlertQuiet
+	if msg == MsgSOS {
+		window = SOSQuiet
+	}
+	s.quietMu.Lock()
+	defer s.quietMu.Unlock()
+	if s.lastSent == nil {
+		s.lastSent = map[string]time.Time{}
+	}
+	key := circleID + "/" + msg
+	if last, ok := s.lastSent[key]; ok && now.Sub(last) < window {
+		return true
+	}
+	// Forget old entries so the map stays small.
+	for k, t := range s.lastSent {
+		if now.Sub(t) >= AlertQuiet {
+			delete(s.lastSent, k)
+		}
+	}
+	s.lastSent[key] = now
+	return false
+}
+
+// unquiet forgets a send that failed, so the next alert is not held back.
+func (s *Service) unquiet(circleID, msg string) {
+	s.quietMu.Lock()
+	delete(s.lastSent, circleID+"/"+msg)
+	s.quietMu.Unlock()
 }
 
 func (s *Service) client() *http.Client {
@@ -213,9 +263,15 @@ func (s *Service) Notify(ctx context.Context, circleID, kind string) {
 	if kind == "sos" {
 		msg = MsgSOS
 	}
+	if s.quiet(circleID, msg) {
+		return
+	}
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	if err := s.Send(ctx, circleID, msg); err != nil && !errors.Is(err, ErrNotLinked) {
-		s.log().Warn("telegram notify", "circle", circleID, "err", err)
+	if err := s.Send(ctx, circleID, msg); err != nil {
+		s.unquiet(circleID, msg)
+		if !errors.Is(err, ErrNotLinked) {
+			s.log().Warn("telegram notify", "circle", circleID, "err", err)
+		}
 	}
 }

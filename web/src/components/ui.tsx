@@ -1,7 +1,7 @@
 // EveryoneHome's design system: warm, calm, readable. Teal on cream, soft
 // shadows, big touch targets (at least 44 px), never a blinking red dot.
 import QRCode from 'qrcode';
-import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { t } from '../i18n';
 
 export function Avatar({ name, color, emoji, size = 44, paused = false, ring = true }: { name: string; color: string; emoji?: string; size?: number; paused?: boolean; ring?: boolean }) {
@@ -41,6 +41,18 @@ export function Field({ label, help, children }: { label: string; help?: string;
       {children}
       {help && <span className="field-help">{help}</span>}
     </label>
+  );
+}
+
+/** Like Field, for a set of buttons: a <label> around buttons would click the first one. */
+export function FieldGroup({ label, help, children }: { label: string; help?: string; children: ReactNode }) {
+  const id = useId();
+  return (
+    <div className="field" role="group" aria-labelledby={id}>
+      <span className="field-label" id={id}>{label}</span>
+      {children}
+      {help && <span className="field-help">{help}</span>}
+    </div>
   );
 }
 
@@ -113,12 +125,26 @@ export function HoldButton({ seconds = 3, onDone, children, className = '' }: { 
   );
 }
 
-export function Toasts({ items, onClose }: { items: { id: number; text: string; tone: 'calm' | 'sos' }[]; onClose: (id: number) => void }) {
+export function Toasts({
+  items,
+  onClose,
+  reply,
+}: {
+  items: { id: number; text: string; tone: 'calm' | 'sos'; reply?: boolean }[];
+  onClose: (id: number) => void;
+  /** A one-tap answer, for notes that ask something ("how are you?"). */
+  reply?: { label: string; run: (id: number) => void | Promise<void> };
+}) {
   return (
     <div className="toasts" role="status" aria-live="polite">
       {items.map((x) => (
         <div key={x.id} className={`toast toast-${x.tone}`}>
           <span>{x.text}</span>
+          {x.reply && reply && (
+            <button className="btn btn-secondary toast-reply" onClick={() => void reply.run(x.id)}>
+              {reply.label}
+            </button>
+          )}
           <button className="icon-btn" aria-label={t('close')} onClick={() => onClose(x.id)}>
             <Icon name="close" />
           </button>

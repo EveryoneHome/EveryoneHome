@@ -36,6 +36,17 @@ class Net(private val session: Session) {
         }
     }
 
+    fun getJson(path: String): JSONObject {
+        val c = open("GET", path)
+        try {
+            val code = c.responseCode
+            if (code >= 400) throw HttpError(code)
+            return JSONObject(c.inputStream.bufferedReader().use { it.readText() })
+        } finally {
+            c.disconnect()
+        }
+    }
+
     fun putLocation(sealed: String) = send("PUT", "/me/location", JSONObject().put("data", sealed))
 
     fun addEvent(kind: String, sealed: String) = send("POST", "/events", JSONObject().put("kind", kind).put("data", sealed))

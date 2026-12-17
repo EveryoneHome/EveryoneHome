@@ -6,7 +6,9 @@ COPY web/package.json web/package-lock.json web/
 RUN cd web && npm ci --no-audit --no-fund --ignore-scripts
 COPY brand brand
 COPY site site
-RUN node site/build.mjs
+ARG SITE_BASE_URL=
+ARG SITE_DEMO_URL=
+RUN SITE_BASE_URL=$SITE_BASE_URL SITE_DEMO_URL=$SITE_DEMO_URL node site/build.mjs
 
 FROM caddy:2-alpine
 COPY --from=build /src/site/dist /srv

@@ -3,6 +3,7 @@ import { ago, formatTime, setLang, t, useLang, type Lang } from '../i18n';
 import { Avatar, Button, Chip, Icon, Sheet, Toasts } from '../components/ui';
 import { MapView } from '../map/MapView';
 import type { Theme, TileInfo } from '../map/style';
+import { failureKind } from '../lib/api';
 import { isNative, onNative, toNative } from '../lib/native';
 import { loadPrefs, savePrefs, type Prefs } from '../lib/session';
 import { useCircle, type Circle, type CircleEvent, type Person } from '../lib/state';
@@ -28,6 +29,8 @@ export function describeEvent(c: Circle, e: CircleEvent): string | null {
       return t('alertHome', { name: who });
     case 'okay':
       return t('alertOkay', { name: who });
+    case 'onway':
+      return t('alertOnWay', { name: who });
     case 'sos':
       return t('sosFrom', { name: who });
     case 'sos_end':
@@ -36,6 +39,18 @@ export function describeEvent(c: Circle, e: CircleEvent): string | null {
       return e.target === c.session.memberId ? t('alertPing', { name: who }) : null;
     default:
       return null;
+  }
+}
+
+/** A browser note. Phones' browsers only allow notes through the service worker. */
+async function showNote(body: string, tag?: string) {
+  const opts = { body, tag, icon: '/icon-192.png' };
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    if (reg) await reg.showNotification('EveryoneHome', opts);
+    else new Notification('EveryoneHome', opts);
+  } catch {
+    /* not allowed here */
   }
 }
 
@@ -68,10 +83,26 @@ export function Main({ circle, info, onSignedOut }: { circle: Circle; info: Tile
     setPrefsState(p);
   };
 
+  // While you're asking for help yourself, "I'm okay" would end that for
+  // everyone, so the one-tap answer is offered only outside SOS.
+  const reply = v.mySos
+    ? undefined
+    : {
+        label: circle.homeNow() ? t('meImHome') : t('meImOkay'),
+        run: async (id: number) => {
+          try {
+            await circle.imHome();
+            circle.dismissToast(id);
+          } catch (e) {
+            circle.say(failureKind(e) === 'offline' ? t('errorOffline') : t('errorGeneric'));
+          }
+        },
+      };
+
   useEffect(() => {
     circle.describe = (e) => describeEvent(circle, e);
     circle.onAlert = (e, text) => {
-      if (!isNative() && 'Notification' in window && Notification.permission === 'granted' && document.hidden) new Notification('EveryoneHome', { body: text, tag: e.type === 'sos' ? 'sos' : undefined });
+      if (!isNative() && 'Notification' in window && Notification.permission === 'granted' && document.hidden) void showNote(text, e.type === 'sos' ? 'sos' : undefined);
     };
   }, [circle]);
 
@@ -81,16 +112,28 @@ export function Main({ circle, info, onSignedOut }: { circle: Circle; info: Tile
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [v.me?.profile.simple]);
 
-  // Browser sharing (the apps share in the background on their own).
+  // Browser sharing (the apps share in the background on their own). It
+  // restarts after a pause, so the circle sees you again right away.
+  const [, wake] = useState(0);
+  const [demoSeen, setDemoSeen] = useState(false);
+  const pausedNow = v.me ? circle.isPaused(v.me) : false;
+  // A timed pause ends on its own: re-render when it does.
+  const pauseEnds = pausedNow && v.me && v.me.pausedUntil > 0 ? v.me.pausedUntil : 0;
   useEffect(() => {
-    if (isNative() || !prefs.shareFromBrowser || !navigator.geolocation) return;
+    if (!pauseEnds) return;
+    const ms = Math.max(0, pauseEnds * 1000 - Date.now()) + 500;
+    const id = setTimeout(() => wake((n) => n + 1), Math.min(ms, 2 ** 31 - 1));
+    return () => clearTimeout(id);
+  }, [pauseEnds]);
+  useEffect(() => {
+    if (isNative() || !prefs.shareFromBrowser || pausedNow || !navigator.geolocation) return;
     const id = navigator.geolocation.watchPosition(
       (pos) => void circle.shareLocation({ lat: pos.coords.latitude, lon: pos.coords.longitude, acc: pos.coords.accuracy, t: Math.floor(pos.timestamp / 1000) }).catch(() => undefined),
       () => undefined,
       { enableHighAccuracy: false, maximumAge: 60000 },
     );
     return () => navigator.geolocation.clearWatch(id);
-  }, [prefs.shareFromBrowser, circle]);
+  }, [prefs.shareFromBrowser, pausedNow, circle]);
 
   useEffect(() => {
     if (!isNative()) return;
@@ -118,25 +161,35 @@ export function Main({ circle, info, onSignedOut }: { circle: Circle; info: Tile
       <>
         <SimpleScreen circle={circle} view={v} info={info} theme={theme} onSettings={() => setOverlay('settings')} onSos={() => setOverlay('sos')} />
         {overlay === 'sos' && <SosScreen circle={circle} view={v} onClose={() => setOverlay(null)} />}
-        <Toasts items={circle.toasts} onClose={(id) => circle.dismissToast(id)} />
+        <Toasts items={circle.toasts} onClose={(id) => circle.dismissToast(id)} reply={reply} />
       </>
     );
 
   return (
     <div className="app" lang={lang}>
-      <Toasts items={circle.toasts} onClose={(id) => circle.dismissToast(id)} />
+      <Toasts items={circle.toasts} onClose={(id) => circle.dismissToast(id)} reply={reply} />
       <div className="app-body">
         {tab === 'map' && (
           <>
             <MapView info={info} theme={theme} people={v.people} places={v.places} selected={selected} sos={sosIds} onPick={setSelected} />
             <div className="overlay-top">
-              <div className="glass">
-                <div className="circle-title">{v.circleName}</div>
-                <div className="small muted">{sosIds.length ? t('sosActive', { name: v.people.find((p) => p.id === sosIds[0])?.profile.name ?? '' }) : others.length ? t('allWell') : t('noOneYet')}</div>
+              <div className="stack" style={{ gap: 8, minWidth: 0, alignItems: 'flex-start' }}>
+                <div className="glass">
+                  <div className="circle-title">{v.circleName}</div>
+                  <div className="small muted">{sosIds.length ? t('sosActive', { name: v.people.find((p) => p.id === sosIds[0])?.profile.name ?? '' }) : others.length ? t('allWell') : t('noOneYet')}</div>
+                </div>
+                {info.demoHours && !demoSeen && (
+                  <div className="glass demo-note small" role="note">
+                    <span>{t('demoNote', { hours: Math.round(info.demoHours) })}</span>
+                    <button className="icon-btn" aria-label={t('close')} onClick={() => setDemoSeen(true)}>
+                      <Icon name="close" />
+                    </button>
+                  </div>
+                )}
               </div>
               <button className="sos-fab" onClick={() => setOverlay('sos')}>
                 {t('sos')}
-                <span className="sr-only">: {t('sosHold')}</span>
+                <span className="sr-only">, {t('simpleHelp')}</span>
               </button>
             </div>
             <Sheet label={t('circleMembers')}>

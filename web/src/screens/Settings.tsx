@@ -1,11 +1,30 @@
 import { useEffect, useState } from 'react';
-import { newRecoveryCode, open as openSealed, openRecovery, seal, sealRecovery } from '../crypto';
+import { newRecoveryCode, open as openSealed, openRecovery, safetyCode, seal, sealRecovery } from '../crypto';
 import { languages, t, useLang, type Lang } from '../i18n';
-import { Avatar, Button, Card, Chip, Field, Icon, QR } from '../components/ui';
+import { Avatar, Button, Card, Chip, Field, FieldGroup, Icon, QR } from '../components/ui';
 import { clearSession, keyringOf, type Prefs } from '../lib/session';
 import { isNative, toNative } from '../lib/native';
 import { palette, type Circle, type CircleView, type Place, type Profile } from '../lib/state';
 import { confirmDialog, Panel } from './Panel';
+
+/** Small, warm pictures to use instead of an initial. */
+const pictures = ['🌻', '🐻', '🦊', '🐢', '🐝', '🐧', '🌙', '⭐', '🍀', '🌊', '🎈'];
+
+function SafetyCode({ circle }: { circle: Circle }) {
+  const [code, setCode] = useState('');
+  const s = circle.session;
+  useEffect(() => {
+    const kr = keyringOf(s);
+    void safetyCode(kr.current(), kr.epoch, s.circleId).then(setCode);
+  }, [s]);
+  return (
+    <div className="stack" style={{ gap: 6 }}>
+      <strong>{t('safetyTitle')}</strong>
+      <div className="code-box" data-testid="safety-code">{code}</div>
+      <p className="tiny">{t('safetyHelp')}</p>
+    </div>
+  );
+}
 
 export function SettingsScreen({ circle, view, prefs, setPrefs, setLang, onClose, onSignedOut }: { circle: Circle; view: CircleView; prefs: Prefs; setPrefs: (p: Prefs) => void; setLang: (l: Lang) => void; onClose: () => void; onSignedOut: () => void }) {
   const lang = useLang();
@@ -21,6 +40,8 @@ export function SettingsScreen({ circle, view, prefs, setPrefs, setLang, onClose
   const setSimple = async (simple: boolean) => {
     setPrefs({ ...prefs, simple });
     await circle.saveProfile({ ...profile, simple });
+    // Show the simple screen right away instead of leaving Settings on top.
+    if (simple) onClose();
   };
 
   async function exportBackup() {
@@ -55,13 +76,22 @@ export function SettingsScreen({ circle, view, prefs, setPrefs, setLang, onClose
           <Avatar name={profile.name} color={profile.color} emoji={profile.emoji} size={52} />
           <input className="input grow" aria-label={t('setupYourName')} value={profile.name} maxLength={40} onChange={(e) => setProfile({ ...profile, name: e.target.value })} />
         </div>
-        <Field label={t('yourColor')}>
+        <FieldGroup label={t('yourPicture')}>
           <div className="wrap">
-            {palette.map((c) => (
-              <button key={c} className="chip" aria-label={c} aria-pressed={profile.color === c} onClick={() => setProfile({ ...profile, color: c })} style={{ background: c, width: 44, borderColor: profile.color === c ? 'var(--ink)' : 'transparent', borderWidth: 2 }} />
+            {['', ...pictures].map((e) => (
+              <button key={e || 'letter'} className="chip" aria-label={e || t('pictureLetter')} aria-pressed={(profile.emoji ?? '') === e} onClick={() => setProfile({ ...profile, emoji: e || undefined })} style={{ width: 44, fontSize: 20, background: profile.color, color: 'var(--ink)', borderColor: (profile.emoji ?? '') === e ? 'var(--ink)' : 'transparent', borderWidth: 2 }}>
+                {e || (profile.name.trim()[0] ?? '?').toUpperCase()}
+              </button>
             ))}
           </div>
-        </Field>
+        </FieldGroup>
+        <FieldGroup label={t('yourColor')}>
+          <div className="wrap">
+            {palette.map((c, i) => (
+              <button key={c} className="chip" aria-label={t('colorNames').split('|')[i] ?? c} aria-pressed={profile.color === c} onClick={() => setProfile({ ...profile, color: c })} style={{ background: c, width: 44, borderColor: profile.color === c ? 'var(--ink)' : 'transparent', borderWidth: 2 }} />
+            ))}
+          </div>
+        </FieldGroup>
         <Field label={t('yourPhone')}>
           <input className="input" type="tel" value={profile.phone ?? ''} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} autoComplete="tel" />
         </Field>
@@ -89,7 +119,7 @@ export function SettingsScreen({ circle, view, prefs, setPrefs, setLang, onClose
             </span>
           </span>
         </label>
-        <Field label={t('mapStyle')}>
+        <FieldGroup label={t('mapStyle')}>
           <div className="wrap">
             {(['auto', 'light', 'dark'] as const).map((m) => (
               <Chip key={m} selected={prefs.map === m} onClick={() => setPrefs({ ...prefs, map: m })}>
@@ -97,7 +127,7 @@ export function SettingsScreen({ circle, view, prefs, setPrefs, setLang, onClose
               </Chip>
             ))}
           </div>
-        </Field>
+        </FieldGroup>
       </section>
 
       {admin && (
@@ -109,7 +139,7 @@ export function SettingsScreen({ circle, view, prefs, setPrefs, setLang, onClose
               {t('save')}
             </Button>
           </div>
-          <Field label={t('history')} help={t('historyHelp')}>
+          <FieldGroup label={t('history')} help={t('historyHelp')}>
             <div className="wrap">
               {[0, 1, 7, 30].map((d) => (
                 <Chip key={d} selected={view.historyDays === d} onClick={() => circle.api.patchCircle({ history_days: d })}>
@@ -117,7 +147,7 @@ export function SettingsScreen({ circle, view, prefs, setPrefs, setLang, onClose
                 </Chip>
               ))}
             </div>
-          </Field>
+          </FieldGroup>
           <TelegramSettings circle={circle} />
         </section>
       )}
@@ -189,7 +219,8 @@ export function SettingsScreen({ circle, view, prefs, setPrefs, setLang, onClose
       <section className="stack">
         <h2>{t('privacy')}</h2>
         <p className="small">{t('privacyLine')}</p>
-        <a href="https://github.com/EveryoneHome/EveryoneHome/blob/main/docs/privacy.md" target="_blank" rel="noreferrer">
+        <SafetyCode circle={circle} />
+        <a href="https://github.com/EveryoneHome/EveryoneHome/blob/main/docs/threat-model.md" target="_blank" rel="noreferrer">
           {t('privacy')}
         </a>
       </section>

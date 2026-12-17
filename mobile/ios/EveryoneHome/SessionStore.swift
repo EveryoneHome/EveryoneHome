@@ -11,6 +11,9 @@ struct Session: Codable, Equatable {
     let epoch: Int
     let keys: [String: String] // epoch -> b64u circle key
     let role: String
+    /// This device's private scalar and public key (b64u), to unwrap new circle keys.
+    var deviceD: String? = nil
+    var devicePub: String? = nil
 
     var key: Data? { keys[String(epoch)].flatMap { try? EhCrypto.unb64u($0) } }
 }
@@ -32,12 +35,17 @@ final class SessionStore {
         }
         set {
             let base: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service]
-            SecItemDelete(base as CFDictionary)
-            guard let v = newValue, let d = try? JSONEncoder().encode(v) else { return }
-            var add = base
-            add[kSecValueData as String] = d
-            add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-            SecItemAdd(add as CFDictionary, nil)
+            guard let v = newValue, let d = try? JSONEncoder().encode(v) else {
+                SecItemDelete(base as CFDictionary)
+                return
+            }
+            // Update in place, so a reader never sees the item missing.
+            let attrs: [String: Any] = [kSecValueData as String: d, kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
+            if SecItemUpdate(base as CFDictionary, attrs as CFDictionary) == errSecItemNotFound {
+                var add = base
+                add.merge(attrs) { _, new in new }
+                SecItemAdd(add as CFDictionary, nil)
+            }
         }
     }
 
@@ -76,8 +84,37 @@ final class SessionStore {
         pausedUntil == -1 || pausedUntil > now
     }
 
+    private let lock = NSLock()
+
+    /// Changes the stored session only if it is still the one signed in with
+    /// `token`: a background key refresh must not bring back a signed-out
+    /// session. Returns the stored session after the change.
+    @discardableResult
+    func update(ifToken token: String, _ change: (Session) -> Session) -> Session? {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let now = session, now.token == token else { return nil }
+        let next = change(now)
+        session = next
+        return next
+    }
+
+    /// Stores the session the web app sent, keeping any newer key the phone
+    /// picked up on its own (key chain). Same lock as `update(ifToken:)`.
+    func merge(fromWeb incoming: Session) {
+        lock.lock()
+        defer { lock.unlock() }
+        var next = incoming
+        if let cur = session, cur.circleId == incoming.circleId, cur.memberId == incoming.memberId, cur.epoch > incoming.epoch {
+            next = Session(server: incoming.server, token: incoming.token, circleId: incoming.circleId, memberId: incoming.memberId, epoch: cur.epoch, keys: cur.keys.merging(incoming.keys) { _, new in new }, role: incoming.role, deviceD: incoming.deviceD, devicePub: incoming.devicePub)
+        }
+        session = next
+    }
+
     func clear() {
+        lock.lock()
         session = nil
+        lock.unlock()
         for k in ["places", "server", "paused", "sos", "place", "since"] { defaults.removeObject(forKey: k) }
     }
 }

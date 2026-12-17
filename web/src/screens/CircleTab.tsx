@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { inviteURL, parsePairingCode, unb64u, wrap } from '../crypto';
 import { t } from '../i18n';
-import { Avatar, Button, Card, Chip, Field, Icon, QR } from '../components/ui';
+import { Avatar, Button, Card, Chip, Field, FieldGroup, Icon, QR } from '../components/ui';
 import { isNative, scanWithNative } from '../lib/native';
 import { keyringOf } from '../lib/session';
 import type { Circle, CircleView } from '../lib/state';
@@ -61,6 +61,7 @@ export function CircleTab({ circle, view, open }: { circle: Circle; view: Circle
             </li>
           ))}
         </ul>
+        {admin && <GettingStarted circle={circle} view={view} open={open} />}
         {admin && (
           <Button big onClick={() => open('invite')}>
             <Icon name="qr" /> {t('inviteQr')}
@@ -89,6 +90,47 @@ export function CircleTab({ circle, view, open }: { circle: Circle; view: Circle
   );
 }
 
+/** A short list for whoever just made the circle; it goes away when done or hidden. */
+function GettingStarted({ circle, view, open }: { circle: Circle; view: CircleView; open: (o: Overlay) => void }) {
+  const key = `eh.started.${circle.session.circleId}`;
+  const [hidden, setHidden] = useState(() => localStorage.getItem(key) === '1');
+  const steps: { done: boolean; label: string; go: Overlay }[] = [
+    { done: view.people.length > 1, label: t('startInvite'), go: 'invite' },
+    { done: view.places.length > 0, label: t('startPlaces'), go: 'places' },
+    { done: view.telegram, label: t('startTelegram'), go: 'settings' },
+  ];
+  if (hidden || steps.every((s) => s.done)) return null;
+  return (
+    <Card tone="teal">
+      <div className="stack" style={{ gap: 8 }}>
+        <div className="section-title">
+          <strong>{t('startTitle')}</strong>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              localStorage.setItem(key, '1');
+              setHidden(true);
+            }}
+          >
+            {t('startHide')}
+          </Button>
+        </div>
+        <ol className="start-steps">
+          {steps.map((s) => (
+            <li key={s.go} className={s.done ? 'done' : undefined}>
+              <button className="list-row start-step" disabled={s.done} onClick={() => open(s.go)}>
+                <span className="start-mark" aria-hidden="true">{s.done ? <Icon name="check" size={16} /> : null}</span>
+                <span className="grow">{s.label}</span>
+                {!s.done && <Icon name="next" size={18} />}
+              </button>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </Card>
+  );
+}
+
 export function InviteSheet({ circle, view, onClose }: { circle: Circle; view: CircleView; onClose: () => void }) {
   const [role, setRole] = useState<'member' | 'viewer' | 'admin'>('member');
   const [url, setUrl] = useState('');
@@ -108,7 +150,7 @@ export function InviteSheet({ circle, view, onClose }: { circle: Circle; view: C
   }, [role, circle, view.circleName]);
   return (
     <Panel title={t('inviteQr')} onClose={onClose}>
-      <Field label={t('inviteRole')}>
+      <FieldGroup label={t('inviteRole')}>
         <div className="wrap">
           {(['member', 'viewer', 'admin'] as const).map((r) => (
             <Chip key={r} selected={role === r} onClick={() => setRole(r)}>
@@ -116,7 +158,7 @@ export function InviteSheet({ circle, view, onClose }: { circle: Circle; view: C
             </Chip>
           ))}
         </div>
-      </Field>
+      </FieldGroup>
       {role === 'viewer' && <p className="tiny">{t('roleViewerHelp')}</p>}
       {url && <QR text={url} size={260} label={t('inviteQr')} />}
       <p className="small muted center">{t('inviteHint')}</p>

@@ -21,7 +21,8 @@ class Bridge(private val activity: MainActivity) {
     private fun dispatch(m: JSONObject) {
         when (m.optString("type")) {
             "session" -> {
-                store.session = Session.fromJson(m)
+                // The phone may have picked up a newer key on its own (key chain): kept.
+                store.mergeFromWeb(Session.fromJson(m))
                 LocationService.start(activity)
             }
             "signout" -> activity.signedOut()
@@ -54,6 +55,7 @@ class Bridge(private val activity: MainActivity) {
             }
             "scan" -> activity.startScan()
             "requestLocation" -> activity.requestLocation()
+            "batterySettings" -> activity.openBatterySettings()
             "open" -> activity.openExternal(m.optString("url"))
             "haptic" -> activity.haptic(long = false)
         }

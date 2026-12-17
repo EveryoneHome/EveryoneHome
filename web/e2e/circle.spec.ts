@@ -23,7 +23,10 @@ test('create a circle, invite, receive encrypted positions', async ({ page, requ
 
   // Invite with a QR code, then reveal the link.
   await page.getByRole('button', { name: 'Circle' }).click();
-  await page.getByRole('button', { name: 'Invite with a QR code' }).click();
+  // A short getting-started list leads the way.
+  await expect(page.getByText('Getting started')).toBeVisible();
+  await page.screenshot({ path: 'test-results/getting-started.png' });
+  await page.getByRole('button', { name: 'Invite your people' }).click();
   await expect(page.getByRole('img', { name: 'Invite with a QR code' })).toBeVisible();
   await page.getByRole('button', { name: 'Copy the link instead' }).click();
   const url = await page.getByTestId('invite-url').inputValue();
@@ -49,6 +52,8 @@ test('create a circle, invite, receive encrypted positions', async ({ page, requ
   const plain = await request.put(`${baseURL}/api/v1/me/location`, { headers: auth, data: { data: '{"lat":45.4642,"lon":9.19}' } });
   expect(plain.status()).toBe(400);
 
+  // Once someone joined, that step is ticked.
+  await expect(page.getByRole('button', { name: 'Invite your people' })).toBeDisabled();
   await page.getByRole('button', { name: 'Map' }).click();
   await expect(page.getByRole('button', { name: /Giulia/ }).first()).toBeVisible();
   await expect(page.getByText('On the way')).toBeVisible();
@@ -70,6 +75,18 @@ test('create a circle, invite, receive encrypted positions', async ({ page, requ
   await page.getByRole('button', { name: 'Circle' }).click();
   await page.screenshot({ path: 'test-results/circle.png' });
   await expectAccessible(page);
+  // Settings, places and the help screen too.
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await expect(page.getByTestId('safety-code')).toHaveText(/\d{5}/);
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.getByRole('button', { name: /Places/ }).first().click();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.getByRole('button', { name: 'Map' }).click();
+  await page.locator('.sos-fab').click();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
   await expect
     .poll(async () => {
       const evs = await (await request.get(`${baseURL}/api/v1/events`, { headers: auth })).json();
@@ -93,4 +110,14 @@ test('setup and join pages are accessible', async ({ page }) => {
   await expectAccessible(page);
   await page.goto('/pair');
   await expectAccessible(page);
+});
+
+test('the app still opens without a connection', async ({ page, context }) => {
+  await page.goto('/');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload(); // now under the service worker
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByText('EveryoneHome').first()).toBeVisible();
+  await context.setOffline(false);
 });

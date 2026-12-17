@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { b64u, newCircleKey, newDeviceKey, newRecoveryCode, parseInviteURL, random, sealRecovery, seal, unwrap, wrap, pairingCode, type DeviceKey } from '../crypto';
+import { b64u, newCircleKey, newDeviceKey, newRecoveryCode, parseInviteURL, random, seal, unwrap, wrap, pairingCode, type DeviceKey } from '../crypto';
 import { t, useLang } from '../i18n';
-import { Api, ApiError } from '../lib/api';
+import { Api, ApiError, failureKind } from '../lib/api';
 import { colorFor } from '../lib/state';
+import { makeRecoveryKey, openRecovered } from '../lib/recovery';
 import { newSession, saveSession, type Session } from '../lib/session';
 import { Button, Card, Field, Icon, Logo, QR } from '../components/ui';
 
@@ -24,20 +25,56 @@ async function selfDevice(key: Uint8Array, circleId: string, epoch: number, dk: 
   return { platform: 'web', public_key: b64u(dk.publicRaw), wrapped: await wrap(key, b64u(dk.publicRaw), circleId, epoch) };
 }
 
+/** Shown on plain http (not localhost): browsers keep encryption and location
+ * for secure pages only, so nothing would work. */
+export function NeedsHttps() {
+  useLang();
+  return (
+    <Shell>
+      <h1>{t('httpsTitle')}</h1>
+      <p className="muted">{t('httpsBody')}</p>
+      {location.protocol === 'http:' && (
+        <a className="btn btn-primary" href={location.href.replace(/^http:/, 'https:')}>
+          {t('httpsTry')}
+        </a>
+      )}
+      <p className="small muted">{t('httpsAdmin')}</p>
+    </Shell>
+  );
+}
+
 export function Welcome() {
   useLang();
+  // Offer "create" only while the server still has an unused setup code.
+  const [setupOpen, setSetupOpen] = useState(false);
+  const [demo, setDemo] = useState(false);
+  useEffect(() => {
+    new Api('').info().then((i) => {
+      setSetupOpen(i.setup_open);
+      setDemo(!!i.demo_hours);
+    }, () => undefined);
+  }, []);
   return (
     <Shell>
       <h1>{t('tagline')}</h1>
       <p className="muted">{t('setupIntro')}</p>
       <div className="stack">
-        <a className="btn btn-primary" href="/pair">
+        {demo && (
+          <a className="btn btn-primary" href="/demo">
+            {t('demoJoin')}
+          </a>
+        )}
+        <a className={`btn ${demo ? 'btn-secondary' : 'btn-primary'}`} href="/pair">
           <Icon name="qr" /> {t('pairTitle')}
         </a>
-        <a className="btn btn-secondary" href="/setup">
-          {t('setupTitle')}
-        </a>
+        {setupOpen && (
+          <a className="btn btn-secondary" href="/setup">
+            {t('setupTitle')}
+          </a>
+        )}
       </div>
+      <p className="small muted">{t('welcomeInvite')}</p>
+      <p className="small muted">{t('welcomeLost')}</p>
       <p className="tiny">{t('privacyLine')}</p>
     </Shell>
   );
@@ -71,12 +108,12 @@ export function Setup({ onDone }: { onDone: (s: Session) => void }) {
       });
       const session = await newSession({ server: '', circleId, memberId: creds.member_id, deviceId: creds.device_id, token: creds.token, role: creds.role, keys: { 1: b64u(key) }, epoch: 1 }, dk);
       const rc = newRecoveryCode();
-      await new Api('', creds.token).putRecovery(await sealRecovery(rc, key, 1, circleId));
+      await new Api('', creds.token).putRecovery(await makeRecoveryKey(rc, key, 1, circleId));
       saveSession(session);
       history.replaceState(null, '', '/');
       setRecovery({ code: rc, session });
     } catch (e) {
-      setErr(e instanceof ApiError && e.status === 404 ? t('setupBadCode') : t('errorGeneric'));
+      setErr(e instanceof ApiError && e.status === 404 ? t('setupBadCode') : failText(e));
     } finally {
       setBusy(false);
     }
@@ -148,7 +185,7 @@ export function Join({ onDone, url = location.href }: { onDone: (s: Session) => 
       history.replaceState(null, '', '/');
       onDone(session);
     } catch (e) {
-      setErr(e instanceof ApiError && (e.status === 410 || e.status === 404) ? t('joinExpired') : t('errorGeneric'));
+      setErr(e instanceof ApiError && (e.status === 410 || e.status === 404) ? t('joinExpired') : failText(e));
     } finally {
       setBusy(false);
     }
@@ -248,4 +285,85 @@ export function Pair({ onDone }: { onDone: (s: Session) => void }) {
       <p className="tiny">{t('pairOr')}</p>
     </Shell>
   );
+}
+
+/** /recover#t=…&c=…: every phone is lost; the server owner made this link
+ * with `everyonehome admin recovery-link`, and the recovery code opens it. */
+export function Recover({ onDone, url = location.href }: { onDone: (s: Session) => void; url?: string }) {
+  useLang();
+  const link = useMemo(() => {
+    const h = new URLSearchParams(new URL(url).hash.slice(1));
+    const token = h.get('t');
+    return token ? { token, circleId: h.get('c') ?? '' } : null;
+  }, [url]);
+  const [code, setCode] = useState('');
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(link ? '' : t('joinBad'));
+
+  async function recover(e: React.FormEvent) {
+    e.preventDefault();
+    if (!link) return;
+    setBusy(true);
+    setErr('');
+    try {
+      const api = new Api('');
+      const m = await api.recover(link.token);
+      let keys: Record<number, Uint8Array>;
+      let proof: string | undefined;
+      try {
+        ({ keys, proof } = await openRecovered(code, m, m.circle_id));
+      } catch {
+        setErr(t('recoverBadCode'));
+        return;
+      }
+      const epoch = Math.max(...Object.keys(keys).map(Number));
+      const key = keys[epoch];
+      const dk = await newDeviceKey();
+      const creds = await api.join({
+        token: link.token,
+        recovery_proof: proof,
+        profile_enc: await seal(key, epoch, 'profile', m.circle_id, { name: name.trim() }),
+        device: await selfDevice(key, m.circle_id, epoch, dk),
+      });
+      const all = Object.fromEntries(Object.entries(keys).map(([e, k]) => [e, b64u(k)]));
+      const session = await newSession({ server: '', circleId: creds.circle_id, memberId: creds.member_id, deviceId: creds.device_id, token: creds.token, role: creds.role, keys: all, epoch }, dk);
+      await new Api('', creds.token).putProfile(await seal(key, epoch, 'profile', creds.circle_id, { name: name.trim(), color: colorFor(creds.member_id) }));
+      saveSession(session);
+      history.replaceState(null, '', '/');
+      onDone(session);
+    } catch (e) {
+      setErr(e instanceof ApiError && (e.status === 404 || e.status === 410) ? t('joinExpired') : e instanceof ApiError && e.status === 409 ? t('recoverNoKey') : e instanceof ApiError && e.status === 403 ? t('recoverBadCode') : failText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Shell>
+      <h1>{t('recoverTitle')}</h1>
+      <p className="muted">{t('recoverIntro')}</p>
+      {link && (
+        <form className="stack-lg" onSubmit={recover}>
+          <Field label={t('recoverCode')}>
+            <input className="input" required value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" />
+          </Field>
+          <Field label={t('joinYourName')}>
+            <input className="input" required maxLength={40} value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" />
+          </Field>
+          <Button big disabled={busy} type="submit">
+            {t('recoverButton')}
+          </Button>
+        </form>
+      )}
+      {err && <p role="alert" className="banner">{err}</p>}
+      <p className="tiny">{t('privacyLine')}</p>
+    </Shell>
+  );
+}
+
+/** A failed request in words: busy, offline, or the generic message. */
+function failText(e: unknown): string {
+  const k = failureKind(e);
+  return k === 'busy' ? t('errorBusy') : k === 'offline' ? t('errorOffline') : t('errorGeneric');
 }

@@ -66,6 +66,14 @@ people from **Circle → Invite with a QR code**.
 
 Lost the link? `everyonehome admin setup-code` (or `docker exec everyonehome /everyonehome admin setup-code`) makes a new one.
 
+## Every phone lost?
+
+Run `everyonehome admin recovery-link` (add the circle id if the server has
+more than one circle). It prints a one-time link valid for two hours. Open it,
+type the recovery code, and the circle is back on that device, with an admin
+role. Then remove the lost phones in **Circle**. The link is useless without
+the recovery code, and the server never sees the code.
+
 ## Settings
 
 | Variable | Default | |

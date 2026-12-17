@@ -52,7 +52,7 @@ export const Cards: StoryObj = {
     <div style={{ display: 'grid', gap: 12, maxWidth: 420 }}>
       <Card>
         <strong>Plain card</strong>
-        <p className="tiny">Encrypted on your devices. Your server sees only ciphertext and times.</p>
+        <p className="tiny">Encrypted on your devices. Your server sees only locked data and times, never where anyone is.</p>
       </Card>
       <Card tone="teal">
         <strong>Teal card</strong>

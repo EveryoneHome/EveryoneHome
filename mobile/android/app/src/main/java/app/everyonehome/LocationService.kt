@@ -66,6 +66,7 @@ class LocationService : Service(), LocationListener {
         when (intent?.action) {
             ACTION_PAUSE_HOUR -> setPaused(System.currentTimeMillis() / 1000 + 3600)
             ACTION_RESUME -> setPaused(0)
+            ACTION_OKAY -> sayOkay(intent.getIntExtra(EXTRA_NOTE, 0))
             ACTION_RELOAD -> {
                 fence.places = store.places
             }
@@ -87,6 +88,22 @@ class LocationService : Service(), LocationListener {
                 .onFailure { Log.w(TAG, "pause: ${it.message}") }
         }
         WebBridgeEvents.emit(JSONObject().put("type", "resume"))
+    }
+
+    /** "I'm okay", straight from the note that asked how you are. */
+    private fun sayOkay(noteId: Int) {
+        // While asking for help yourself, "I'm okay" would end that for
+        // everyone: leave the note, whose tap opens the app's help screen.
+        if (store.sos) return
+        val s = store.session ?: return
+        val key = s.key ?: return
+        io.execute {
+            val body = JSONObject().put("type", "okay").put("t", System.currentTimeMillis() / 1000)
+            runCatching { Net(s).addEvent("alert", EhCrypto.seal(key, s.epoch, "event", s.circleId, body.toString())) }
+                // The note goes away only once the answer is out, so it can be tapped again.
+                .onSuccess { if (noteId != 0) NotificationManagerCompat.from(this).cancel(noteId) }
+                .onFailure { Log.w(TAG, "okay: ${it.message}") }
+        }
     }
 
     private fun notification(): Notification {
@@ -199,7 +216,7 @@ class LocationService : Service(), LocationListener {
         val s = store.session ?: return
         val key = s.key ?: return
         if (s.role == "viewer" || store.isPaused()) return
-        val change = fence.update(fix)
+        val changes = fence.changes(fix)
         store.currentPlace = fence.current
         store.placeSince = fence.since
         val (bat, charging) = battery()
@@ -215,7 +232,7 @@ class LocationService : Service(), LocationListener {
         val net = Net(s)
         runCatching { net.putLocation(EhCrypto.seal(key, s.epoch, "location", s.circleId, loc.toString())) }
             .onFailure { Log.w(TAG, "location upload: ${it.message}") }
-        if (change != null) {
+        for (change in changes) {
             val place = store.places.firstOrNull { it.id == change.place }
             val body = JSONObject().put("type", change.type).put("place", change.place).put("t", fix.t)
             place?.let { body.put("placeName", it.name) }
@@ -229,6 +246,7 @@ class LocationService : Service(), LocationListener {
         streamThread = Thread {
             var backoff = 2_000L
             while (running.get()) {
+                syncKeys()
                 val s = store.session ?: break
                 try {
                     Net(s).stream({ !running.get() }) { m ->
@@ -258,8 +276,36 @@ class LocationService : Service(), LocationListener {
         }
     }
 
+    /**
+     * After a rotation: unwrap the new circle key with this device's key, and
+     * keep it only if the key chain vouches for it. Works with the app closed.
+     */
+    private fun syncKeys() {
+        val s = store.session ?: return
+        val d = s.deviceD ?: return
+        val pub = s.devicePub ?: return
+        runCatching {
+            val k = Net(s).getJson("/me/keys")
+            val dk = EhCrypto.deviceKeyFromScalar(EhCrypto.unb64u(d), EhCrypto.unb64u(pub))
+            val env = k.optJSONObject("envelopes") ?: JSONObject()
+            val candidates = env.keys().asSequence().mapNotNull { e ->
+                val n = e.toIntOrNull() ?: return@mapNotNull null
+                if (s.keys.containsKey(n)) null else runCatching { n to EhCrypto.unwrap(dk, env.getString(e), s.circleId, n) }.getOrNull()
+            }.toMap()
+            if (candidates.isEmpty()) return
+            val ch = k.optJSONObject("chain") ?: JSONObject()
+            val chain = ch.keys().asSequence().mapNotNull { e -> e.toIntOrNull()?.let { it to ch.getString(e) } }.toMap()
+            val keys = KeyChain.accept(s.keys, candidates, chain, s.circleId)
+            if (keys.size != s.keys.size) store.updateIf(s.token) { now ->
+                val all = now.keys + keys
+                now.copy(keys = all, epoch = maxOf(now.epoch, all.keys.maxOrNull() ?: now.epoch))
+            }
+        }.onFailure { Log.i(TAG, "keys: ${it.message}") }
+    }
+
     private fun onMessage(s: Session, m: JSONObject) {
         when (m.optString("type")) {
+            "key" -> syncKeys()
             "event" -> {
                 val e = m.optJSONObject("data") ?: return
                 val id = e.optLong("id")
@@ -267,7 +313,7 @@ class LocationService : Service(), LocationListener {
                 store.lastEvent = id
                 val from = e.optString("member_id")
                 if (from == s.memberId) return
-                showEvent(s, from, e.optString("kind"), e.optString("data"))
+                showEvent(store.session ?: s, from, e.optString("kind"), e.optString("data"))
             }
             "member" -> {
                 val d = m.optJSONObject("data") ?: return
@@ -283,12 +329,14 @@ class LocationService : Service(), LocationListener {
         if (kind == "seen") return
         if (MainActivity.visible) return // the app shows its own gentle toast
         val lang = store.lang
+        var askedMe = false
         val text = runCatching {
             val epoch = EhCrypto.epochOf(sealed)
             val key = s.keys[epoch] ?: error("no key for epoch")
             val body = JSONObject(EhCrypto.openString(key, "event", s.circleId, sealed))
             val who = store.people[from] ?: "…"
             val place = body.optString("placeName").ifEmpty { store.places.firstOrNull { it.id == body.optString("place") }?.name }
+            askedMe = body.optString("type") == "ping" && body.optString("target") == s.memberId
             Texts.describe(lang, body.optString("type"), who, place, body.optString("target").ifEmpty { null }, s.memberId) ?: return
         }.getOrElse {
             // A key we don't have yet (rotation): say only that something happened.
@@ -296,16 +344,23 @@ class LocationService : Service(), LocationListener {
         }
         val sos = kind == "sos"
         val open = PendingIntent.getActivity(this, 10, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        val n = NotificationCompat.Builder(this, if (sos) CHANNEL_SOS else CHANNEL_UPDATES)
+        val id = (System.currentTimeMillis() % 100000).toInt() + 100
+        val b = NotificationCompat.Builder(this, if (sos) CHANNEL_SOS else CHANNEL_UPDATES)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(text)
             .setContentIntent(open)
             .setAutoCancel(true)
             .setPriority(if (sos) NotificationCompat.PRIORITY_MAX else NotificationCompat.PRIORITY_DEFAULT)
             .setCategory(if (sos) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_STATUS)
-            .build()
+        if (askedMe && !store.sos) {
+            val okay = PendingIntent.getService(
+                this, id, Intent(this, LocationService::class.java).setAction(ACTION_OKAY).putExtra(EXTRA_NOTE, id),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            b.addAction(NotificationCompat.Action(0, Texts.t(lang, "reply_okay"), okay))
+        }
         if (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
-            NotificationManagerCompat.from(this).notify((System.currentTimeMillis() % 100000).toInt() + 100, n)
+            NotificationManagerCompat.from(this).notify(id, b.build())
         }
     }
 
@@ -331,6 +386,8 @@ class LocationService : Service(), LocationListener {
         const val CHANNEL_SOS = "sos"
         const val ACTION_PAUSE_HOUR = "app.everyonehome.PAUSE_HOUR"
         const val ACTION_RESUME = "app.everyonehome.RESUME"
+        const val ACTION_OKAY = "app.everyonehome.OKAY"
+        const val EXTRA_NOTE = "note"
         const val ACTION_RELOAD = "app.everyonehome.RELOAD"
 
         fun round5(x: Double) = Math.round(x * 1e5) / 1e5

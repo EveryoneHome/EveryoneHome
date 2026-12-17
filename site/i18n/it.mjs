@@ -22,7 +22,7 @@ export default {
       ['Marco', 'Sta tornando a casa', 'M'],
       ['Sara', 'Lavoro · 2 h', 'S'],
     ],
-    toast: 'Giulia è arrivata a Scuola',
+    toast: 'Scuola: arrivo di Giulia',
   },
   values: [
     ['Calore', 'Pensata per chi si vuole bene. Il punto è tutto lì: “sono a casa”.'],
@@ -57,7 +57,7 @@ export default {
     lead: 'Quasi tutte le app di posizione ti chiedono di fidarti di un’azienda. EveryoneHome è costruita perché tu non debba fidarti di nessuno, nemmeno di chi gestisce il server.',
     points: [
       ['Cifrata end-to-end', 'Posizioni, nomi, luoghi e messaggi vengono sigillati sul dispositivo con AES-256-GCM. Le chiavi si scambiano con P-256.'],
-      ['Il server è cieco', 'Chi lo gestisce vede quanti membri ci sono e gli orari, mai chi è dove. I dettagli sono nel modello delle minacce.'],
+      ['Il server è cieco', 'Chi lo gestisce vede quanti membri ci sono e gli orari, mai chi è dove. E non può infilare una chiave sua: ogni nuova chiave è garantita dalla precedente, e due telefoni possono confrontare un codice di sicurezza.'],
       ['Nessuna terza parte', 'Niente analytics, pubblicità o crash reporter. Questo sito non ha tracker né cookie.'],
       ['Aperta e verificabile', 'AGPL-3.0. La specifica crittografica ha vettori di test condivisi tra Go, TypeScript, Kotlin e Swift.'],
     ],
@@ -101,6 +101,9 @@ export default {
       ['Posso smettere di condividere per un po’?', 'Sì, con un tocco, e la cerchia vede che hai messo in pausa. Puoi anche uscire da una cerchia quando vuoi.'],
       ['Devo essere esperto di tecnologia?', 'Una persona della cerchia deve preparare il server una volta (vanno bene Docker, l’app store di un NAS o Home Assistant). Gli altri inquadrano solo un QR code.'],
       ['Funziona senza i servizi di Google o Apple?', 'La web app e l’app Android funzionano senza Google Play. Per gli avvisi su iPhone puoi usare Telegram.'],
+      ['Come funziona la demo?', 'Ogni visita ha una cerchia tutta sua con una famiglia finta a Bologna. La vedi solo tu, non resta nulla e si chiude da sola dopo due ore.'],
+      ['Ricevo gli avvisi su iPhone?', 'L’app per iPhone condivide in background e si accorge quando arrivi in un luogo. Gli avvisi arrivano agli iPhone tramite il gruppo Telegram della tua cerchia, solo con testi fissi: niente nomi, niente luoghi.'],
+      ['Consuma molta batteria?', 'Condivide solo quando ti sposti davvero, e gli arrivi si calcolano sul telefono. Alcuni telefoni Android fermano le app in background: imposta l’uso della batteria di EveryoneHome su “Senza restrizioni”.'],
     ],
   },
   footer: {
@@ -144,6 +147,24 @@ export default {
     contactTitle: 'Contatti',
     contact: 'Apri una issue o una discussione su GitHub.',
     usage: 'Mantieni proporzioni e colori del logo e lascia spazio attorno.',
+  },
+  guide: {
+    meta: 'Come si usa EveryoneHome',
+    title: 'Come si usa EveryoneHome',
+    lead: 'Una breve guida per tutti nella cerchia. Niente parole tecniche, promesso.',
+    sections: [
+      ['Entrare in una cerchia', ['Qualcuno della cerchia ti mostra un QR code o ti manda un link.', 'Inquadralo con l’app EveryoneHome (o con la fotocamera), scrivi il tuo nome e tocca “Entra”.', 'Permetti all’app di condividere dove sei. Scegli “Consenti sempre”, così gli arrivi raggiungono la cerchia anche ad app chiusa.']],
+      ['Vedere i tuoi cari', ['“Mappa” mostra chi sta condividendo. Tocca una persona per vedere dov’è, la batteria e i luoghi di oggi.', '“Chiedi come sta” manda un messaggio gentile. Vede chi l’ha chiesto e può rispondere “Sto bene” con un tocco.']],
+      ['Dire che stai bene', ['In “Io” tocca “Sto bene” (o “Sono a casa” quando sei in un luogo di casa). Tutti ricevono un avviso tranquillo. Mentre rientri, “Sto tornando a casa” lo fa sapere senza che nessuno debba chiederlo; l’avviso di arrivo segue da solo.']],
+      ['Prendersi una pausa', ['In “Io” scegli “1 ora”, “Fino a stasera” o “Finché la riattivo”. La cerchia vede che sei in pausa, non dove sei.', '“Chi ti vede” mostra chi ha guardato la tua posizione oggi.']],
+      ['Luoghi e arrivi', ['In “Cerchia” → “Luoghi” aggiungi casa, scuola, lavoro… Il tuo telefono si accorge quando arrivi o esci e lo dice alla cerchia. Il server non sa mai dove sono i tuoi luoghi.']],
+      ['Quando serve aiuto', ['Tocca “SOS” e tieni premuto il pulsante grande per 3 secondi. Tutti ricevono un avviso con la tua posizione in diretta.', 'Quando stai bene, tocca “Ora sto bene”. EveryoneHome non è un servizio di emergenza: in pericolo chiama il 112.']],
+      ['Modalità semplice', ['Nelle Impostazioni attiva “Modalità semplice”: testo grande e solo tre cose, chi è dove, “Sto bene” e aiuto. Perfetta per i nonni.']],
+      ['Un telefono nuovo o un computer', ['Sul nuovo dispositivo apri l’indirizzo del tuo server: mostra un QR code. Sul vecchio telefono vai in “Cerchia” → “Ho un codice da inquadrare” e inquadralo.', 'Avete perso tutti i telefoni? Chi gestisce il server può creare un link di recupero: aprilo e scrivi il codice di recupero annotato quando è nata la cerchia.', 'Su un computer, “Io” → “Mostra gli avvisi” fa sì che il browser ti dica degli arrivi mentre lavori.']],
+      ['Essere sicuri che nessuno abbia cambiato la chiave', ['In Impostazioni → Privacy c’è un codice di sicurezza. Metti due telefoni uno accanto all’altro: se i codici sono uguali, i vostri dispositivi hanno la stessa chiave.']],
+      ['Uscire', ['Impostazioni → “Esci dalla cerchia”. Smetti subito di condividere e di vedere.']],
+      ['Non arrivano gli avvisi di arrivo?', ['Alcuni telefoni Android (Samsung, Xiaomi, Huawei, OnePlus…) fermano le app in background per risparmiare batteria. Nelle impostazioni del telefono metti l’uso della batteria di EveryoneHome su “Senza restrizioni” e la posizione su “Consenti sempre”.', 'Su iPhone apri Impostazioni → EveryoneHome → Posizione → “Sempre” e lascia attivo “Aggiornamento app in background”.']],
+    ],
   },
   privacyPage: {
     meta: 'Privacy',

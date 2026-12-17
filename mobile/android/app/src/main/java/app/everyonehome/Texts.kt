@@ -11,9 +11,11 @@ object Texts {
             "leave" to "{name} left {place}",
             "home" to "{name} is home",
             "okay" to "{name} is okay",
+            "onway" to "{name} is on the way home",
             "sos" to "{name} needs help",
             "sos_end" to "{name} is okay now",
             "ping" to "{name} would like to know how you are",
+            "reply_okay" to "I’m okay",
             "sharing" to "Sharing with your circle",
             "sharing_paused" to "Sharing is paused",
             "sharing_sos" to "Asking your circle for help",
@@ -24,13 +26,15 @@ object Texts {
             "channel_sharing" to "Sharing your location",
         ),
         "it" to mapOf(
-            "arrive" to "{name} è a {place}",
-            "leave" to "{name} ha lasciato {place}",
+            "arrive" to "{place}: arrivo di {name}",
+            "leave" to "{place}: uscita di {name}",
             "home" to "{name} è a casa",
             "okay" to "{name} sta bene",
+            "onway" to "{name} sta tornando a casa",
             "sos" to "{name} ha bisogno di aiuto",
             "sos_end" to "{name} ora sta bene",
             "ping" to "{name} vorrebbe sapere come stai",
+            "reply_okay" to "Sto bene",
             "sharing" to "Condividi con la tua cerchia",
             "sharing_paused" to "Condivisione in pausa",
             "sharing_sos" to "Stai chiedendo aiuto alla tua cerchia",
@@ -41,13 +45,15 @@ object Texts {
             "channel_sharing" to "Condivisione della posizione",
         ),
         "de" to mapOf(
-            "arrive" to "{name} ist bei {place} angekommen",
-            "leave" to "{name} hat {place} verlassen",
+            "arrive" to "{place}: {name} ist angekommen",
+            "leave" to "{place}: {name} ist gegangen",
             "home" to "{name} ist zu Hause",
             "okay" to "{name} geht es gut",
+            "onway" to "{name} ist auf dem Heimweg",
             "sos" to "{name} braucht Hilfe",
             "sos_end" to "{name} geht es wieder gut",
             "ping" to "{name} möchte wissen, wie es dir geht",
+            "reply_okay" to "Mir geht es gut",
             "sharing" to "Du teilst mit deinem Kreis",
             "sharing_paused" to "Teilen ist pausiert",
             "sharing_sos" to "Du bittest deinen Kreis um Hilfe",
@@ -74,7 +80,7 @@ object Texts {
      */
     fun describe(lang: String, type: String, who: String, place: String?, target: String?, me: String): String? = when (type) {
         "arrive", "leave" -> t(lang, type, "name" to who, "place" to (place ?: ""))
-        "home", "okay", "sos", "sos_end" -> t(lang, type, "name" to who)
+        "home", "okay", "onway", "sos", "sos_end" -> t(lang, type, "name" to who)
         "ping" -> if (target == me) t(lang, "ping", "name" to who) else null
         else -> null
     }

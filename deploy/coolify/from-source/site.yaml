@@ -1,0 +1,16 @@
+# The website, built from this repository (Coolify: Docker Compose, from Git).
+# Set SITE_BASE_URL (e.g. https://everyonehome.example) and SITE_DEMO_URL
+# (e.g. https://demo.everyonehome.example/demo) in Coolify's environment.
+services:
+  site:
+    build:
+      context: ../../..
+      dockerfile: site/Dockerfile
+      args:
+        - SITE_BASE_URL=${SITE_BASE_URL}
+        - SITE_DEMO_URL=${SITE_DEMO_URL}
+    environment:
+      - SERVICE_FQDN_SITE_8080
+    labels:
+      # caddy:2-alpine also exposes 80/443, so tell Traefik which port serves the site.
+      - traefik.http.services.everyonehome-site.loadbalancer.server.port=8080

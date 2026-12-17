@@ -3,7 +3,7 @@
 // geofences, scanning QR codes and showing notifications. Messages are JSON.
 
 export type ToNative =
-  | { type: 'session'; server: string; token: string; circleId: string; memberId: string; epoch: number; keys: Record<string, string>; role: string }
+  | { type: 'session'; server: string; token: string; circleId: string; memberId: string; epoch: number; keys: Record<string, string>; role: string; deviceD?: string; devicePub?: string }
   | { type: 'signout' }
   | { type: 'places'; places: { id: string; name: string; lat: number; lon: number; r: number }[] }
   | { type: 'people'; people: Record<string, string>; lang: string }
@@ -11,13 +11,14 @@ export type ToNative =
   | { type: 'scan' }
   | { type: 'sos'; active: boolean }
   | { type: 'requestLocation' }
+  | { type: 'batterySettings' }
   | { type: 'open'; url: string }
   | { type: 'haptic' };
 
 export type FromNative =
   | { type: 'scanResult'; text: string | null }
   | { type: 'location'; lat: number; lon: number; acc: number; bat?: number; charging?: boolean; t: number; mode?: string }
-  | { type: 'permission'; location: 'always' | 'foreground' | 'denied' | 'unknown'; notifications: boolean }
+  | { type: 'permission'; location: 'always' | 'foreground' | 'denied' | 'unknown'; notifications: boolean; battery?: 'ok' | 'limited' }
   | { type: 'resume' }
   | { type: 'platform'; platform: 'ios' | 'android'; version: string };
 

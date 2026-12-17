@@ -13,6 +13,7 @@ what only an app can do.
 | QR scan | Web camera, or an installed scanner app | Native AVFoundation scanner |
 | Session | Prefs encrypted with an Android Keystore key, no cloud backup | Keychain, this device only |
 | Crypto | `crypto/kotlin` compiled in | `crypto/swift` Swift package |
+| New circle key after a rotation | Fetched when the server says the key changed, checked against the key chain | Fetched before a background update (at most every 10 min), checked against the key chain |
 
 ## Bridge
 
@@ -45,3 +46,21 @@ open EveryoneHome.xcodeproj
 CI builds both on every change (`.github/workflows/android.yml`, `ios.yml`).
 Publishing to the stores is a separate, manual step that needs your Apple and
 Google accounts: nothing here uploads anything.
+
+## Store listings
+
+Texts for the stores, in English, Italian and German, are ready but nothing is
+published:
+
+- `android/fastlane/metadata/android/<locale>/`: the layout Google Play
+  (fastlane supply) and **F-Droid** read. The app uses no Google services, so
+  it fits F-Droid as it is.
+- `ios/fastlane/metadata/<locale>/`: App Store texts for fastlane deliver.
+
+Screenshots still need to be taken on real devices.
+
+What the store reviewers ask for (background location declaration, data
+safety form, privacy label, review notes) is in
+[docs/store-submission.md](../docs/store-submission.md). Help for phones that
+stop apps in the background is in
+[docs/android-battery.md](../docs/android-battery.md).

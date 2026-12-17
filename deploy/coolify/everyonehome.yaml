@@ -10,7 +10,7 @@ services:
     user: "0:0"
     environment:
       - SERVICE_FQDN_EVERYONEHOME_8080
-      - EH_PUBLIC_URL=${SERVICE_FQDN_EVERYONEHOME}
+      - EH_PUBLIC_URL=${SERVICE_URL_EVERYONEHOME}
       - EH_TRUST_PROXY=1
       - EH_DATA_DIR=/data
     volumes:

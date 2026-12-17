@@ -37,8 +37,15 @@ implementations all pass, is in [`spec/crypto.md`](../spec/crypto.md).
   key (P-256). An existing device scans it, checks the server holds the same
   public key, and sends the circle key wrapped with ECDH + HKDF + AES-GCM.
 - **Recovery code**: 20 characters (100 bits), shown once to the first admin.
-  The server stores the circle key sealed with it (PBKDF2-SHA256, 310,000
-  rounds). It's useless without the code.
+  It seals the private half of a recovery key (PBKDF2-SHA256, 310,000 rounds),
+  and every key rotation wraps the new circle key for that recovery key. If
+  every phone is lost, the server owner makes a one-time recovery link
+  (`everyonehome admin recovery-link`); the link opens nothing without the
+  code. Someone holding the link could try codes offline, so it expires after
+  two hours, and 100 bits with PBKDF2 put guessing out of reach.
+  The link alone does not make anyone an admin either: joining with it needs
+  the answer to a challenge that only the recovery key (so only the code)
+  can open.
 
 ## When someone leaves
 
@@ -46,6 +53,11 @@ Removing a member (or a member leaving) marks the circle for **key rotation**.
 The next admin device online creates a new key, wraps it for every remaining
 device and re-encrypts the places. The removed person's old key no longer
 opens anything new.
+
+Anyone can wrap a key for a device's public key, the server too. So the new
+key also travels **sealed with the old one** (the key chain), and devices
+accept a new key only when the key they already trust vouches for it. A server
+operator can't slip in a key of its own to read what comes next.
 
 ## What the server operator can still learn
 
@@ -55,7 +67,13 @@ Honesty matters more than marketing:
   updates, when, and from which IP address. Frequent updates suggest movement.
 - **That an SOS happened**, and when (the kind is plain so Telegram alerts work).
 - **Map views**: if you use public OpenStreetMap tiles, OSM sees map areas
-  requested by your browser. Use a local PMTiles file to avoid that.
+  requested by your browser and the address of your server (OSM requires it).
+  Use a local PMTiles file to avoid that.
+- **A removed member working with the operator** knows the old key, so
+  together they could pass off a key of their own at the next rotation.
+  Likewise, when pairing a second device the server could swap the key the new
+  device receives. To rule both out, two people compare the **safety code**
+  (Settings → Privacy) side by side: a swapped key shows a different code.
 - A malicious operator could **serve a modified web app** that steals keys.
   This is the classic limit of web-delivered end-to-end encryption. The native
   apps load the web app from your server too. Mitigations: run your own

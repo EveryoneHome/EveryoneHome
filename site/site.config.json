@@ -1,6 +1,6 @@
 {
   "repo": "https://github.com/EveryoneHome/EveryoneHome",
-  "demoUrl": "",
-  "baseUrl": "",
+  "demoUrl": "https://demo.everyonehome.app/demo",
+  "baseUrl": "https://everyonehome.app",
   "image": "ghcr.io/everyonehome/everyonehome:0.1.0"
 }

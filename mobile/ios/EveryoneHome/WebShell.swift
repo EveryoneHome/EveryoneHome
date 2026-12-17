@@ -74,7 +74,9 @@ struct WebShell: UIViewRepresentable {
 
         func sendPermission() {
             // iPhones get alerts through Telegram, so notifications are not asked here.
-            send(["type": "permission", "location": Location.shared.permission, "notifications": true])
+            // Without Background App Refresh, iOS doesn't wake the app for arrivals.
+            let refresh = UIApplication.shared.backgroundRefreshStatus == .available
+            send(["type": "permission", "location": Location.shared.permission, "notifications": true, "battery": refresh ? "ok" : "limited"])
         }
 
         // MARK: bridge
@@ -87,7 +89,8 @@ struct WebShell: UIViewRepresentable {
             switch m["type"] as? String {
             case "session":
                 if let session = try? JSONDecoder().decode(Session.self, from: d) {
-                    store.session = session
+                    // The phone may have picked up a newer key on its own (key chain): kept.
+                    store.merge(fromWeb: session)
                     Location.shared.start()
                 }
             case "signout":
@@ -105,6 +108,8 @@ struct WebShell: UIViewRepresentable {
                 store.sos = m["active"] as? Bool ?? false
                 UINotificationFeedbackGenerator().notificationOccurred(store.sos ? .warning : .success)
                 Location.shared.start()
+            case "batterySettings":
+                if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
             case "scan":
                 scan()
             case "requestLocation":

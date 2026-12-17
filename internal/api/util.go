@@ -93,6 +93,8 @@ type limiter struct {
 	rate       float64 // tokens per second
 	burst      float64
 	trustProxy bool
+	// local skips requests made on this machine (the demo's simulated people).
+	local bool
 }
 
 type bucket struct {
@@ -118,6 +120,13 @@ func (l *limiter) ip(r *http.Request) string {
 }
 
 func (l *limiter) allow(r *http.Request) bool {
+	if l.local && r.Header.Get("X-Forwarded-For") == "" {
+		if h, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
+			if ip := net.ParseIP(h); ip != nil && ip.IsLoopback() {
+				return true
+			}
+		}
+	}
 	k := l.ip(r)
 	now := time.Now()
 	l.mu.Lock()

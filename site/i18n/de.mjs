@@ -22,7 +22,7 @@ export default {
       ['Marco', 'Auf dem Heimweg', 'M'],
       ['Sara', 'Arbeit · 2 Std.', 'S'],
     ],
-    toast: 'Giulia ist in der Schule angekommen',
+    toast: 'Schule: Giulia ist angekommen',
   },
   values: [
     ['Wärme', 'Gemacht für Menschen, die sich umeinander kümmern. „Bin zu Hause“ ist der ganze Sinn.'],
@@ -57,7 +57,7 @@ export default {
     lead: 'Die meisten Standort-Apps verlangen, dass du einer Firma vertraust. EveryoneHome ist so gebaut, dass du niemandem vertrauen musst, nicht einmal der Person, die den Server betreibt.',
     points: [
       ['Ende-zu-Ende-verschlüsselt', 'Positionen, Namen, Orte und Nachrichten werden auf dem Gerät mit AES-256-GCM versiegelt. Schlüssel werden per P-256 ausgetauscht.'],
-      ['Der Server ist blind', 'Wer ihn betreibt, sieht Mitgliederzahl und Zeitstempel, aber nie, wer wo ist. Details im Bedrohungsmodell.'],
+      ['Der Server ist blind', 'Wer ihn betreibt, sieht Mitgliederzahl und Zeitstempel, aber nie, wer wo ist. Einen eigenen Schlüssel kann er auch nicht unterschieben: Jeder neue Schlüssel wird vom alten bestätigt, und zwei Handys können einen Sicherheitscode vergleichen.'],
       ['Keine Dritten', 'Keine Analyse, keine Werbung, keine Absturzberichte. Diese Website hat keine Tracker und keine Cookies.'],
       ['Offen und prüfbar', 'AGPL-3.0. Die Krypto-Spezifikation hat Testvektoren, die Go, TypeScript, Kotlin und Swift gemeinsam nutzen.'],
     ],
@@ -101,6 +101,9 @@ export default {
       ['Kann ich das Teilen eine Weile pausieren?', 'Ja, mit einem Tipp, und alle im Kreis sehen, dass du pausiert hast. Du kannst einen Kreis auch jederzeit verlassen.'],
       ['Muss ich mich mit Technik auskennen?', 'Eine Person im Kreis richtet den Server einmal ein (Docker, der App-Store eines NAS oder Home Assistant gehen alle). Alle anderen scannen nur einen QR-Code.'],
       ['Geht es ohne Dienste von Google oder Apple?', 'Die Web-App und die Android-App laufen ohne Google Play. Für Hinweise auf dem iPhone kannst du Telegram nutzen.'],
+      ['Wie funktioniert die Demo?', 'Jeder Besuch bekommt einen eigenen Kreis mit einer ausgedachten Familie in Bologna. Nur du siehst ihn, nichts wird behalten, und er schließt sich nach zwei Stunden von selbst.'],
+      ['Bekomme ich Hinweise auf dem iPhone?', 'Die iPhone-App teilt im Hintergrund und merkt, wenn du an einem Ort ankommst. Hinweise erreichen iPhones über die Telegram-Gruppe deines Kreises, nur mit festen Texten: keine Namen, keine Orte.'],
+      ['Verbraucht es viel Akku?', 'Es teilt nur, wenn du dich spürbar bewegst, und Ankünfte werden auf dem Handy berechnet. Manche Android-Handys stoppen Apps im Hintergrund: Stell die Akkunutzung von EveryoneHome auf „Uneingeschränkt“.'],
     ],
   },
   footer: {
@@ -144,6 +147,24 @@ export default {
     contactTitle: 'Kontakt',
     contact: 'Eröffne ein Issue oder eine Diskussion auf GitHub.',
     usage: 'Bitte Proportionen und Farben des Logos beibehalten und Abstand lassen.',
+  },
+  guide: {
+    meta: 'So benutzt du EveryoneHome',
+    title: 'So benutzt du EveryoneHome',
+    lead: 'Eine kurze Anleitung für alle im Kreis. Ohne Fachwörter, versprochen.',
+    sections: [
+      ['Einem Kreis beitreten', ['Jemand aus dem Kreis zeigt dir einen QR-Code oder schickt dir einen Link.', 'Scanne ihn mit der EveryoneHome-App (oder der Kamera), gib deinen Namen ein und tippe auf „Beitreten“.', 'Erlaube der App zu teilen, wo du bist. Wähle „Immer erlauben“, damit Ankünfte deinen Kreis auch bei geschlossener App erreichen.']],
+      ['Deine Leute sehen', ['„Karte“ zeigt alle, die teilen. Tippe auf eine Person für Ort, Akku und die Orte von heute.', '„Fragen, wie es geht“ schickt eine freundliche Nachricht. Sie sehen, wer gefragt hat, und können mit einem Tippen „Mir geht es gut“ antworten.']],
+      ['Sagen, dass alles gut ist', ['Tippe unter „Ich“ auf „Mir geht es gut“ (oder „Ich bin zu Hause“, wenn du an einem Zuhause-Ort bist). Alle bekommen eine ruhige Nachricht. Unterwegs sagt „Ich bin auf dem Heimweg“ Bescheid, ohne dass jemand fragen muss; die Ankunft folgt von selbst.']],
+      ['Eine Pause machen', ['Wähle unter „Ich“ „1 Stunde“, „Bis heute Abend“ oder „Bis ich es wieder einschalte“. Der Kreis sieht, dass du pausierst, nicht wo du bist.', '„Wer dich sieht“ zeigt, wer heute deine Position angesehen hat.']],
+      ['Orte und Ankünfte', ['Unter „Kreis“ → „Orte“ fügst du Zuhause, Schule, Arbeit … hinzu. Dein Handy bemerkt selbst, wann du ankommst oder gehst, und sagt es dem Kreis. Der Server weiß nie, wo deine Orte sind.']],
+      ['Wenn du Hilfe brauchst', ['Tippe auf „SOS“ und halte den großen Knopf 3 Sekunden gedrückt. Alle bekommen eine Meldung mit deiner Live-Position.', 'Wenn alles gut ist, tippe auf „Mir geht es wieder gut“. EveryoneHome ist kein Notdienst: In Gefahr ruf 112 an.']],
+      ['Einfacher Modus', ['Schalte in den Einstellungen den „Einfachen Modus“ ein: große Schrift und nur drei Dinge, wer wo ist, „Mir geht es gut“ und Hilfe. Ideal für Großeltern.']],
+      ['Ein neues Handy oder ein Computer', ['Öffne auf dem neuen Gerät die Adresse deines Servers. Es zeigt einen QR-Code. Geh auf dem alten Handy zu „Kreis“ → „Ich habe einen Code zum Scannen“ und scanne ihn.', 'Alle Handys verloren? Wer den Server betreibt, kann einen Wiederherstellungslink erstellen. Öffne ihn und gib den Code ein, den du beim Anlegen des Kreises notiert hast.', 'Am Computer sorgt „Ich“ → „Hinweise zeigen“ dafür, dass der Browser dir Ankünfte meldet, während du arbeitest.']],
+      ['Prüfen, dass niemand den Schlüssel ausgetauscht hat', ['Unter Einstellungen → Datenschutz steht ein Sicherheitscode. Leg zwei Handys nebeneinander: Sind die Codes gleich, haben eure Geräte denselben Schlüssel.']],
+      ['Austreten', ['Einstellungen → „Kreis verlassen“. Du teilst und siehst sofort nichts mehr.']],
+      ['Ankünfte kommen nicht an?', ['Manche Android-Handys (Samsung, Xiaomi, Huawei, OnePlus…) stoppen Apps im Hintergrund, um Akku zu sparen. Stell in den Einstellungen die Akkunutzung von EveryoneHome auf „Nicht eingeschränkt“ und den Standort auf „Immer zulassen“.', 'Auf dem iPhone: Einstellungen → EveryoneHome → Standort → „Immer“, und „Hintergrundaktualisierung“ eingeschaltet lassen.']],
+    ],
   },
   privacyPage: {
     meta: 'Datenschutz',

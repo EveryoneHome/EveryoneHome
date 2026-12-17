@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { t } from '../i18n';
-import { Button, Card, Chip, Field, Icon, placeIcons } from '../components/ui';
+import { Button, Card, Chip, Field, FieldGroup, Icon, placeIcons } from '../components/ui';
 import { MapView } from '../map/MapView';
 import type { Theme, TileInfo } from '../map/style';
 import type { Circle, CircleView, Place } from '../lib/state';
@@ -66,7 +66,7 @@ export function PlacesScreen({ circle, view, info, theme, onClose }: { circle: C
           <Field label={t('placeRadius', { n: draft.r })}>
             <input type="range" min={50} max={1000} step={25} value={draft.r} onChange={(e) => setDraft({ ...draft, r: Number(e.target.value) })} />
           </Field>
-          <Field label={t('placeIcon')}>
+          <FieldGroup label={t('placeIcon')}>
             <div className="wrap">
               {placeIcons.map((i) => (
                 <Chip key={i} type="button" selected={draft.icon === i} onClick={() => setDraft({ ...draft, icon: i })}>
@@ -74,7 +74,7 @@ export function PlacesScreen({ circle, view, info, theme, onClose }: { circle: C
                 </Chip>
               ))}
             </div>
-          </Field>
+          </FieldGroup>
           <div className="row">
             <Button type="button" variant="secondary" className="grow" onClick={() => setDraft(null)}>
               {t('cancel')}

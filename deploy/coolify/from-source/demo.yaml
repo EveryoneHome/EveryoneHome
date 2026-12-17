@@ -1,0 +1,13 @@
+# The public demo: a simulated circle anyone can join for two hours, with
+# nothing kept. Built from this repository (Coolify: Docker Compose, from Git).
+# DEMO_LANG: en, it or de.
+services:
+  demo:
+    build:
+      context: ../../..
+      dockerfile: Dockerfile
+    command: ["demo", "-lang", "${DEMO_LANG:-en}"]
+    environment:
+      - SERVICE_FQDN_DEMO_8080
+      - EH_PUBLIC_URL=${SERVICE_URL_DEMO}
+      - EH_TRUST_PROXY=1
