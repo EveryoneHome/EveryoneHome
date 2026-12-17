@@ -8,7 +8,7 @@ import { palette, type Circle, type CircleView, type Place, type Profile } from 
 import { confirmDialog, Panel } from './Panel';
 
 /** Small, warm pictures to use instead of an initial. */
-const pictures = ['🌻', '🐻', '🦊', '🐢', '🐝', '🐧', '🌙', '⭐', '🍀', '🌊', '🎈', '🚲'];
+const pictures = ['🌻', '🐻', '🦊', '🐢', '🐝', '🐧', '🌙', '⭐', '🍀', '🌊', '🎈'];
 
 export function SettingsScreen({ circle, view, prefs, setPrefs, setLang, onClose, onSignedOut }: { circle: Circle; view: CircleView; prefs: Prefs; setPrefs: (p: Prefs) => void; setLang: (l: Lang) => void; onClose: () => void; onSignedOut: () => void }) {
   const lang = useLang();
@@ -63,7 +63,7 @@ export function SettingsScreen({ circle, view, prefs, setPrefs, setLang, onClose
         <FieldGroup label={t('yourPicture')}>
           <div className="wrap">
             {['', ...pictures].map((e) => (
-              <button key={e || 'letter'} className="chip" aria-label={e || t('pictureLetter')} aria-pressed={(profile.emoji ?? '') === e} onClick={() => setProfile({ ...profile, emoji: e || undefined })} style={{ width: 44, fontSize: 20, borderColor: (profile.emoji ?? '') === e ? 'var(--ink)' : undefined, borderWidth: 2 }}>
+              <button key={e || 'letter'} className="chip" aria-label={e || t('pictureLetter')} aria-pressed={(profile.emoji ?? '') === e} onClick={() => setProfile({ ...profile, emoji: e || undefined })} style={{ width: 44, fontSize: 20, background: profile.color, color: 'var(--ink)', borderColor: (profile.emoji ?? '') === e ? 'var(--ink)' : 'transparent', borderWidth: 2 }}>
                 {e || (profile.name.trim()[0] ?? '?').toUpperCase()}
               </button>
             ))}
