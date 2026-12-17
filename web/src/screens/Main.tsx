@@ -81,16 +81,18 @@ export function Main({ circle, info, onSignedOut }: { circle: Circle; info: Tile
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [v.me?.profile.simple]);
 
-  // Browser sharing (the apps share in the background on their own).
+  // Browser sharing (the apps share in the background on their own). It
+  // restarts after a pause, so the circle sees you again right away.
+  const pausedNow = v.me ? circle.isPaused(v.me) : false;
   useEffect(() => {
-    if (isNative() || !prefs.shareFromBrowser || !navigator.geolocation) return;
+    if (isNative() || !prefs.shareFromBrowser || pausedNow || !navigator.geolocation) return;
     const id = navigator.geolocation.watchPosition(
       (pos) => void circle.shareLocation({ lat: pos.coords.latitude, lon: pos.coords.longitude, acc: pos.coords.accuracy, t: Math.floor(pos.timestamp / 1000) }).catch(() => undefined),
       () => undefined,
       { enableHighAccuracy: false, maximumAge: 60000 },
     );
     return () => navigator.geolocation.clearWatch(id);
-  }, [prefs.shareFromBrowser, circle]);
+  }, [prefs.shareFromBrowser, pausedNow, circle]);
 
   useEffect(() => {
     if (!isNative()) return;
@@ -136,7 +138,7 @@ export function Main({ circle, info, onSignedOut }: { circle: Circle; info: Tile
               </div>
               <button className="sos-fab" onClick={() => setOverlay('sos')}>
                 {t('sos')}
-                <span className="sr-only">: {t('sosHold')}</span>
+                <span className="sr-only">, {t('simpleHelp')}</span>
               </button>
             </div>
             <Sheet label={t('circleMembers')}>

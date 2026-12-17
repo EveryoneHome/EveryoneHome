@@ -1,0 +1,97 @@
+import { spawnSync } from 'node:child_process';
+import { expect, test, type Browser, type Page } from '@playwright/test';
+
+// Two real people, two browsers: Anna starts a circle, Luca joins with the
+// invite link and shares from his browser. Everything they see of each other
+// went through the server encrypted.
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/58BAwAI/AL+hc2rNAAAAABJRU5ErkJggg==', 'base64');
+
+// The server prints setup links on stderr; ask it for a fresh one.
+function newSetupCode(): string {
+  const r = spawnSync('../bin/everyonehome', ['admin', 'setup-code'], { env: { ...process.env, EH_DATA_DIR: '../tmp-e2e' }, encoding: 'utf8' });
+  const m = `${r.stdout}${r.stderr}`.match(/setup code: ([^,\s]+)/);
+  if (!m) throw new Error(`no setup code: ${r.stderr}`);
+  return m[1];
+}
+
+async function person(browser: Browser): Promise<Page> {
+  const ctx = await browser.newContext({ geolocation: { latitude: 44.4949, longitude: 11.3426 }, permissions: ['geolocation'] });
+  const page = await ctx.newPage();
+  await page.route('**/no-tiles/**', (r) => r.fulfill({ body: PNG, contentType: 'image/png' }));
+  return page;
+}
+
+test('two people in a circle look out for each other', async ({ browser }) => {
+  test.setTimeout(120000);
+  const code = newSetupCode();
+  const anna = await person(browser);
+  await anna.goto(`/setup#${code}`);
+  await anna.getByLabel('Name of the circle').fill('Us two');
+  await anna.getByLabel('Your name').fill('Anna');
+  await anna.getByRole('button', { name: 'Create the circle' }).click();
+  await anna.getByRole('button', { name: 'I wrote it down' }).click();
+  await expect(anna.getByText('Us two')).toBeVisible();
+
+  await anna.getByRole('button', { name: 'Circle' }).click();
+  await anna.getByRole('button', { name: 'Invite with a QR code' }).click();
+  await anna.getByRole('button', { name: 'Copy the link instead' }).click();
+  const link = await anna.getByTestId('invite-url').inputValue();
+  await anna.getByRole('button', { name: 'Back' }).click();
+  await anna.getByRole('button', { name: 'Map' }).click();
+
+  // Luca opens the link in his own browser.
+  const luca = await person(browser);
+  await luca.goto(link.replace(/^https?:\/\/[^/]+/, ''));
+  await expect(luca.getByRole('heading', { name: 'You’re invited to Us two' })).toBeVisible();
+  await luca.getByLabel('Your name in the circle').fill('Luca');
+  await luca.getByRole('button', { name: 'Join' }).click();
+  await expect(luca.getByText('Us two')).toBeVisible();
+  await expect(luca.getByRole('region', { name: 'People' }).getByText('Anna')).toBeVisible();
+
+  // He shares from the browser; Anna sees him.
+  await luca.getByRole('button', { name: 'Me' }).click();
+  await luca.getByLabel('Share from this browser').check();
+  await expect(anna.getByRole('region', { name: 'People' }).getByText('Luca')).toBeVisible();
+  await expect(anna.locator('.pin[aria-label="Luca"]')).toHaveCount(1);
+
+  // A quick "I'm okay".
+  await luca.getByRole('button', { name: 'I’m okay' }).click();
+  await expect(anna.getByText('Luca is okay')).toBeVisible();
+
+  // Anna asks how he is; Luca gets a gentle note.
+  await anna.getByRole('region', { name: 'People' }).getByRole('button', { name: /Luca/ }).click();
+  await anna.getByRole('button', { name: 'Ask how they are' }).click();
+  await expect(luca.getByText('Anna would like to know how you are')).toBeVisible();
+
+  // He pauses; Anna sees that, not a stale position.
+  await luca.getByRole('button', { name: '1 hour' }).click();
+  await expect(luca.getByText('Sharing is paused')).toBeVisible();
+  await expect(anna.getByText(/Paused/).first()).toBeVisible();
+  await expect(anna.locator('.pin[aria-label="Luca"]')).toHaveCount(0);
+  await luca.getByRole('button', { name: 'Share again' }).click();
+  await expect(anna.locator('.pin[aria-label="Luca"]')).toHaveCount(1);
+
+  // SOS: hold the button, Anna is told at once; then he's okay.
+  await luca.getByRole('button', { name: 'Map' }).click();
+  await luca.locator('.sos-fab').click();
+  await luca.getByRole('button', { name: 'Hold to ask for help', exact: true }).hover();
+  await luca.mouse.down();
+  await luca.waitForTimeout(3300);
+  await luca.mouse.up();
+  await expect(luca.getByText('Your circle knows. Help is on the way.')).toBeVisible();
+  await expect(anna.getByText('Luca needs help').first()).toBeVisible();
+  await luca.getByRole('button', { name: 'I’m okay now' }).click();
+  await expect(anna.getByText('Luca is okay now')).toBeVisible();
+  // His help request stops shouting once he is okay, and calm notes fade.
+  await expect(anna.getByText('Luca needs help')).toHaveCount(0);
+  await expect(anna.getByText('Luca is okay now')).toBeHidden({ timeout: 12000 });
+
+  // Simple mode for Anna: big, plain, the essentials.
+  await anna.getByRole('button', { name: 'Circle' }).click();
+  await anna.getByRole('button', { name: 'Settings' }).click();
+  await anna.getByLabel('Simple mode').check();
+  await expect(anna.getByText('Hi Anna')).toBeVisible();
+  await expect(anna.getByText(/Luca is/)).toBeVisible();
+  await expect(anna.locator('.pin[aria-label="Luca"]')).toBeVisible();
+  await anna.screenshot({ path: 'test-results/simple.png' });
+});

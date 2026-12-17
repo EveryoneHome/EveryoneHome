@@ -399,7 +399,9 @@ export class Circle {
     const text = this.describe?.(e);
     if (!text) return;
     const toast: Toast = { id: ++this.toastSeq, text, tone: e.type === 'sos' ? 'sos' : 'calm', memberId: e.memberId };
-    this.toasts = [...this.toasts, toast].slice(-3);
+    // Once someone is okay again, their help request no longer needs to shout.
+    const rest = e.type === 'sos_end' ? this.toasts.filter((x) => !(x.tone === 'sos' && x.memberId === e.memberId)) : this.toasts;
+    this.toasts = [...rest, toast].slice(-3);
     this.set({});
     this.onAlert?.(e, text);
     if (e.type !== 'sos') setTimeout(() => this.dismissToast(toast.id), 8000);

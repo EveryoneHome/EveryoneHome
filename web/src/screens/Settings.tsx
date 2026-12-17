@@ -21,6 +21,8 @@ export function SettingsScreen({ circle, view, prefs, setPrefs, setLang, onClose
   const setSimple = async (simple: boolean) => {
     setPrefs({ ...prefs, simple });
     await circle.saveProfile({ ...profile, simple });
+    // Show the simple screen right away instead of leaving Settings on top.
+    if (simple) onClose();
   };
 
   async function exportBackup() {
