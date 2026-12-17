@@ -101,6 +101,9 @@ export default {
       ['Can I stop sharing for a while?', 'Yes, with one tap, and everyone in the circle sees that you paused. You can also leave a circle at any time.'],
       ['Do I need to be technical?', 'Someone in the circle needs to set up the server once (Docker, a NAS app store or Home Assistant all work). Everyone else just scans a QR code.'],
       ['Does it work without Google or Apple services?', 'The web app and Android app work without Google Play services. For alerts on iPhone you can use Telegram.'],
+      ['How does the demo work?', 'Every visit gets a circle of its own with a pretend family in Bologna. Only you see it, nothing is kept, and it closes by itself after two hours.'],
+      ['Do I get alerts on iPhone?', 'The iPhone app shares in the background and notices when you arrive at a place. Alerts reach iPhones through your circle’s own Telegram group, with fixed texts only: no names, no places.'],
+      ['Does it drain the battery?', 'It shares only when you move noticeably, and arrivals are worked out on the phone. Some Android phones stop apps in the background: set EveryoneHome’s battery use to “Unrestricted”.'],
     ],
   },
   footer: {

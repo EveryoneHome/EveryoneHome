@@ -101,6 +101,9 @@ export default {
       ['Posso smettere di condividere per un po’?', 'Sì, con un tocco, e la cerchia vede che hai messo in pausa. Puoi anche uscire da una cerchia quando vuoi.'],
       ['Devo essere esperto di tecnologia?', 'Una persona della cerchia deve preparare il server una volta (vanno bene Docker, l’app store di un NAS o Home Assistant). Gli altri inquadrano solo un QR code.'],
       ['Funziona senza i servizi di Google o Apple?', 'La web app e l’app Android funzionano senza Google Play. Per gli avvisi su iPhone puoi usare Telegram.'],
+      ['Come funziona la demo?', 'Ogni visita ha una cerchia tutta sua con una famiglia finta a Bologna. La vedi solo tu, non resta nulla e si chiude da sola dopo due ore.'],
+      ['Ricevo gli avvisi su iPhone?', 'L’app per iPhone condivide in background e si accorge quando arrivi in un luogo. Gli avvisi arrivano agli iPhone tramite il gruppo Telegram della tua cerchia, solo con testi fissi: niente nomi, niente luoghi.'],
+      ['Consuma molta batteria?', 'Condivide solo quando ti sposti davvero, e gli arrivi si calcolano sul telefono. Alcuni telefoni Android fermano le app in background: imposta l’uso della batteria di EveryoneHome su “Senza restrizioni”.'],
     ],
   },
   footer: {

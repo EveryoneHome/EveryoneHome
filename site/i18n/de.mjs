@@ -101,6 +101,9 @@ export default {
       ['Kann ich das Teilen eine Weile pausieren?', 'Ja, mit einem Tipp, und alle im Kreis sehen, dass du pausiert hast. Du kannst einen Kreis auch jederzeit verlassen.'],
       ['Muss ich mich mit Technik auskennen?', 'Eine Person im Kreis richtet den Server einmal ein (Docker, der App-Store eines NAS oder Home Assistant gehen alle). Alle anderen scannen nur einen QR-Code.'],
       ['Geht es ohne Dienste von Google oder Apple?', 'Die Web-App und die Android-App laufen ohne Google Play. Für Hinweise auf dem iPhone kannst du Telegram nutzen.'],
+      ['Wie funktioniert die Demo?', 'Jeder Besuch bekommt einen eigenen Kreis mit einer ausgedachten Familie in Bologna. Nur du siehst ihn, nichts wird behalten, und er schließt sich nach zwei Stunden von selbst.'],
+      ['Bekomme ich Hinweise auf dem iPhone?', 'Die iPhone-App teilt im Hintergrund und merkt, wenn du an einem Ort ankommst. Hinweise erreichen iPhones über die Telegram-Gruppe deines Kreises, nur mit festen Texten: keine Namen, keine Orte.'],
+      ['Verbraucht es viel Akku?', 'Es teilt nur, wenn du dich spürbar bewegst, und Ankünfte werden auf dem Handy berechnet. Manche Android-Handys stoppen Apps im Hintergrund: Stell die Akkunutzung von EveryoneHome auf „Uneingeschränkt“.'],
     ],
   },
   footer: {
