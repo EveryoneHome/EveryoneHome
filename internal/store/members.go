@@ -167,9 +167,14 @@ func (s *Store) PutEnvelope(ctx context.Context, circleID, deviceID string, epoc
 	return nil
 }
 
-// Rotate moves a circle to a new key epoch with envelopes for every device.
-// Older envelopes stay, so remaining devices can still read what was sealed
-// before; places may be re-sealed with the new key in the same call.
+// RecoveryDevice is the envelope key that addresses the circle's recovery key
+// in a rotation, next to the device ids.
+const RecoveryDevice = "recovery"
+
+// Rotate moves a circle to a new key epoch with envelopes for every device
+// (and the recovery key, when the circle has one). Older envelopes stay, so
+// remaining devices can still read what was sealed before; places may be
+// re-sealed with the new key in the same call.
 func (s *Store) Rotate(ctx context.Context, circleID string, fromEpoch, toEpoch int, envelopes map[string]string, places map[string]string) error {
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
@@ -184,6 +189,17 @@ func (s *Store) Rotate(ctx context.Context, circleID string, fromEpoch, toEpoch 
 		return ErrConflict
 	}
 	for dev, w := range envelopes {
+		if dev == RecoveryDevice {
+			r, err := tx.ExecContext(ctx, `INSERT INTO recovery_envelopes(circle_id, epoch, wrapped)
+				SELECT circle_id, ?, ? FROM recovery_keys WHERE circle_id=?`, toEpoch, w, circleID)
+			if err != nil {
+				return err
+			}
+			if n, _ := r.RowsAffected(); n == 0 {
+				return ErrNotFound
+			}
+			continue
+		}
 		r, err := tx.ExecContext(ctx, `INSERT INTO key_envelopes(device_id, epoch, wrapped)
 			SELECT d.id, ?, ? FROM devices d JOIN members m ON m.id=d.member_id WHERE d.id=? AND m.circle_id=?`, toEpoch, w, dev, circleID)
 		if err != nil {
@@ -199,6 +215,15 @@ func (s *Store) Rotate(ctx context.Context, circleID string, fromEpoch, toEpoch 
 		return err
 	}
 	if missing > 0 {
+		return ErrConflict
+	}
+	// A circle with a recovery key must keep it able to open the new key.
+	var noRecovery int
+	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM recovery_keys k WHERE k.circle_id=?
+		AND NOT EXISTS (SELECT 1 FROM recovery_envelopes e WHERE e.circle_id=k.circle_id AND e.epoch=?)`, circleID, toEpoch).Scan(&noRecovery); err != nil {
+		return err
+	}
+	if noRecovery > 0 {
 		return ErrConflict
 	}
 	for id, data := range places {

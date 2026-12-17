@@ -38,6 +38,12 @@ export const it: Dict = {
   recoveryTitle: 'Conserva questo codice di recupero',
   recoveryIntro: 'Se si perdono tutti i telefoni della cerchia, questo codice è l’unico modo per rientrare. Scrivilo e tienilo al sicuro. Non possiamo mostrarlo di nuovo e nessuno lo può reimpostare.',
   recoveryConfirm: 'L’ho scritto',
+  recoverTitle: 'Ritrova la tua cerchia',
+  recoverIntro: 'Avete perso tutti i telefoni della cerchia? Scrivi il codice di recupero che hai annotato quando l’hai creata. Apre le chiavi della cerchia su questo dispositivo; il server non può farlo senza di te.',
+  recoverCode: 'Codice di recupero',
+  recoverButton: 'Apri la cerchia',
+  recoverBadCode: 'Questo codice di recupero non apre la cerchia. Riguardalo e riprova.',
+  recoverNoKey: 'Questa cerchia è stata creata prima dei link di recupero. Un admin può creare un nuovo codice di recupero nelle Impostazioni.',
 
   joinTitle: 'Ti hanno invitato in {circle}',
   joinTitleNoName: 'Ti hanno invitato in una cerchia',

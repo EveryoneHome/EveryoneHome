@@ -64,6 +64,11 @@ CREATE INDEX IF NOT EXISTS devices_member ON devices(member_id);
 CREATE TABLE IF NOT EXISTS key_envelopes (
   device_id TEXT NOT NULL REFERENCES devices(id) ON DELETE CASCADE, epoch INTEGER NOT NULL,
   wrapped TEXT NOT NULL, PRIMARY KEY (device_id, epoch));
+CREATE TABLE IF NOT EXISTS recovery_keys (
+  circle_id TEXT PRIMARY KEY REFERENCES circles(id) ON DELETE CASCADE, public_key TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS recovery_envelopes (
+  circle_id TEXT NOT NULL REFERENCES circles(id) ON DELETE CASCADE, epoch INTEGER NOT NULL,
+  wrapped TEXT NOT NULL, PRIMARY KEY (circle_id, epoch));
 CREATE TABLE IF NOT EXISTS invites (
   token_hash TEXT PRIMARY KEY, circle_id TEXT NOT NULL REFERENCES circles(id) ON DELETE CASCADE,
   role TEXT NOT NULL, created_by TEXT NOT NULL, expires_at INTEGER NOT NULL, used_at INTEGER);

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { b64u, newCircleKey, newDeviceKey, newRecoveryCode, parseInviteURL, random, sealRecovery, seal, unwrap, wrap, pairingCode, type DeviceKey } from '../crypto';
+import { b64u, newCircleKey, newDeviceKey, newRecoveryCode, parseInviteURL, random, seal, unwrap, wrap, pairingCode, type DeviceKey } from '../crypto';
 import { t, useLang } from '../i18n';
 import { Api, ApiError } from '../lib/api';
 import { colorFor } from '../lib/state';
+import { makeRecoveryKey, openRecoveryKeys } from '../lib/recovery';
 import { newSession, saveSession, type Session } from '../lib/session';
 import { Button, Card, Field, Icon, Logo, QR } from '../components/ui';
 
@@ -71,7 +72,7 @@ export function Setup({ onDone }: { onDone: (s: Session) => void }) {
       });
       const session = await newSession({ server: '', circleId, memberId: creds.member_id, deviceId: creds.device_id, token: creds.token, role: creds.role, keys: { 1: b64u(key) }, epoch: 1 }, dk);
       const rc = newRecoveryCode();
-      await new Api('', creds.token).putRecovery(await sealRecovery(rc, key, 1, circleId));
+      await new Api('', creds.token).putRecovery(await makeRecoveryKey(rc, key, 1, circleId));
       saveSession(session);
       history.replaceState(null, '', '/');
       setRecovery({ code: rc, session });
@@ -246,6 +247,79 @@ export function Pair({ onDone }: { onDone: (s: Session) => void }) {
       </p>
       {state?.expired && <Button onClick={() => setRound((r) => r + 1)}>{t('pairNew')}</Button>}
       <p className="tiny">{t('pairOr')}</p>
+    </Shell>
+  );
+}
+
+/** /recover#t=…&c=…: every phone is lost; the server owner made this link
+ * with `everyonehome admin recovery-link`, and the recovery code opens it. */
+export function Recover({ onDone, url = location.href }: { onDone: (s: Session) => void; url?: string }) {
+  useLang();
+  const link = useMemo(() => {
+    const h = new URLSearchParams(new URL(url).hash.slice(1));
+    const token = h.get('t');
+    return token ? { token, circleId: h.get('c') ?? '' } : null;
+  }, [url]);
+  const [code, setCode] = useState('');
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(link ? '' : t('joinBad'));
+
+  async function recover(e: React.FormEvent) {
+    e.preventDefault();
+    if (!link) return;
+    setBusy(true);
+    setErr('');
+    try {
+      const api = new Api('');
+      const m = await api.recover(link.token);
+      let keys: Record<number, Uint8Array>;
+      try {
+        keys = await openRecoveryKeys(code, m, m.circle_id);
+      } catch {
+        setErr(t('recoverBadCode'));
+        return;
+      }
+      const epoch = Math.max(...Object.keys(keys).map(Number));
+      const key = keys[epoch];
+      const dk = await newDeviceKey();
+      const creds = await api.join({
+        token: link.token,
+        profile_enc: await seal(key, epoch, 'profile', m.circle_id, { name: name.trim() }),
+        device: await selfDevice(key, m.circle_id, epoch, dk),
+      });
+      const all = Object.fromEntries(Object.entries(keys).map(([e, k]) => [e, b64u(k)]));
+      const session = await newSession({ server: '', circleId: creds.circle_id, memberId: creds.member_id, deviceId: creds.device_id, token: creds.token, role: creds.role, keys: all, epoch }, dk);
+      await new Api('', creds.token).putProfile(await seal(key, epoch, 'profile', creds.circle_id, { name: name.trim(), color: colorFor(creds.member_id) }));
+      saveSession(session);
+      history.replaceState(null, '', '/');
+      onDone(session);
+    } catch (e) {
+      setErr(e instanceof ApiError && (e.status === 404 || e.status === 410) ? t('joinExpired') : e instanceof ApiError && e.status === 409 ? t('recoverNoKey') : t('errorGeneric'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Shell>
+      <h1>{t('recoverTitle')}</h1>
+      <p className="muted">{t('recoverIntro')}</p>
+      {link && (
+        <form className="stack-lg" onSubmit={recover}>
+          <Field label={t('recoverCode')}>
+            <input className="input" required value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" />
+          </Field>
+          <Field label={t('joinYourName')}>
+            <input className="input" required maxLength={40} value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" />
+          </Field>
+          <Button big disabled={busy} type="submit">
+            {t('recoverButton')}
+          </Button>
+        </form>
+      )}
+      {err && <p role="alert" className="banner">{err}</p>}
+      <p className="tiny">{t('privacyLine')}</p>
     </Shell>
   );
 }

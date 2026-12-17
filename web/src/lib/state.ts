@@ -1,11 +1,12 @@
 // The circle as this device sees it: the server's snapshot, decrypted, kept
 // up to date by the stream. Nothing here ever leaves the device in clear.
 import { useSyncExternalStore } from 'react';
-import { b64u, epochOf, newCircleKey, sealRecovery, unwrap, wrap, type Purpose } from '../crypto';
+import { b64u, epochOf, newCircleKey, unwrap, wrap, type Purpose } from '../crypto';
 import { Api, ApiError, type Snapshot, type WireEvent, type WireLocation, type WireMember, type WirePlace } from './api';
 import { Geofence } from './geo';
 import { isNative, onNative, toNative } from './native';
 import { deviceOf, keyringOf, saveSession, withKey, type Session } from './session';
+import { makeRecoveryKey } from './recovery';
 import { getLang } from '../i18n';
 
 export interface Profile {
@@ -498,6 +499,8 @@ export class Circle {
     const key = newCircleKey();
     const envelopes: Record<string, string> = {};
     for (const d of snap.devices) envelopes[d.id] = await wrap(key, d.public_key, this.session.circleId, to);
+    // Keep the recovery code able to open the new key.
+    if (snap.recovery_key) envelopes.recovery = await wrap(key, snap.recovery_key, this.session.circleId, to);
     await this.api.rotate({ from_epoch: from, to_epoch: to, envelopes });
     this.session = withKey(this.session, to, key);
     saveSession(this.session);
@@ -507,7 +510,7 @@ export class Circle {
   async newRecoveryCode(code: string) {
     const s = this.session;
     const key = keyringOf(s).current();
-    await this.api.putRecovery(await sealRecovery(code, key, s.epoch, s.circleId));
+    await this.api.putRecovery(await makeRecoveryKey(code, key, s.epoch, s.circleId));
   }
 
   sessionKeyB64() {

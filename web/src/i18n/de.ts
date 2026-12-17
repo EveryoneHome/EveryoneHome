@@ -38,6 +38,12 @@ export const de: Dict = {
   recoveryTitle: 'Bewahre diesen Wiederherstellungscode auf',
   recoveryIntro: 'Wenn alle Handys des Kreises verloren gehen, ist dieser Code der einzige Weg zurück. Schreib ihn auf und bewahre ihn sicher auf. Wir können ihn nicht noch einmal zeigen, und niemand kann ihn zurücksetzen.',
   recoveryConfirm: 'Ich habe ihn aufgeschrieben',
+  recoverTitle: 'Deinen Kreis zurückholen',
+  recoverIntro: 'Alle Handys des Kreises sind weg? Gib den Wiederherstellungscode ein, den du beim Anlegen notiert hast. Er öffnet die Schlüssel des Kreises auf diesem Gerät; der Server kann das ohne dich nicht.',
+  recoverCode: 'Wiederherstellungscode',
+  recoverButton: 'Kreis öffnen',
+  recoverBadCode: 'Dieser Code öffnet den Kreis nicht. Prüfe ihn und versuche es erneut.',
+  recoverNoKey: 'Dieser Kreis ist älter als die Wiederherstellungslinks. Eine Admin-Person kann in den Einstellungen einen neuen Code erstellen.',
 
   joinTitle: 'Du bist zu {circle} eingeladen',
   joinTitleNoName: 'Du bist zu einem Kreis eingeladen',

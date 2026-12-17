@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -127,6 +128,38 @@ func printSetupCode(ctx context.Context, st *store.Store, c config.Config) error
 	return nil
 }
 
+// printRecoveryLink makes a one-time admin link for a circle whose phones are
+// all lost. The link alone opens nothing: the new device still needs the
+// circle's recovery code to read anything, and only the circle has that.
+func printRecoveryLink(ctx context.Context, st *store.Store, c config.Config, args []string) error {
+	ids, err := st.CircleIDs(ctx)
+	if err != nil {
+		return err
+	}
+	var id string
+	switch {
+	case len(args) > 0:
+		id = args[0]
+	case len(ids) == 1:
+		id = ids[0]
+	default:
+		return fmt.Errorf("this server has %d circles: name one, from: %s", len(ids), strings.Join(ids, " "))
+	}
+	if !slices.Contains(ids, id) {
+		return fmt.Errorf("no circle %q", id)
+	}
+	inv, err := st.CreateInvite(ctx, id, store.RecoveryInviter, "admin", 2*time.Hour)
+	if err != nil {
+		return err
+	}
+	base := c.PublicURL
+	if base == "" {
+		base = "http://localhost" + c.Addr
+	}
+	fmt.Fprintf(os.Stderr, "\n  Recover the circle: %s/recover#t=%s&c=%s\n  (works once, for 2 hours; it needs the circle's recovery code)\n\n", base, inv.Token, id)
+	return nil
+}
+
 func newServer(c config.Config, st *store.Store, log *slog.Logger) *api.Server {
 	srv := &api.Server{Store: st, Hub: api.NewHub(), Config: c, Version: version, Log: log}
 	for _, f := range serverHooks {
@@ -175,7 +208,7 @@ var backgroundHooks []func(context.Context, *api.Server)
 func admin(args []string) error {
 	c := config.FromEnv()
 	if len(args) == 0 {
-		return fmt.Errorf("admin needs a subcommand: setup-code, backup <file>, stats")
+		return fmt.Errorf("admin needs a subcommand: setup-code, recovery-link [circle-id], backup <file>, stats")
 	}
 	st, err := openStore(c)
 	if err != nil {
@@ -195,6 +228,8 @@ func admin(args []string) error {
 		}
 		fmt.Fprintf(os.Stderr, "Backup written to %s. It holds only ciphertext: keep your recovery code to read it.\n", args[1])
 		return nil
+	case "recovery-link":
+		return printRecoveryLink(ctx, st, c, args[1:])
 	case "stats":
 		n, err := st.CircleCount(ctx)
 		if err != nil {

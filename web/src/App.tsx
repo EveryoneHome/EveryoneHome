@@ -5,7 +5,7 @@ import { loadSession, type Session } from './lib/session';
 import { Circle, setCircle } from './lib/state';
 import type { TileInfo } from './map/style';
 import { Main } from './screens/Main';
-import { Join, Pair, Setup, Welcome } from './screens/Onboarding';
+import { Join, Pair, Recover, Setup, Welcome } from './screens/Onboarding';
 
 export function App() {
   useLang();
@@ -45,6 +45,7 @@ export function App() {
 
   if (path === '/join' && location.hash) return <Join onDone={done} />;
   if (path === '/setup') return <Setup onDone={done} />;
+  if (path === '/recover' && location.hash) return <Recover onDone={done} />;
   if (path === '/pair' && !session) return <Pair onDone={done} />;
   if (!session) return <Welcome />;
   if (!circle) return <p className="page">{t('loading')}</p>;

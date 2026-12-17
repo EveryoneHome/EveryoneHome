@@ -39,6 +39,12 @@ export const en = {
   recoveryTitle: 'Keep this recovery code',
   recoveryIntro: 'If every phone of the circle is lost, this code is the only way back in. Write it down and keep it somewhere safe. We can’t show it again and nobody can reset it.',
   recoveryConfirm: 'I wrote it down',
+  recoverTitle: 'Get your circle back',
+  recoverIntro: 'Every phone of the circle was lost? Type the recovery code you wrote down when the circle was made. It opens the circle’s keys on this device; the server can’t do that without you.',
+  recoverCode: 'Recovery code',
+  recoverButton: 'Open the circle',
+  recoverBadCode: 'This recovery code doesn’t open the circle. Check it and try again.',
+  recoverNoKey: 'This circle was made before recovery links existed. An admin can make a new recovery code in Settings.',
 
   // Join
   joinTitle: 'You’re invited to {circle}',

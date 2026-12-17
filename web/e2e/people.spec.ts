@@ -95,3 +95,35 @@ test('two people in a circle look out for each other', async ({ browser }) => {
   await expect(anna.locator('.pin[aria-label="Luca"]')).toBeVisible();
   await anna.screenshot({ path: 'test-results/simple.png' });
 });
+
+test('every phone lost: the recovery code brings the circle back', async ({ browser }) => {
+  const code = newSetupCode();
+  const anna = await person(browser);
+  await anna.goto(`/setup#${code}`);
+  await anna.getByLabel('Name of the circle').fill('The Bianchis');
+  await anna.getByLabel('Your name').fill('Anna');
+  await anna.getByRole('button', { name: 'Create the circle' }).click();
+  const recovery = (await anna.getByTestId('recovery-code').textContent())!;
+  await anna.getByRole('button', { name: 'I wrote it down' }).click();
+  await expect(anna.getByText('The Bianchis')).toBeVisible();
+  const circleId = await anna.evaluate(() => JSON.parse(localStorage.getItem('eh.session')!).circleId as string);
+  await anna.context().close(); // the phone is gone
+
+  // The server owner makes a recovery link.
+  const r = spawnSync('../bin/everyonehome', ['admin', 'recovery-link', circleId], { env: { ...process.env, EH_DATA_DIR: '../tmp-e2e' }, encoding: 'utf8' });
+  const link = r.stderr.match(/(\/recover#\S+)/)?.[1];
+  expect(link, r.stderr).toBeTruthy();
+
+  const again = await person(browser);
+  await again.goto(link!);
+  await expect(again.getByRole('heading', { name: 'Get your circle back' })).toBeVisible();
+  await again.getByLabel('Recovery code').fill('AAAA-BBBB-CCCC-DDDD-EEEE');
+  await again.getByLabel('Your name in the circle').fill('Anna');
+  await again.getByRole('button', { name: 'Open the circle' }).click();
+  await expect(again.getByText('This recovery code doesn’t open the circle.', { exact: false })).toBeVisible();
+  await again.getByLabel('Recovery code').fill(recovery.toLowerCase());
+  await again.getByRole('button', { name: 'Open the circle' }).click();
+  await expect(again.getByText('The Bianchis')).toBeVisible();
+  await again.getByRole('button', { name: 'Circle' }).click();
+  await expect(again.getByText('Admin').first()).toBeVisible();
+});

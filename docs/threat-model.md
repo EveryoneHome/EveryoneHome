@@ -37,8 +37,12 @@ implementations all pass, is in [`spec/crypto.md`](../spec/crypto.md).
   key (P-256). An existing device scans it, checks the server holds the same
   public key, and sends the circle key wrapped with ECDH + HKDF + AES-GCM.
 - **Recovery code**: 20 characters (100 bits), shown once to the first admin.
-  The server stores the circle key sealed with it (PBKDF2-SHA256, 310,000
-  rounds). It's useless without the code.
+  It seals the private half of a recovery key (PBKDF2-SHA256, 310,000 rounds),
+  and every key rotation wraps the new circle key for that recovery key. If
+  every phone is lost, the server owner makes a one-time recovery link
+  (`everyonehome admin recovery-link`); the link opens nothing without the
+  code. Someone holding the link could try codes offline, so it expires after
+  two hours, and 100 bits with PBKDF2 put guessing out of reach.
 
 ## When someone leaves
 

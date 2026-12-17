@@ -94,8 +94,32 @@ sealed = "rec:v1:" + b64u(salt[16] || nonce[12] ||
          AES-256-GCM(kek, nonce, uint32_be(epoch) || circle_key, aad = "everyonehome:v1:recovery:" + circle_id))
 ```
 
-The server keeps the sealed blob for admins to restore a lost phone, and the
-encrypted export (`purpose = export`) uses the same circle key.
+The encrypted export (`purpose = export`) seals the current circle key this
+way, with a code the admin picks for that file.
+
+### Recovery key
+
+The circle's recovery code does not seal the circle key directly, because the
+key changes at every rotation and the code is shown only once. Instead the
+first admin's device makes a **recovery key**, a P-256 key pair used only for
+this:
+
+```
+recovery   = rec:v1 sealing of the 32-byte private scalar (epoch field = 1)
+public_key = b64u(uncompressed recovery public key)
+envelope   = wrap:v1 of the circle key for public_key, like for a device
+```
+
+The server stores all three (`PUT /api/v1/circle/recovery`) and lists
+`recovery_key` in the circle snapshot. Every rotation must include an envelope
+named `recovery` for it, or the server refuses the rotation, so the code keeps
+opening the newest key. Making a new recovery code replaces the key pair.
+
+When every phone is lost, the server owner runs `everyonehome admin
+recovery-link`, a one-time admin invite **without** a key in it. `POST
+/api/v1/recover {token}` returns the sealed scalar, the public key and the
+envelopes of every epoch; the device opens them with the code, then joins with
+the same token. The server never sees the code, the scalar or a circle key.
 
 ## What the server sees
 

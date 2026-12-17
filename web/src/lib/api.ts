@@ -68,6 +68,7 @@ export interface Snapshot {
   device: string;
   pending_invites: number;
   telegram: boolean;
+  recovery_key?: string;
 }
 
 export class Api {
@@ -155,10 +156,13 @@ export class Api {
     return this.req<{ epoch: number }>('POST', '/circle/rotate', body);
   }
   getRecovery() {
-    return this.req<{ recovery: string }>('GET', '/circle/recovery');
+    return this.req<{ recovery: string; public_key?: string; envelopes?: Record<string, string> }>('GET', '/circle/recovery');
   }
-  putRecovery(recovery: string) {
-    return this.req<void>('PUT', '/circle/recovery', { recovery });
+  putRecovery(body: { recovery: string; public_key?: string; epoch?: number; wrapped?: string }) {
+    return this.req<void>('PUT', '/circle/recovery', body);
+  }
+  recover(token: string) {
+    return this.req<{ circle_id: string; recovery: string; public_key: string; envelopes: Record<string, string> }>('POST', '/recover', { token });
   }
   history(memberId: string, since: number) {
     return this.req<WireLocation[]>('GET', `/members/${encodeURIComponent(memberId)}/history?since=${since}`);

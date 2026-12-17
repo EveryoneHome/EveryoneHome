@@ -87,6 +87,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/info", s.info)
 	mux.HandleFunc("POST /api/v1/setup", s.open.wrap(s.setup))
 	mux.HandleFunc("POST /api/v1/join", s.open.wrap(s.join))
+	mux.HandleFunc("POST /api/v1/recover", s.open.wrap(s.recover))
 	mux.HandleFunc("POST /api/v1/pairings", s.open.wrap(s.createPairing))
 	mux.HandleFunc("GET /api/v1/pairings/{id}", s.open.wrap(s.collectPairing))
 	mux.HandleFunc("GET /api/v1/pairings/{id}/key", s.auth(s.pairingKey))
@@ -219,6 +220,28 @@ func (s *Server) join(w http.ResponseWriter, r *http.Request) {
 		s.Hub.Publish(c.CircleID, "member", m)
 	}
 	writeJSON(w, http.StatusCreated, c)
+}
+
+// recover hands the sealed recovery key to whoever holds a recovery link, so
+// they can open it with the recovery code before joining with the same token.
+func (s *Server) recover(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Token string `json:"token"`
+	}
+	if !readJSON(w, r, &req) || req.Token == "" {
+		fail(w, http.StatusBadRequest, "bad_request", "")
+		return
+	}
+	circleID, info, err := s.Store.RecoveryForInvite(r.Context(), req.Token)
+	if err != nil {
+		storeErr(w, err)
+		return
+	}
+	if info.PublicKey == "" {
+		fail(w, http.StatusConflict, "no_recovery_key", "")
+		return
+	}
+	writeJSON(w, 200, map[string]any{"circle_id": circleID, "recovery": info.Recovery, "public_key": info.PublicKey, "envelopes": info.Envelopes})
 }
 
 func (s *Server) createPairing(w http.ResponseWriter, r *http.Request) {
@@ -430,6 +453,9 @@ type circleResp struct {
 	Device    string           `json:"device"`
 	Invites   int              `json:"pending_invites"`
 	Telegram  bool             `json:"telegram"`
+	// RecoveryKey is the public recovery key; rotations wrap for it too,
+	// under the envelope name "recovery".
+	RecoveryKey string `json:"recovery_key,omitempty"`
 }
 
 func (s *Server) circle(w http.ResponseWriter, r *http.Request) {
@@ -442,6 +468,10 @@ func (s *Server) circle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if resp.Devices, err = s.Store.Devices(ctx, a.Circle.ID); err != nil {
+		storeErr(w, err)
+		return
+	}
+	if resp.RecoveryKey, err = s.Store.RecoveryPublicKey(ctx, a.Circle.ID); err != nil {
 		storeErr(w, err)
 		return
 	}
@@ -507,17 +537,24 @@ func (s *Server) deleteCircle(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) getRecovery(w http.ResponseWriter, r *http.Request) {
-	b, err := s.Store.Recovery(r.Context(), AuthFrom(r).Circle.ID)
+	info, err := s.Store.RecoveryInfo(r.Context(), AuthFrom(r).Circle.ID)
 	if err != nil {
 		storeErr(w, err)
 		return
 	}
-	writeJSON(w, 200, map[string]string{"recovery": b})
+	writeJSON(w, 200, info)
 }
 
+// putRecovery stores the recovery blob. With public_key and wrapped, the blob
+// is the sealed private half of a recovery key, and wrapped is the current
+// circle key for it; later rotations must wrap for it too.
 func (s *Server) putRecovery(w http.ResponseWriter, r *http.Request) {
+	a := AuthFrom(r)
 	var req struct {
-		Recovery string `json:"recovery"`
+		Recovery  string `json:"recovery"`
+		PublicKey string `json:"public_key"`
+		Epoch     int    `json:"epoch"`
+		Wrapped   string `json:"wrapped"`
 	}
 	if !readJSON(w, r, &req) {
 		return
@@ -526,7 +563,19 @@ func (s *Server) putRecovery(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, "bad_recovery", "")
 		return
 	}
-	if err := s.Store.SetRecovery(r.Context(), AuthFrom(r).Circle.ID, req.Recovery); err != nil {
+	if req.PublicKey != "" {
+		if req.Recovery == "" || !ehcrypto.ValidPublicKey(req.PublicKey) || !ehcrypto.WrapPattern.MatchString(req.Wrapped) {
+			fail(w, http.StatusBadRequest, "bad_recovery", "")
+			return
+		}
+		if err := s.Store.SetRecoveryKey(r.Context(), a.Circle.ID, req.Recovery, req.PublicKey, req.Epoch, req.Wrapped); err != nil {
+			storeErr(w, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	if err := s.Store.SetRecovery(r.Context(), a.Circle.ID, req.Recovery); err != nil {
 		storeErr(w, err)
 		return
 	}
