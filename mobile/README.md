@@ -57,3 +57,9 @@ published:
 - `ios/fastlane/metadata/<locale>/`: App Store texts for fastlane deliver.
 
 Screenshots still need to be taken on real devices.
+
+What the store reviewers ask for (background location declaration, data
+safety form, privacy label, review notes) is in
+[docs/store-submission.md](../docs/store-submission.md). Help for phones that
+stop apps in the background is in
+[docs/android-battery.md](../docs/android-battery.md).

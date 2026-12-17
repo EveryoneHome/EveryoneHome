@@ -44,7 +44,7 @@ Open the setup link, create your circle, write down the recovery code, and invit
 | `deploy/` | Docker Compose, Helm, Home Assistant, Umbrel and other app catalogs |
 | `site/` | the website (EN/IT/DE, no trackers) and press kit |
 | `brand/` | logo, wordmark, colours and voice |
-| `docs/` | [install](docs/install.md), [threat model](docs/threat-model.md), [privacy policy](docs/privacy-policy.md), [Telegram](docs/telegram.md), [MCP](docs/mcp.md), [demo](docs/demo.md) |
+| `docs/` | [install](docs/install.md), [threat model](docs/threat-model.md), [privacy policy](docs/privacy-policy.md), [Telegram](docs/telegram.md), [MCP](docs/mcp.md), [demo](docs/demo.md), [Android battery](docs/android-battery.md), [store submission](docs/store-submission.md) |
 
 ## Development
 
