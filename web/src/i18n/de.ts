@@ -26,6 +26,10 @@ export const de: Dict = {
   errorGeneric: 'Etwas hat nicht geklappt. Es ist nichts verloren, versuch es nochmal.',
   errorBusy: 'Der Server ist gerade beschäftigt. Warte eine Minute und versuche es noch einmal.',
   errorOffline: 'Gerade keine Verbindung. Versuche es noch einmal, wenn du wieder online bist.',
+  httpsTitle: 'Diese Seite braucht eine sichere Verbindung',
+  httpsBody: 'Dein Browser erlaubt Verschlüsselung und Standort nur auf sicheren Seiten (Adressen, die mit https:// beginnen). Diese ist es nicht, deshalb kann EveryoneHome deinen Kreis hier nicht öffnen.',
+  httpsTry: 'Sichere Adresse versuchen',
+  httpsAdmin: 'Wenn du diesen Server betreibst: Stell ihn hinter HTTPS (ein Reverse Proxy wie Caddy erledigt das). Die Installationsanleitung erklärt, wie.',
   offline: 'Dein Server antwortet nicht. Sobald er zurück ist, holen wir alles nach.',
 
   welcomeInvite: 'Eine Einladung bekommen? Öffne den Link oder scanne den QR-Code mit der App.',

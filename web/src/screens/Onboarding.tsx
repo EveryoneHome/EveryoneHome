@@ -25,6 +25,24 @@ async function selfDevice(key: Uint8Array, circleId: string, epoch: number, dk: 
   return { platform: 'web', public_key: b64u(dk.publicRaw), wrapped: await wrap(key, b64u(dk.publicRaw), circleId, epoch) };
 }
 
+/** Shown on plain http (not localhost): browsers keep encryption and location
+ * for secure pages only, so nothing would work. */
+export function NeedsHttps() {
+  useLang();
+  return (
+    <Shell>
+      <h1>{t('httpsTitle')}</h1>
+      <p className="muted">{t('httpsBody')}</p>
+      {location.protocol === 'http:' && (
+        <a className="btn btn-primary" href={location.href.replace(/^http:/, 'https:')}>
+          {t('httpsTry')}
+        </a>
+      )}
+      <p className="small muted">{t('httpsAdmin')}</p>
+    </Shell>
+  );
+}
+
 export function Welcome() {
   useLang();
   // Offer "create" only while the server still has an unused setup code.

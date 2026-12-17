@@ -26,6 +26,10 @@ export const en = {
   errorGeneric: 'Something went wrong. Nothing was lost; please try again.',
   errorBusy: 'The server is busy. Please wait a minute and try again.',
   errorOffline: 'No connection right now. Try again when you’re back online.',
+  httpsTitle: 'This page needs a secure connection',
+  httpsBody: 'Your browser keeps encryption and location for secure pages (addresses that start with https://). This one doesn’t, so EveryoneHome can’t open your circle here.',
+  httpsTry: 'Try the secure address',
+  httpsAdmin: 'If you run this server: put it behind HTTPS (a reverse proxy like Caddy does it for you). The install guide explains how.',
   offline: 'No connection to your server. We will catch up as soon as it is back.',
 
   // Setup
