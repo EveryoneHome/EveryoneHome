@@ -47,15 +47,24 @@ export function Welcome() {
   useLang();
   // Offer "create" only while the server still has an unused setup code.
   const [setupOpen, setSetupOpen] = useState(false);
+  const [demo, setDemo] = useState(false);
   useEffect(() => {
-    new Api('').info().then((i) => setSetupOpen(i.setup_open), () => undefined);
+    new Api('').info().then((i) => {
+      setSetupOpen(i.setup_open);
+      setDemo(!!i.demo_hours);
+    }, () => undefined);
   }, []);
   return (
     <Shell>
       <h1>{t('tagline')}</h1>
       <p className="muted">{t('setupIntro')}</p>
       <div className="stack">
-        <a className="btn btn-primary" href="/pair">
+        {demo && (
+          <a className="btn btn-primary" href="/demo">
+            {t('demoJoin')}
+          </a>
+        )}
+        <a className={`btn ${demo ? 'btn-secondary' : 'btn-primary'}`} href="/pair">
           <Icon name="qr" /> {t('pairTitle')}
         </a>
         {setupOpen && (

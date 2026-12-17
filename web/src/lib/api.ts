@@ -100,7 +100,7 @@ export class Api {
   }
 
   info() {
-    return this.req<{ setup_open: boolean; version: string; tiles_url?: string; pmtiles: boolean; public_url?: string }>('GET', '/info');
+    return this.req<{ setup_open: boolean; version: string; tiles_url?: string; pmtiles: boolean; public_url?: string; demo_hours?: number }>('GET', '/info');
   }
   setup(body: unknown) {
     return this.req<Credentials>('POST', '/setup', body);

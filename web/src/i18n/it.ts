@@ -26,6 +26,8 @@ export const it: Dict = {
   errorGeneric: 'Qualcosa è andato storto. Non si è perso nulla: riprova.',
   errorBusy: 'Il server è occupato. Aspetta un minuto e riprova.',
   errorOffline: 'Nessuna connessione in questo momento. Riprova quando sei di nuovo online.',
+  demoNote: 'Questa è la tua demo: una famiglia finta, tutta inventata, solo per te. Non resta nulla, e si chiude da sola dopo {hours} ore.',
+  demoJoin: 'Entra nella demo',
   httpsTitle: 'Questa pagina ha bisogno di una connessione sicura',
   httpsBody: 'Il browser permette la cifratura e la posizione solo sulle pagine sicure (indirizzi che iniziano con https://). Questa non lo è, quindi qui EveryoneHome non può aprire la tua cerchia.',
   httpsTry: 'Prova l’indirizzo sicuro',

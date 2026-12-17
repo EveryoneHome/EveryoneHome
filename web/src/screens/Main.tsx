@@ -115,6 +115,7 @@ export function Main({ circle, info, onSignedOut }: { circle: Circle; info: Tile
   // Browser sharing (the apps share in the background on their own). It
   // restarts after a pause, so the circle sees you again right away.
   const [, wake] = useState(0);
+  const [demoSeen, setDemoSeen] = useState(false);
   const pausedNow = v.me ? circle.isPaused(v.me) : false;
   // A timed pause ends on its own: re-render when it does.
   const pauseEnds = pausedNow && v.me && v.me.pausedUntil > 0 ? v.me.pausedUntil : 0;
@@ -172,9 +173,19 @@ export function Main({ circle, info, onSignedOut }: { circle: Circle; info: Tile
           <>
             <MapView info={info} theme={theme} people={v.people} places={v.places} selected={selected} sos={sosIds} onPick={setSelected} />
             <div className="overlay-top">
-              <div className="glass">
-                <div className="circle-title">{v.circleName}</div>
-                <div className="small muted">{sosIds.length ? t('sosActive', { name: v.people.find((p) => p.id === sosIds[0])?.profile.name ?? '' }) : others.length ? t('allWell') : t('noOneYet')}</div>
+              <div className="stack" style={{ gap: 8, minWidth: 0, alignItems: 'flex-start' }}>
+                <div className="glass">
+                  <div className="circle-title">{v.circleName}</div>
+                  <div className="small muted">{sosIds.length ? t('sosActive', { name: v.people.find((p) => p.id === sosIds[0])?.profile.name ?? '' }) : others.length ? t('allWell') : t('noOneYet')}</div>
+                </div>
+                {info.demoHours && !demoSeen && (
+                  <div className="glass demo-note small" role="note">
+                    <span>{t('demoNote', { hours: Math.round(info.demoHours) })}</span>
+                    <button className="icon-btn" aria-label={t('close')} onClick={() => setDemoSeen(true)}>
+                      <Icon name="close" />
+                    </button>
+                  </div>
+                )}
               </div>
               <button className="sos-fab" onClick={() => setOverlay('sos')}>
                 {t('sos')}

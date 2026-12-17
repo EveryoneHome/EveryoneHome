@@ -26,6 +26,8 @@ export const de: Dict = {
   errorGeneric: 'Etwas hat nicht geklappt. Es ist nichts verloren, versuch es nochmal.',
   errorBusy: 'Der Server ist gerade beschäftigt. Warte eine Minute und versuche es noch einmal.',
   errorOffline: 'Gerade keine Verbindung. Versuche es noch einmal, wenn du wieder online bist.',
+  demoNote: 'Das ist deine eigene Demo: eine ausgedachte Familie, nur für dich. Nichts wird behalten, und sie schließt sich nach {hours} Stunden von selbst.',
+  demoJoin: 'Zur Demo',
   httpsTitle: 'Diese Seite braucht eine sichere Verbindung',
   httpsBody: 'Dein Browser erlaubt Verschlüsselung und Standort nur auf sicheren Seiten (Adressen, die mit https:// beginnen). Diese ist es nicht, deshalb kann EveryoneHome deinen Kreis hier nicht öffnen.',
   httpsTry: 'Sichere Adresse versuchen',

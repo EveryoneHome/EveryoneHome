@@ -214,3 +214,7 @@ input[type='range'] { width: 100%; accent-color: var(--teal); }
 .start-steps .done .start-step .grow { text-decoration: line-through; opacity: 0.7; }
 .start-mark { width: 24px; height: 24px; border-radius: 999px; border: 2px solid var(--teal); display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .start-steps .done .start-mark { background: var(--teal); color: var(--on-teal); }
+
+/* The public demo's note */
+.demo-note { display: flex; align-items: flex-start; gap: 6px; max-width: 320px; padding: 10px 6px 10px 14px; }
+.demo-note > span { flex: 1; }

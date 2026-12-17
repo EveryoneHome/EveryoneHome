@@ -26,6 +26,8 @@ export const en = {
   errorGeneric: 'Something went wrong. Nothing was lost; please try again.',
   errorBusy: 'The server is busy. Please wait a minute and try again.',
   errorOffline: 'No connection right now. Try again when you’re back online.',
+  demoNote: 'This is your own demo: a pretend family, all made up, just for you. Nothing is kept, and it closes by itself after {hours} hours.',
+  demoJoin: 'Join the demo',
   httpsTitle: 'This page needs a secure connection',
   httpsBody: 'Your browser keeps encryption and location for secure pages (addresses that start with https://). This one doesn’t, so EveryoneHome can’t open your circle here.',
   httpsTry: 'Try the secure address',

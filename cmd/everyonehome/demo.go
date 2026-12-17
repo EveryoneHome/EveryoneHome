@@ -33,14 +33,15 @@ var demoPlaces = []sim.Place{
 	{Name: "Gym", Lat: 44.50300, Lon: 11.33500, R: 90, Icon: "sport"},
 }
 
-// demo runs a throwaway server with a simulated family. Every visit to /demo
-// gets a fresh invite into that circle, so anyone can try the real app.
+// demo runs a throwaway server. Every visit to /demo builds a fresh circle
+// with its own simulated family, just for that visitor, and an invite into
+// it; the circle is deleted after -visit.
 func demo(args []string) error {
 	fs := flag.NewFlagSet("demo", flag.ContinueOnError)
 	speed := fs.Float64("speed", 30, "how much faster than real time people move")
-	maxVisitors := fs.Int("max-visitors", 300, "stop handing out invites after this many")
+	maxVisitors := fs.Int("max-visitors", 100, "how many visitors (each with their own circle) at once")
 	lang := fs.String("lang", "en", "language of the demo's names: en, it or de")
-	stay := fs.Duration("visit", 2*time.Hour, "how long a visitor stays in the demo circle before making room")
+	stay := fs.Duration("visit", 2*time.Hour, "how long a visitor's demo circle lasts")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -62,12 +63,9 @@ func demo(args []string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	code := store.RandomToken()[:20]
-	if err := st.AddSetupCode(ctx, code); err != nil {
-		return err
-	}
 	srv := newServer(c, st, log)
-	d := &demoState{max: *maxVisitors, public: c.PublicURL, names: demoNames[*lang], st: st, stay: *stay}
+	srv.DemoVisit = *stay
+	d := &demoState{max: *maxVisitors, public: c.PublicURL, names: demoNames[*lang], st: st, stay: *stay, speed: *speed, log: log, ctx: ctx}
 	if d.names == nil {
 		d.names = demoNames["en"]
 	}
@@ -90,15 +88,14 @@ func demo(args []string) error {
 	go func() { _ = hs.Serve(ln) }()
 	defer hs.Close()
 
-	local := "http://" + localAddr(ln.Addr())
-	if err := d.build(ctx, local, code, *speed, log); err != nil {
-		return fmt.Errorf("demo setup: %w", err)
-	}
+	d.mu.Lock()
+	d.server = "http://" + localAddr(ln.Addr())
+	d.mu.Unlock()
 	base := c.PublicURL
 	if base == "" {
-		base = local
+		base = d.server
 	}
-	fmt.Fprintf(os.Stderr, "\n  EveryoneHome demo is running.\n  Open %s/demo to join the demo circle (a new invite each time).\n  Everything is thrown away when you stop it.\n\n", strings.TrimRight(base, "/"))
+	fmt.Fprintf(os.Stderr, "\n  EveryoneHome demo is running.\n  Open %s/demo: every visitor gets a circle of their own.\n  Everything is thrown away when you stop it.\n\n", strings.TrimRight(base, "/"))
 	<-ctx.Done()
 	return nil
 }
@@ -117,14 +114,16 @@ func localAddr(a net.Addr) string {
 type demoState struct {
 	mu       sync.Mutex
 	names    []string
-	admin    *sim.Client
-	visitors int
+	server   string // the local address the simulated people use
+	visitors int    // circles alive now
 	max      int
 	public   string
 	last     map[string]time.Time
 	st       *store.Store
 	stay     time.Duration
-	keep     map[string]bool // the simulated people, never removed
+	speed    float64
+	log      *slog.Logger
+	ctx      context.Context
 }
 
 // demoNames: the circle, then one name per demo place.
@@ -134,17 +133,23 @@ var demoNames = map[string][]string{
 	"de": {"Familie Rossi", "Zuhause", "Schule", "Arbeit", "Bei Oma", "Fitnessstudio"},
 }
 
-func (d *demoState) build(ctx context.Context, server, code string, speed float64, log *slog.Logger) error {
+// build makes one visitor's circle: Marco (the admin) drives, Giulia walks
+// to school, Sara cycles, Nonna Rosa stays home. They move until ctx ends.
+func (d *demoState) build(ctx context.Context, server string) (*sim.Client, error) {
+	code := store.RandomToken()[:20]
+	if err := d.st.AddSetupCode(ctx, code); err != nil {
+		return nil, err
+	}
 	admin, err := sim.Setup(ctx, server, code, d.names[0], "Marco")
 	if err != nil {
-		return err
+		return nil, err
 	}
 	var places []sim.Place
 	for i, p := range demoPlaces {
 		p.Name = d.names[i+1]
 		pl, err := admin.AddPlace(ctx, p)
 		if err != nil {
-			return err
+			return admin, err
 		}
 		places = append(places, pl)
 	}
@@ -158,30 +163,30 @@ func (d *demoState) build(ctx context.Context, server, code string, speed float6
 		{"Sara", "", 4.5, 2, true},
 		{"Nonna Rosa", "🌻", 0, 3, false},
 	}
-	walkers := []*sim.Walker{{C: admin, Places: places, Speed: speed, Pace: 9, Log: log}}
+	walkers := []*sim.Walker{{C: admin, Places: places, Speed: d.speed, Pace: 9, Log: d.log}}
 	walkers[0].Start(places[0])
 	for _, p := range people {
 		link, err := admin.NewInvite(ctx, "member", d.names[0])
 		if err != nil {
-			return err
+			return admin, err
 		}
 		inv, err := sim.ParseInvite(link)
 		if err != nil {
-			return err
+			return admin, err
 		}
 		cl, err := sim.Join(ctx, inv, p.name, p.emoji)
 		if err != nil {
-			return err
+			return admin, err
 		}
 		if p.name == "Nonna Rosa" {
 			_ = cl.SetProfile(ctx, sim.Profile{Name: p.name, Color: sim.ColorFor(cl.Creds.MemberID), Emoji: p.emoji, Simple: true})
 		}
-		w := &sim.Walker{C: cl, Places: places, Speed: speed, Pace: p.pace, Log: log}
+		w := &sim.Walker{C: cl, Places: places, Speed: d.speed, Pace: p.pace, Log: d.log}
 		w.Start(places[p.start])
 		if p.walks {
 			walkers = append(walkers, w)
 		} else {
-			go stayPut(ctx, cl, places[p.start], speed)
+			go stayPut(ctx, cl, places[p.start], d.speed)
 		}
 	}
 	for i, w := range walkers {
@@ -195,49 +200,7 @@ func (d *demoState) build(ctx context.Context, server, code string, speed float6
 			w.Run(ctx)
 		}(i, w)
 	}
-	d.keep = map[string]bool{}
-	ms, err := d.st.Members(ctx, admin.Creds.CircleID)
-	if err != nil {
-		return err
-	}
-	for _, m := range ms {
-		d.keep[m.ID] = true
-	}
-	d.admin = admin
-	go d.makeRoom(ctx)
-	return nil
-}
-
-// makeRoom removes visitors who have been in the demo circle longer than
-// -visit, so a public demo keeps working (and its map stays readable).
-func (d *demoState) makeRoom(ctx context.Context) {
-	t := time.NewTicker(min(5*time.Minute, max(d.stay/2, time.Second)))
-	defer t.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-t.C:
-		}
-		ms, err := d.st.Members(ctx, d.admin.Creds.CircleID)
-		if err != nil {
-			continue
-		}
-		left := 0
-		for _, m := range ms {
-			if d.keep[m.ID] {
-				continue
-			}
-			if time.Since(time.Unix(m.CreatedAt, 0)) > d.stay {
-				_ = d.admin.Do(ctx, "DELETE", "/members/"+m.ID, nil, nil)
-				continue
-			}
-			left++
-		}
-		d.mu.Lock()
-		d.visitors = left
-		d.mu.Unlock()
-	}
+	return admin, nil
 }
 
 // stayPut is someone who stays at one place and checks in now and then.
@@ -255,7 +218,8 @@ func stayPut(ctx context.Context, c *sim.Client, p sim.Place, speed float64) {
 	}
 }
 
-// invite answers /demo with a fresh one-time invite into the demo circle.
+// invite answers /demo: a new circle just for this visitor, and an invite
+// into it. The circle and everything in it is deleted after -visit.
 func (d *demoState) invite(w http.ResponseWriter, r *http.Request) {
 	d.mu.Lock()
 	if d.last == nil {
@@ -265,8 +229,9 @@ func (d *demoState) invite(w http.ResponseWriter, r *http.Request) {
 	if fwd := r.Header.Get("X-Forwarded-For"); fwd != "" && os.Getenv("EH_TRUST_PROXY") != "" {
 		ip = strings.TrimSpace(strings.Split(fwd, ",")[0])
 	}
+	server := d.server
 	switch {
-	case d.admin == nil:
+	case server == "":
 		d.mu.Unlock()
 		http.Error(w, "The demo is starting, try again in a moment.", http.StatusServiceUnavailable)
 		return
@@ -276,14 +241,40 @@ func (d *demoState) invite(w http.ResponseWriter, r *http.Request) {
 		return
 	case d.visitors >= d.max:
 		d.mu.Unlock()
-		http.Error(w, "The demo is full right now. Visitors make room after a while: try again later.", http.StatusTooManyRequests)
+		http.Error(w, "The demo is full right now. Circles close after a while: try again later.", http.StatusTooManyRequests)
 		return
 	}
 	d.last[ip] = time.Now()
+	for k, t := range d.last {
+		if time.Since(t) > time.Minute {
+			delete(d.last, k)
+		}
+	}
 	d.visitors++
 	d.mu.Unlock()
-	link, err := d.admin.NewInvite(r.Context(), "member", d.names[0])
+
+	life, end := context.WithTimeout(d.ctx, d.stay)
+	admin, err := d.build(life, server)
+	var link string
+	if err == nil {
+		link, err = admin.NewInvite(life, "member", d.names[0])
+	}
+	go func() {
+		<-life.Done()
+		end()
+		// Close this visitor's circle: the server forgets all of it.
+		if admin != nil {
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			_ = admin.Do(ctx, "DELETE", "/circle", nil, nil)
+			cancel()
+		}
+		d.mu.Lock()
+		d.visitors--
+		d.mu.Unlock()
+	}()
 	if err != nil {
+		end()
+		d.log.Warn("demo circle", "err", err)
 		http.Error(w, "The demo is resting, try again later.", http.StatusServiceUnavailable)
 		return
 	}

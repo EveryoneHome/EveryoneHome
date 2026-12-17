@@ -31,6 +31,9 @@ type Server struct {
 	Version  string
 	Notifier Notifier
 	Log      *slog.Logger
+	// DemoVisit is set by `everyonehome demo`: how long a visitor stays.
+	// The app shows a calm note that this is a shared demo.
+	DemoVisit time.Duration
 	// Extra lets other packages (telegram, tiles, web) add routes.
 	Extra func(mux *http.ServeMux, auth func(http.HandlerFunc) http.HandlerFunc)
 
@@ -84,6 +87,7 @@ func (s *Server) Handler() http.Handler {
 		s.Log = slog.Default()
 	}
 	s.open = newLimiter(20, 10, s.Config.TrustProxy)
+	s.open.local = s.DemoVisit > 0
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, 200, map[string]string{"status": "ok"}) })
 	mux.HandleFunc("GET /api/v1/info", s.info)
@@ -157,14 +161,15 @@ func (s *Server) RunJanitor(ctx context.Context) {
 }
 
 type info struct {
-	Name          string `json:"name"`
-	Version       string `json:"version"`
-	SetupOpen     bool   `json:"setup_open"`
-	Circles       int    `json:"circles"`
-	TilesURL      string `json:"tiles_url,omitempty"`
-	PMTiles       bool   `json:"pmtiles"`
-	PublicURL     string `json:"public_url,omitempty"`
-	CryptoVersion int    `json:"crypto_version"`
+	Name          string  `json:"name"`
+	Version       string  `json:"version"`
+	SetupOpen     bool    `json:"setup_open"`
+	Circles       int     `json:"circles"`
+	TilesURL      string  `json:"tiles_url,omitempty"`
+	PMTiles       bool    `json:"pmtiles"`
+	PublicURL     string  `json:"public_url,omitempty"`
+	CryptoVersion int     `json:"crypto_version"`
+	DemoHours     float64 `json:"demo_hours,omitempty"`
 }
 
 func (s *Server) info(w http.ResponseWriter, r *http.Request) {
@@ -174,7 +179,7 @@ func (s *Server) info(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	c, _ := s.Store.CircleCount(r.Context())
-	writeJSON(w, 200, info{"EveryoneHome", s.Version, n > 0, c, s.Config.TilesURL, s.Config.PMTiles != "", s.Config.PublicURL, 1})
+	writeJSON(w, 200, info{"EveryoneHome", s.Version, n > 0, c, s.Config.TilesURL, s.Config.PMTiles != "", s.Config.PublicURL, 1, s.DemoVisit.Hours()})
 }
 
 var circleIDPattern = regexp.MustCompile(`^c_[A-Za-z0-9_-]{16,32}$`)
