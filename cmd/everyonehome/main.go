@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -96,6 +97,13 @@ func ensureSetupCode(ctx context.Context, st *store.Store, c config.Config) erro
 	n, err := st.CircleCount(ctx)
 	if err != nil || n > 0 {
 		return err
+	}
+	if c.SetupCode != "" {
+		if err := st.AddSetupCode(ctx, c.SetupCode); err != nil && !strings.Contains(err.Error(), "UNIQUE") {
+			return err
+		}
+		fmt.Fprintln(os.Stderr, "No circle yet: create it with the setup code from EH_SETUP_CODE at /setup.")
+		return nil
 	}
 	if u, err := st.UnusedSetupCodes(ctx); err != nil || u > 0 {
 		if u > 0 {

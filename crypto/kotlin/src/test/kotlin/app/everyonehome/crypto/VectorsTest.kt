@@ -61,10 +61,11 @@ class VectorsTest {
         val again = EhCrypto.deviceKeyFromScalar(dk.scalar, dk.publicRaw)
         val ck = EhCrypto.newCircleKey()
         assertContentEquals(ck, EhCrypto.unwrap(again, EhCrypto.wrap(ck, dk.publicB64, "c_x", 3), "c_x", 3))
-        val inv = EhCrypto.parseInvite("https://home.example:8443/eh/join#t=tok&e=2&k=${EhCrypto.b64u(ck)}&n=${EhCrypto.b64u("Rossi".toByteArray())}")
+        val inv = EhCrypto.parseInvite("https://home.example:8443/eh/join#t=tok&e=2&k=${EhCrypto.b64u(ck)}&c=c_abc&n=${EhCrypto.b64u("Rossi".toByteArray())}")
         assertNotNull(inv)
         assertEquals("https://home.example:8443/eh", inv.server)
         assertEquals("Rossi", inv.name)
+        assertEquals("c_abc", inv.circleId)
         assertNull(EhCrypto.parseInvite("https://x/join#t=a"))
         assertEquals("p_1" to "PUB", EhCrypto.parsePairing("everyonehome-pair:v1:p_1:PUB"))
     }

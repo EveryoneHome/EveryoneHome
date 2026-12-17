@@ -228,10 +228,12 @@ export interface InviteLink {
   epoch: number;
   key: Uint8Array;
   name?: string;
+  circleId?: string;
 }
 
 export function inviteURL(i: InviteLink): string {
   const p = new URLSearchParams({ t: i.token, e: String(i.epoch), k: b64u(i.key) });
+  if (i.circleId) p.set('c', i.circleId);
   if (i.name) p.set('n', b64u(te.encode(i.name)));
   return `${i.server.replace(/\/$/, '')}/join#${p.toString()}`;
 }
@@ -246,7 +248,7 @@ export function parseInviteURL(url: string): InviteLink | null {
     const key = unb64u(k);
     if (key.length !== 32) return null;
     const n = p.get('n');
-    return { server: u.origin + u.pathname.replace(/\/join$/, ''), token: t, epoch: Number(e), key, name: n ? td.decode(unb64u(n)) : undefined };
+    return { server: u.origin + u.pathname.replace(/\/join$/, ''), token: t, epoch: Number(e), key, name: n ? td.decode(unb64u(n)) : undefined, circleId: p.get('c') ?? undefined };
   } catch {
     return null;
   }

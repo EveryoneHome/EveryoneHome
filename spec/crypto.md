@@ -74,10 +74,11 @@ the circle key for it and approves.
 An invite is a link, shown as a QR code:
 
 ```
-https://<server>/join#t=<invite token>&e=<epoch>&k=<b64u circle key>&n=<b64u circle name, optional>
+https://<server>/join#t=<invite token>&e=<epoch>&k=<b64u circle key>&c=<circle id>&n=<b64u circle name, optional>
 ```
 
-The token is one-time and expires after 24 hours. The fragment never reaches
+`c` is the circle id; the joining device needs it for the AAD before it can
+decrypt anything. The token is one-time and expires after 24 hours. The fragment never reaches
 the server. Anyone holding the link can join once, so it is shown, not sent:
 the apps show it as a QR code and only offer a copyable link after a warning.
 
