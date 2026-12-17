@@ -24,8 +24,8 @@ object Texts {
             "channel_sharing" to "Sharing your location",
         ),
         "it" to mapOf(
-            "arrive" to "{name} è a {place}",
-            "leave" to "{name} ha lasciato {place}",
+            "arrive" to "{place}: arrivo di {name}",
+            "leave" to "{place}: uscita di {name}",
             "home" to "{name} è a casa",
             "okay" to "{name} sta bene",
             "sos" to "{name} ha bisogno di aiuto",
@@ -41,8 +41,8 @@ object Texts {
             "channel_sharing" to "Condivisione della posizione",
         ),
         "de" to mapOf(
-            "arrive" to "{name} ist bei {place} angekommen",
-            "leave" to "{name} hat {place} verlassen",
+            "arrive" to "{place}: {name} ist angekommen",
+            "leave" to "{place}: {name} ist gegangen",
             "home" to "{name} ist zu Hause",
             "okay" to "{name} geht es gut",
             "sos" to "{name} braucht Hilfe",

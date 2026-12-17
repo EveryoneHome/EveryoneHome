@@ -22,7 +22,7 @@ export default {
       ['Marco', 'Auf dem Heimweg', 'M'],
       ['Sara', 'Arbeit · 2 Std.', 'S'],
     ],
-    toast: 'Giulia ist in der Schule angekommen',
+    toast: 'Schule: Giulia ist angekommen',
   },
   values: [
     ['Wärme', 'Gemacht für Menschen, die sich umeinander kümmern. „Bin zu Hause“ ist der ganze Sinn.'],

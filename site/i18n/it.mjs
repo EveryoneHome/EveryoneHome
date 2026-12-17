@@ -22,7 +22,7 @@ export default {
       ['Marco', 'Sta tornando a casa', 'M'],
       ['Sara', 'Lavoro · 2 h', 'S'],
     ],
-    toast: 'Giulia è arrivata a Scuola',
+    toast: 'Scuola: arrivo di Giulia',
   },
   values: [
     ['Calore', 'Pensata per chi si vuole bene. Il punto è tutto lì: “sono a casa”.'],

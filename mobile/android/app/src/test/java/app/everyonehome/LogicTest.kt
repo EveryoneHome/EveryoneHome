@@ -42,7 +42,7 @@ class LogicTest {
     fun textsInEveryLanguage() {
         val en = Texts.keys("en")
         for (l in listOf("it", "de")) assertEquals(en, Texts.keys(l))
-        assertEquals("Giulia è a Scuola", Texts.describe("it", "arrive", "Giulia", "Scuola", null, "m_me"))
+        assertEquals("Scuola: arrivo di Giulia", Texts.describe("it", "arrive", "Giulia", "Scuola", null, "m_me"))
         assertEquals("Giulia needs help", Texts.describe("en", "sos", "Giulia", null, null, "m_me"))
         assertNull(Texts.describe("en", "ping", "Giulia", null, "m_other", "m_me"))
         assertEquals("Giulia would like to know how you are", Texts.describe("en", "ping", "Giulia", null, "m_me", "m_me"))
