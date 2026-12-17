@@ -131,7 +131,9 @@ func securityHeaders(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		hd := w.Header()
 		hd.Set("X-Content-Type-Options", "nosniff")
-		hd.Set("Referrer-Policy", "no-referrer")
+		// strict-origin: OpenStreetMap tiles refuse requests without a Referer; only the
+		// origin is sent, never a path.
+		hd.Set("Referrer-Policy", "strict-origin")
 		hd.Set("X-Frame-Options", "DENY")
 		hd.Set("Permissions-Policy", "geolocation=(self), camera=(self), microphone=()")
 		h.ServeHTTP(w, r)

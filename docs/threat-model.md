@@ -67,7 +67,8 @@ Honesty matters more than marketing:
   updates, when, and from which IP address. Frequent updates suggest movement.
 - **That an SOS happened**, and when (the kind is plain so Telegram alerts work).
 - **Map views**: if you use public OpenStreetMap tiles, OSM sees map areas
-  requested by your browser. Use a local PMTiles file to avoid that.
+  requested by your browser and the address of your server (OSM requires it).
+  Use a local PMTiles file to avoid that.
 - **A removed member working with the operator** knows the old key, so
   together they could pass off a key of their own at the next rotation.
   Likewise, when pairing a second device the server could swap the key the new
