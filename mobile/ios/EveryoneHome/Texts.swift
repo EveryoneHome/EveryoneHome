@@ -23,7 +23,7 @@ enum Texts {
             "start_continue": "Continua",
             "start_scan": "Scansiona un QR d'invito",
             "start_bad_address": "Non sembra un indirizzo. Prova https://casa.esempio.it",
-            "start_unreachable": "Non trovo un server EveryoneHome a quell'indirizzo. Controlla l'indirizzo e la connessione.",
+            "start_unreachable": "Non trovo un server EveryoneHome a quell'indirizzo. Verifica l'indirizzo e la connessione.",
             "start_privacy": "Gratis e open source. Tutto quello che condividi è cifrato sul tuo iPhone.",
             "scan_title": "Inquadra il codice QR",
             "scan_no_camera": "La fotocamera non è disponibile. Incolla il link.",

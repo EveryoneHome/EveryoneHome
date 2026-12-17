@@ -6,6 +6,6 @@
     <string name="start_continue">Continua</string>
     <string name="start_scan">Scansiona un QR d\'invito</string>
     <string name="start_bad_address">Non sembra un indirizzo. Prova https://casa.esempio.it</string>
-    <string name="start_unreachable">Non trovo un server EveryoneHome a quell\'indirizzo. Controlla l\'indirizzo e la connessione.</string>
+    <string name="start_unreachable">Non trovo un server EveryoneHome a quell\'indirizzo. Verifica l\'indirizzo e la connessione.</string>
     <string name="start_privacy">Gratis e open source. Tutto quello che condividi è cifrato sul tuo telefono.</string>
 </resources>
