@@ -44,10 +44,12 @@ export class Geofence {
       // Leave only once clearly outside: radius plus 30% (at least 40 m).
       if (cur && distance(p, cur) <= cur.r + Math.max(40, cur.r * 0.3)) return null;
       const left = this.current;
-      this.current = inside?.id ?? null;
+      // Forget the old place first: if this fix is already in another place,
+      // the next one says so ("left school", then "arrived at the gym").
+      this.current = null;
       this.since = p.t;
-      if (left && !cur) return null;
-      return { type: 'leave', place: left };
+      if (cur) return { type: 'leave', place: left };
+      // The place was removed: nothing to say about it, but maybe about this one.
     }
     if (inside && (p.acc ?? 0) <= Math.max(100, inside.r)) {
       this.current = inside.id;

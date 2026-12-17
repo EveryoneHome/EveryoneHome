@@ -24,6 +24,15 @@ class LogicTest {
     }
 
     @Test
+    fun straightIntoTheNextPlace() {
+        val gym = Place("p_gym", "Gym", 45.004, 9.0, 100.0)
+        val f = Fence(listOf(school, gym))
+        assertEquals(Change("arrive", "p_school"), f.update(at(0.0, 1)))
+        assertEquals(Change("leave", "p_school"), f.update(at(0.004, 2)))
+        assertEquals(Change("arrive", "p_gym"), f.update(at(0.004, 3)))
+    }
+
+    @Test
     fun badFixDoesNotArrive() {
         val f = Fence(listOf(school))
         assertNull(f.update(at(0.0, 1, acc = 500.0)))

@@ -51,10 +51,12 @@ final class Fence {
         if let cur = current {
             let p = places.first { $0.id == cur }
             if let p = p, distance(f.lat, f.lon, p.lat, p.lon) <= p.r + max(40, p.r * 0.3) { return nil }
-            current = inside?.id
+            // Forget the old place first: if this fix is already in another
+            // place, the next one says so ("left school", then "arrived").
+            current = nil
             since = f.t
-            if p == nil { return nil }
-            return Change(type: "leave", place: cur)
+            if p != nil { return Change(type: "leave", place: cur) }
+            // The place was removed: nothing to say about it, maybe about this one.
         }
         if let inside = inside, f.acc <= max(100, inside.r) {
             current = inside.id
