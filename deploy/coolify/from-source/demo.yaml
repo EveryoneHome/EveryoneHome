@@ -9,5 +9,5 @@ services:
     command: ["demo", "-lang", "${DEMO_LANG:-en}"]
     environment:
       - SERVICE_FQDN_DEMO_8080
-      - EH_PUBLIC_URL=${SERVICE_FQDN_DEMO}
+      - EH_PUBLIC_URL=${SERVICE_URL_DEMO}
       - EH_TRUST_PROXY=1
