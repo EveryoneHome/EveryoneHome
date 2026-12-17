@@ -2,7 +2,7 @@
 
 A static site in English, Italian and German: landing page, user guide, "You've been
 invited" page for people who receive an invite, press kit and privacy page.
-Plain HTML and CSS, no JavaScript, no cookies, nothing loaded from other sites.
+Plain HTML and CSS, no JavaScript of its own, no cookies. The only thing loaded from elsewhere is an optional, cookieless visit counter (self-hosted Umami), set under `analytics` in `site.config.json`; remove it there, or build with `SITE_ANALYTICS_SRC=off`.
 Fonts are self-hosted from the web app's dependencies.
 
 ```sh

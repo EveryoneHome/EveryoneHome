@@ -8,9 +8,15 @@ COPY brand brand
 COPY site site
 ARG SITE_BASE_URL=
 ARG SITE_DEMO_URL=
-RUN SITE_BASE_URL=$SITE_BASE_URL SITE_DEMO_URL=$SITE_DEMO_URL node site/build.mjs
+# Visit counter: leave empty to use site.config.json, or "off" to turn it off.
+ARG SITE_ANALYTICS_SRC=
+ARG SITE_ANALYTICS_ID=
+RUN export SITE_BASE_URL=$SITE_BASE_URL SITE_DEMO_URL=$SITE_DEMO_URL SITE_ANALYTICS_SRC=$SITE_ANALYTICS_SRC SITE_ANALYTICS_ID=$SITE_ANALYTICS_ID \
+ && node site/build.mjs \
+ && origin=$(node --input-type=module -e "import('./site/build.mjs').then(m => process.stdout.write(m.analyticsOrigin))") \
+ && sed "s|__COUNTER__|$origin|g" site/Caddyfile > /tmp/Caddyfile
 
 FROM caddy:2-alpine
 COPY --from=build /src/site/dist /srv
-RUN printf ':8080 {\n\troot * /srv\n\tfile_server\n\theader {\n\t\tContent-Security-Policy "default-src '"'"'self'"'"'; img-src '"'"'self'"'"' data:; style-src '"'"'self'"'"'; frame-ancestors '"'"'none'"'"'"\n\t\tReferrer-Policy no-referrer\n\t\tX-Content-Type-Options nosniff\n\t\tPermissions-Policy "geolocation=(), camera=(), microphone=(), interest-cohort=()"\n\t}\n\thandle_errors {\n\t\trewrite * /404.html\n\t\tfile_server\n\t}\n}\n' > /etc/caddy/Caddyfile
+COPY --from=build /tmp/Caddyfile /etc/caddy/Caddyfile
 EXPOSE 8080

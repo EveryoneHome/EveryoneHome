@@ -179,4 +179,10 @@ export default {
     linkPolicy: 'App privacy policy template',
     linkThreat: 'Threat model',
   },
+  // Used instead of the lines above when the site counts visits (site.config.json "analytics").
+  counted: {
+    point: ['No third parties', 'The app has no analytics, no ads and no crash reporters. This website only counts visits, with Umami that we host ourselves: no cookies, nothing that follows you around.'],
+    footer: 'No cookies. Visits are counted anonymously with self-hosted Umami.',
+    item: ['Anonymous visit counts', 'We count page visits with Umami, which runs on our own server. It sets no cookies, keeps no IP addresses and can’t follow you to other sites; we only see totals such as pages, countries and browsers. There are no ads, pixels, embedded videos, external fonts or other scripts. Blocking the counter changes nothing on the site.'],
+  },
 };
