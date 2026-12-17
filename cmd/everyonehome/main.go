@@ -4,13 +4,17 @@ package main
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
+	"github.com/EveryoneHome/EveryoneHome/internal/api"
 	"github.com/EveryoneHome/EveryoneHome/internal/config"
+	"github.com/EveryoneHome/EveryoneHome/internal/store"
 )
 
 var version = "dev"
@@ -27,11 +31,10 @@ func run(args []string) error {
 	if len(args) > 0 {
 		cmd, args = args[0], args[1:]
 	}
+	if h, ok := commands[cmd]; ok {
+		return h(args)
+	}
 	switch cmd {
-	case "serve":
-		return serve(config.FromEnv())
-	case "healthcheck":
-		return healthcheck(config.FromEnv())
 	case "version", "--version", "-v":
 		fmt.Println(version)
 		return nil
@@ -42,11 +45,25 @@ func run(args []string) error {
 	return fmt.Errorf("unknown command %q\n%s", cmd, usage)
 }
 
+// commands is filled by the files of this package, one per command.
+var commands = map[string]func(args []string) error{
+	"serve":       func([]string) error { return serve(config.FromEnv()) },
+	"healthcheck": func([]string) error { return healthcheck(config.FromEnv()) },
+	"admin":       admin,
+}
+
 const usage = `Usage: everyonehome <command>
 
   serve        run the server (default)
+  admin        setup-code | backup <file> | stats
+  demo         run a demo server with a simulated circle that moves around
+  simulate     move simulated people in a circle you invited them to
+  mcp          a local MCP server for your assistant (decrypts on your computer)
   healthcheck  exit 0 when the local server answers /healthz
   version      print the version
+
+Settings come from the environment: EH_ADDR (:8080), EH_DATA_DIR (./data),
+EH_PUBLIC_URL, EH_TILES_URL, EH_PMTILES, EH_EVENT_DAYS (7), EH_TRUST_PROXY.
 `
 
 func healthcheck(c config.Config) error {
@@ -66,24 +83,117 @@ func healthcheck(c config.Config) error {
 	return nil
 }
 
+func openStore(c config.Config) (*store.Store, error) {
+	if err := os.MkdirAll(filepath.Join(c.DataDir, "secrets"), 0o700); err != nil {
+		return nil, err
+	}
+	return store.Open(filepath.Join(c.DataDir, "everyonehome.db"))
+}
+
+// ensureSetupCode prints a setup link on the first start, when there is no
+// circle yet and no code left to create one.
+func ensureSetupCode(ctx context.Context, st *store.Store, c config.Config) error {
+	n, err := st.CircleCount(ctx)
+	if err != nil || n > 0 {
+		return err
+	}
+	if u, err := st.UnusedSetupCodes(ctx); err != nil || u > 0 {
+		if u > 0 {
+			fmt.Fprintln(os.Stderr, "No circle yet. Run `everyonehome admin setup-code` for a new setup link.")
+		}
+		return err
+	}
+	return printSetupCode(ctx, st, c)
+}
+
+func printSetupCode(ctx context.Context, st *store.Store, c config.Config) error {
+	code := store.RandomToken()[:20]
+	if err := st.AddSetupCode(ctx, code); err != nil {
+		return err
+	}
+	base := c.PublicURL
+	if base == "" {
+		base = "http://localhost" + c.Addr
+	}
+	fmt.Fprintf(os.Stderr, "\n  Create your circle: %s/setup#%s\n  (setup code: %s, works once)\n\n", base, code, code)
+	return nil
+}
+
+func newServer(c config.Config, st *store.Store, log *slog.Logger) *api.Server {
+	srv := &api.Server{Store: st, Hub: api.NewHub(), Config: c, Version: version, Log: log}
+	for _, f := range serverHooks {
+		f(srv)
+	}
+	return srv
+}
+
+// serverHooks let other files (web app, Telegram, tiles) plug into the server.
+var serverHooks []func(*api.Server)
+
 func serve(c config.Config) error {
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"status":"ok"}`))
-	})
-	srv := &http.Server{Addr: c.Addr, Handler: mux, ReadHeaderTimeout: 10 * time.Second}
+	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
+	st, err := openStore(c)
+	if err != nil {
+		return err
+	}
+	defer st.Close()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	if err := ensureSetupCode(ctx, st, c); err != nil {
+		return err
+	}
+	srv := newServer(c, st, log)
+	go srv.RunJanitor(ctx)
+	for _, f := range backgroundHooks {
+		go f(ctx, srv)
+	}
+	hs := &http.Server{Addr: c.Addr, Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 120 * time.Second}
 	go func() {
 		<-ctx.Done()
 		sctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
-		_ = srv.Shutdown(sctx)
+		_ = hs.Shutdown(sctx)
 	}()
-	fmt.Fprintf(os.Stderr, "everyonehome %s listening on %s\n", version, c.Addr)
-	if err := srv.ListenAndServe(); err != http.ErrServerClosed {
+	log.Info("everyonehome listening", "version", version, "addr", c.Addr, "data", c.DataDir)
+	if err := hs.ListenAndServe(); err != http.ErrServerClosed {
 		return err
 	}
 	return nil
+}
+
+// backgroundHooks run next to the server (the Telegram bot's update loop).
+var backgroundHooks []func(context.Context, *api.Server)
+
+func admin(args []string) error {
+	c := config.FromEnv()
+	if len(args) == 0 {
+		return fmt.Errorf("admin needs a subcommand: setup-code, backup <file>, stats")
+	}
+	st, err := openStore(c)
+	if err != nil {
+		return err
+	}
+	defer st.Close()
+	ctx := context.Background()
+	switch args[0] {
+	case "setup-code":
+		return printSetupCode(ctx, st, c)
+	case "backup":
+		if len(args) < 2 {
+			return fmt.Errorf("usage: everyonehome admin backup <file>")
+		}
+		if err := st.Backup(ctx, args[1]); err != nil {
+			return err
+		}
+		fmt.Fprintf(os.Stderr, "Backup written to %s. It holds only ciphertext: keep your recovery code to read it.\n", args[1])
+		return nil
+	case "stats":
+		n, err := st.CircleCount(ctx)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("circles: %d\n", n)
+		return nil
+	}
+	return fmt.Errorf("unknown admin command %q", args[0])
 }

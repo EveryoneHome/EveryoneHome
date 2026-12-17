@@ -1,0 +1,196 @@
+openapi: 3.1.0
+info:
+  title: EveryoneHome API
+  version: "1"
+  license: { name: AGPL-3.0-only }
+  description: |
+    The API of an EveryoneHome server. Every personal value (names, places,
+    positions, events) is end-to-end encrypted by the apps before it is sent:
+    fields ending in `_enc` and every `data` field must be `enc:v1:` values
+    (spec/crypto.md) and the server refuses anything else. Authenticate with
+    `Authorization: Bearer <device token>`.
+servers: [{ url: /api/v1 }]
+components:
+  securitySchemes:
+    device: { type: http, scheme: bearer }
+  schemas:
+    Sealed: { type: string, pattern: "^enc:v1:[0-9]+:[A-Za-z0-9_-]+$" }
+    Wrapped: { type: string, pattern: "^wrap:v1:[A-Za-z0-9_-]+$" }
+    Role: { type: string, enum: [admin, member, viewer] }
+    Kind: { type: string, enum: [alert, sos, seen, ping] }
+    NewDevice:
+      type: object
+      required: [platform, public_key]
+      properties:
+        platform: { type: string, enum: [ios, android, web, cli] }
+        name_enc: { $ref: "#/components/schemas/Sealed" }
+        public_key: { type: string, description: P-256 uncompressed point, base64url }
+        wrapped: { $ref: "#/components/schemas/Wrapped" }
+    Credentials:
+      type: object
+      properties:
+        circle_id: { type: string }
+        member_id: { type: string }
+        device_id: { type: string }
+        token: { type: string }
+        epoch: { type: integer }
+        role: { $ref: "#/components/schemas/Role" }
+    Circle:
+      type: object
+      properties:
+        id: { type: string }
+        name_enc: { $ref: "#/components/schemas/Sealed" }
+        epoch: { type: integer }
+        rotation_needed: { type: boolean }
+        history_days: { type: integer }
+        telegram_kinds: { type: array, items: { $ref: "#/components/schemas/Kind" } }
+        created_at: { type: integer }
+    Member:
+      type: object
+      properties:
+        id: { type: string }
+        circle_id: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+        profile_enc: { $ref: "#/components/schemas/Sealed" }
+        paused_until: { type: integer, description: "0 sharing, -1 paused until resumed, else unix time" }
+        created_at: { type: integer }
+    Device:
+      type: object
+      properties:
+        id: { type: string }
+        member_id: { type: string }
+        platform: { type: string }
+        name_enc: { $ref: "#/components/schemas/Sealed" }
+        public_key: { type: string }
+        created_at: { type: integer }
+        last_seen: { type: integer }
+    Location:
+      type: object
+      properties:
+        member_id: { type: string }
+        data: { $ref: "#/components/schemas/Sealed" }
+        updated_at: { type: integer }
+    Place:
+      type: object
+      properties:
+        id: { type: string }
+        data: { $ref: "#/components/schemas/Sealed" }
+        updated_at: { type: integer }
+    Event:
+      type: object
+      properties:
+        id: { type: integer }
+        member_id: { type: string }
+        kind: { $ref: "#/components/schemas/Kind" }
+        data: { $ref: "#/components/schemas/Sealed" }
+        created_at: { type: integer }
+    Snapshot:
+      type: object
+      properties:
+        circle: { $ref: "#/components/schemas/Circle" }
+        members: { type: array, items: { $ref: "#/components/schemas/Member" } }
+        devices: { type: array, items: { $ref: "#/components/schemas/Device" } }
+        locations: { type: array, items: { $ref: "#/components/schemas/Location" } }
+        places: { type: array, items: { $ref: "#/components/schemas/Place" } }
+        me: { type: string }
+        device: { type: string }
+        pending_invites: { type: integer }
+        telegram: { type: boolean }
+    Error:
+      type: object
+      properties: { error: { type: string }, message: { type: string } }
+  responses:
+    Error: { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+security: [{ device: [] }]
+paths:
+  /info:
+    get: { security: [], summary: Server info, responses: { "200": { description: OK } } }
+  /setup:
+    post:
+      security: []
+      summary: Create a circle with a one-time setup code
+      requestBody: { content: { application/json: { schema: { type: object, required: [setup_code, circle_id, name_enc, profile_enc, device], properties: { setup_code: { type: string }, circle_id: { type: string }, name_enc: { $ref: "#/components/schemas/Sealed" }, profile_enc: { $ref: "#/components/schemas/Sealed" }, device: { $ref: "#/components/schemas/NewDevice" } } } } } }
+      responses: { "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Credentials" } } } }, "404": { $ref: "#/components/responses/Error" } }
+  /join:
+    post:
+      security: []
+      summary: Redeem a one-time invite (24 h)
+      requestBody: { content: { application/json: { schema: { type: object, required: [token, profile_enc, device], properties: { token: { type: string }, profile_enc: { $ref: "#/components/schemas/Sealed" }, device: { $ref: "#/components/schemas/NewDevice" } } } } } }
+      responses: { "201": { description: Joined }, "404": { $ref: "#/components/responses/Error" }, "410": { $ref: "#/components/responses/Error" } }
+  /pairings:
+    post:
+      security: []
+      summary: Start pairing a new device; show its public key in a QR code
+      responses: { "201": { description: "{id, secret, expires_at}" } }
+  /pairings/{id}:
+    get:
+      security: []
+      summary: Collect the credentials once approved (202 while waiting)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { name: secret, in: query, required: true, schema: { type: string } }]
+      responses: { "200": { description: Credentials and wrapped key }, "202": { description: Waiting } }
+  /pairings/{id}/key:
+    get: { summary: Public key held for a pairing, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { "200": { description: OK } } }
+  /pairings/{id}/approve:
+    post:
+      summary: Approve with the circle key wrapped for the QR's public key
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { public_key: { type: string }, epoch: { type: integer }, wrapped: { $ref: "#/components/schemas/Wrapped" } } } } } }
+      responses: { "200": { description: Approved }, "409": { $ref: "#/components/responses/Error" } }
+  /me:
+    get: { summary: This device, member and circle, responses: { "200": { description: OK } } }
+    delete: { summary: Leave the circle (always possible), responses: { "204": { description: Left }, "409": { $ref: "#/components/responses/Error" } } }
+  /me/profile:
+    put: { summary: Replace my encrypted profile, responses: { "200": { description: OK } } }
+  /me/sharing:
+    put:
+      summary: Pause or resume sharing; pausing deletes the last position
+      requestBody: { content: { application/json: { schema: { type: object, properties: { paused_until: { type: integer } } } } } }
+      responses: { "200": { description: OK } }
+  /me/location:
+    put:
+      summary: Replace my last encrypted position
+      requestBody: { content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/Sealed" } } } } } }
+      responses: { "200": { description: OK }, "403": { $ref: "#/components/responses/Error" }, "409": { $ref: "#/components/responses/Error" } }
+  /me/keys:
+    get: { summary: Wrapped circle keys for this device, responses: { "200": { description: "{epoch, rotation_needed, envelopes}" } } }
+  /devices/{id}:
+    delete: { summary: Remove one of my devices, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { "204": { description: Removed } } }
+  /circle:
+    get: { summary: Everything the apps need, encrypted, responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Snapshot" } } } } } }
+    patch: { summary: "Admin: name, history days (0-90), Telegram kinds", responses: { "200": { description: OK } } }
+    delete: { summary: "Admin: delete the circle and all its data", responses: { "204": { description: Deleted } } }
+  /circle/recovery:
+    get: { summary: "Admin: the circle key sealed with the recovery code", responses: { "200": { description: OK } } }
+    put: { summary: "Admin: store the sealed recovery blob", responses: { "204": { description: Stored } } }
+  /circle/rotate:
+    post: { summary: "Admin: move to a new key, with an envelope for every device", responses: { "200": { description: Rotated }, "409": { $ref: "#/components/responses/Error" } } }
+  /invites:
+    post:
+      summary: "Admin: create a one-time invite"
+      requestBody: { content: { application/json: { schema: { type: object, properties: { role: { $ref: "#/components/schemas/Role" }, hours: { type: integer } } } } } }
+      responses: { "201": { description: "{token, role, expires_at}" } }
+    delete: { summary: "Admin: revoke pending invites", responses: { "204": { description: Revoked } } }
+  /members/{id}:
+    patch: { summary: "Admin: change a role", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { "200": { description: OK } } }
+    delete: { summary: "Admin: remove a member; the key must then rotate", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { "204": { description: Removed } } }
+  /members/{id}/history:
+    get: { summary: Encrypted positions kept when the circle turned history on, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { "200": { description: OK } } }
+  /places:
+    post: { summary: Add an encrypted place, responses: { "201": { description: Created } } }
+  /places/{id}:
+    put: { summary: Replace a place, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { "200": { description: OK } } }
+    delete: { summary: Delete a place, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { "204": { description: Deleted } } }
+  /events:
+    post:
+      summary: Add an encrypted event; alert and sos may ring the circle's Telegram group with a fixed text
+      requestBody: { content: { application/json: { schema: { type: object, properties: { kind: { $ref: "#/components/schemas/Kind" }, data: { $ref: "#/components/schemas/Sealed" } } } } } }
+      responses: { "201": { description: Created } }
+    get: { summary: Events after an id (kept 7 days), responses: { "200": { description: OK } } }
+  /stream:
+    get: { summary: "Server-Sent Events: location, member, place, event, key, ...", responses: { "200": { description: text/event-stream } } }
+  /telegram:
+    get: { summary: Telegram status of the circle, responses: { "200": { description: OK } } }
+    put: { summary: "Admin: set the circle's bot token; returns a link to add it to a group", responses: { "200": { description: OK } } }
+    delete: { summary: "Admin: unlink Telegram", responses: { "204": { description: Unlinked } } }
+  /telegram/test:
+    post: { summary: "Admin: send the fixed test message", responses: { "204": { description: Sent } } }
