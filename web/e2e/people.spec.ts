@@ -127,3 +127,44 @@ test('every phone lost: the recovery code brings the circle back', async ({ brow
   await again.getByRole('button', { name: 'Circle' }).click();
   await expect(again.getByText('Admin').first()).toBeVisible();
 });
+
+test('a place, and a calm note when someone arrives', async ({ browser }) => {
+  const code = newSetupCode();
+  const anna = await person(browser);
+  await anna.goto(`/setup#${code}`);
+  await anna.getByLabel('Name of the circle').fill('Flatmates');
+  await anna.getByLabel('Your name').fill('Anna');
+  await anna.getByRole('button', { name: 'Create the circle' }).click();
+  await anna.getByRole('button', { name: 'I wrote it down' }).click();
+
+  // Anna adds "Home" where she is.
+  await anna.getByRole('button', { name: 'Circle' }).click();
+  await anna.getByRole('button', { name: /Places/ }).click();
+  await anna.getByRole('button', { name: /Add a place/ }).click();
+  await anna.getByLabel('Name').fill('Home');
+  await anna.getByRole('button', { name: /Use where I am/ }).click();
+  await anna.getByRole('button', { name: 'Save' }).click();
+  await expect(anna.getByText('Size: 150 m')).toBeVisible();
+  await anna.getByRole('dialog', { name: 'Places' }).getByRole('button', { name: 'Back' }).click();
+
+  await anna.getByRole('button', { name: 'Invite with a QR code' }).click();
+  await anna.getByRole('button', { name: 'Copy the link instead' }).click();
+  const link = await anna.getByTestId('invite-url').inputValue();
+  await anna.getByRole('button', { name: 'Back' }).click();
+  await anna.getByRole('button', { name: 'Map' }).click();
+
+  // Sam joins while out, about 2 km away, and shares from the browser.
+  const sam = await person(browser);
+  await sam.context().setGeolocation({ latitude: 44.5129, longitude: 11.3426 });
+  await sam.goto(link.replace(/^https?:\/\/[^/]+/, ''));
+  await sam.getByLabel('Your name in the circle').fill('Sam');
+  await sam.getByRole('button', { name: 'Join' }).click();
+  await sam.getByRole('button', { name: 'Me' }).click();
+  await sam.getByLabel('Share from this browser').check();
+  await expect(anna.locator('.pin[aria-label="Sam"]')).toHaveCount(1);
+
+  // Sam walks home: his browser notices the arrival by itself.
+  await sam.context().setGeolocation({ latitude: 44.4949, longitude: 11.3426 });
+  await expect(anna.getByText('Sam arrived at Home')).toBeVisible({ timeout: 15000 });
+  await expect(anna.getByRole('region', { name: 'People' }).getByText(/At Home/)).toBeVisible();
+});
