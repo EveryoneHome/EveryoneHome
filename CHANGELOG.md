@@ -15,6 +15,7 @@ partners, friends) to know everyone got home.
   each phone. The server never learns where your places are.
 - "I'm okay", "I'm home" and "I'm on my way home", "Ask how they are", and SOS: hold for three
   seconds, everyone sees your live position until you say you're okay.
+- Answer "how are you?" with one tap, from the note or the Android notification.
 - Pause sharing for an hour, until tonight, or until you turn it back on.
   "Who sees you" lists who looked at your position today.
 - Simple mode: large text and just three things, for grandparents.
@@ -38,7 +39,8 @@ partners, friends) to know everyone got home.
 
 ### Apps
 
-- Web app (installable as a PWA).
+- Web app (installable as a PWA, opens offline, notes while the tab is in the
+  background, and a clear page instead of a broken app on plain http).
 - Native Android and iPhone apps: background sharing, places on the device,
   QR invites, keys in the phone's secure storage.
 - Telegram alerts for the circle's group, with fixed texts only (no names, no
