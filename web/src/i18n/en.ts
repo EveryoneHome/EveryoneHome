@@ -202,6 +202,11 @@ export const en = {
   deleteCircle: 'Delete the circle',
   deleteCircleConfirm: 'Delete {circle} for everyone, with all its data? This can’t be undone.',
   privacy: 'Privacy',
+  startTitle: 'Getting started',
+  startInvite: 'Invite your people',
+  startPlaces: 'Add the places that matter, like home or school',
+  startTelegram: 'Optional: alerts on iPhones through a Telegram group',
+  startHide: 'Hide',
   privacyLine: 'Encrypted on your devices. Your server sees only locked data and times, never where anyone is.',
   about: 'About',
 

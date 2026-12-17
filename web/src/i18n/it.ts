@@ -193,6 +193,11 @@ export const it: Dict = {
   deleteCircle: 'Elimina la cerchia',
   deleteCircleConfirm: 'Eliminare {circle} per tutti, con tutti i dati? Non si può annullare.',
   privacy: 'Privacy',
+  startTitle: 'Per iniziare',
+  startInvite: 'Invita le tue persone',
+  startPlaces: 'Aggiungi i luoghi importanti, come casa o scuola',
+  startTelegram: 'Facoltativo: avvisi sugli iPhone con un gruppo Telegram',
+  startHide: 'Nascondi',
   privacyLine: 'Cifrato sui tuoi dispositivi. Il tuo server vede solo dati cifrati e orari, mai dove si trova qualcuno.',
   about: 'Informazioni',
 

@@ -193,6 +193,11 @@ export const de: Dict = {
   deleteCircle: 'Kreis löschen',
   deleteCircleConfirm: '{circle} für alle löschen, mit allen Daten? Das lässt sich nicht rückgängig machen.',
   privacy: 'Datenschutz',
+  startTitle: 'Los geht’s',
+  startInvite: 'Lade deine Menschen ein',
+  startPlaces: 'Füge wichtige Orte hinzu, zum Beispiel Zuhause oder Schule',
+  startTelegram: 'Optional: Hinweise auf iPhones über eine Telegram-Gruppe',
+  startHide: 'Ausblenden',
   privacyLine: 'Auf deinen Geräten verschlüsselt. Dein Server sieht nur verschlüsselte Daten und Zeiten, nie, wo jemand ist.',
   about: 'Über',
 

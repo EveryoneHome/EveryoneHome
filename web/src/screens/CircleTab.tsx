@@ -61,6 +61,7 @@ export function CircleTab({ circle, view, open }: { circle: Circle; view: Circle
             </li>
           ))}
         </ul>
+        {admin && <GettingStarted circle={circle} view={view} open={open} />}
         {admin && (
           <Button big onClick={() => open('invite')}>
             <Icon name="qr" /> {t('inviteQr')}
@@ -86,6 +87,47 @@ export function CircleTab({ circle, view, open }: { circle: Circle; view: Circle
         </p>
       </div>
     </div>
+  );
+}
+
+/** A short list for whoever just made the circle; it goes away when done or hidden. */
+function GettingStarted({ circle, view, open }: { circle: Circle; view: CircleView; open: (o: Overlay) => void }) {
+  const key = `eh.started.${circle.session.circleId}`;
+  const [hidden, setHidden] = useState(() => localStorage.getItem(key) === '1');
+  const steps: { done: boolean; label: string; go: Overlay }[] = [
+    { done: view.people.length > 1, label: t('startInvite'), go: 'invite' },
+    { done: view.places.length > 0, label: t('startPlaces'), go: 'places' },
+    { done: view.telegram, label: t('startTelegram'), go: 'settings' },
+  ];
+  if (hidden || steps.every((s) => s.done)) return null;
+  return (
+    <Card tone="teal">
+      <div className="stack" style={{ gap: 8 }}>
+        <div className="section-title">
+          <strong>{t('startTitle')}</strong>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              localStorage.setItem(key, '1');
+              setHidden(true);
+            }}
+          >
+            {t('startHide')}
+          </Button>
+        </div>
+        <ol className="start-steps">
+          {steps.map((s) => (
+            <li key={s.go} className={s.done ? 'done' : undefined}>
+              <button className="list-row start-step" disabled={s.done} onClick={() => open(s.go)}>
+                <span className="start-mark" aria-hidden="true">{s.done ? <Icon name="check" size={16} /> : null}</span>
+                <span className="grow">{s.label}</span>
+                {!s.done && <Icon name="next" size={18} />}
+              </button>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </Card>
   );
 }
 
