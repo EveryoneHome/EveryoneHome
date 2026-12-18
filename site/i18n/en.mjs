@@ -53,6 +53,7 @@ export default {
     ],
   },
   updates: {
+    bandTextChat: 'It works today, and it’s still early. Releases, questions and ideas all happen on Discord: come say hi.',
     bandTitle: 'EveryoneHome is brand new.',
     bandText: 'It works today, and it’s still early. Leave your email and we’ll write when a new release is out.',
     bandPrivacy: 'Only release news, via {name}. Unsubscribe in one click.',
@@ -123,7 +124,7 @@ export default {
       ['Does it drain the battery?', 'It shares only when you move noticeably, and arrivals are worked out on the phone. Some Android phones stop apps in the background: set EveryoneHome’s battery use to “Unrestricted”.'],
     ],
   },
-  community: { label: 'Community', footer: 'Chat with us on Discord', band: 'Questions, ideas, a hand with your server? Come say hi on Discord →' },
+  community: { cta: 'Join us on Discord', bandSmall: 'New releases are announced there first.', label: 'Community', footer: 'Chat with us on Discord', band: 'Questions, ideas, a hand with your server? Come say hi on Discord →' },
   footer: {
     tagline: 'Made with care, for people who care.',
     license: 'Open source under AGPL-3.0.',

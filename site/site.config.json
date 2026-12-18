@@ -8,10 +8,5 @@
     "websiteId": "1dbd6d71-8cc3-4f6a-a920-841740e972cb",
     "name": "Umami"
   },
-  "newsletter": {
-    "action": "https://buttondown.com/api/emails/embed-subscribe/everyonehome",
-    "name": "Buttondown",
-    "link": "https://buttondown.com/refer/everyonehome"
-  },
   "discord": "https://discord.gg/jadrfzSdwB"
 }

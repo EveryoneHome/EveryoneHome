@@ -213,3 +213,6 @@ a.card:hover { transform: translateY(-2px); border-color: var(--teal); }
 .foot-community a, .band-discord a { display: inline-flex; align-items: flex-start; gap: 8px; font-weight: 600; }
 .band-discord { margin-top: 10px; }
 .band-discord a { color: inherit; }
+.early-band .band-cta { display: inline-flex; align-items: center; gap: 10px; background: #E8B48C; color: #2B2A27; box-shadow: none; font-weight: 600; }
+.early-band .band-cta:hover { background: #F0C6A4; color: #2B2A27; }
+.early-band .band-cta .licon { margin-top: 0; }

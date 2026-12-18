@@ -186,16 +186,17 @@ const newsForm = (l, id) => `<form class="news-form" action="${esc(news.action)}
     </form>`;
 
 const home = (l) => page(l, '', l.meta.title, l.meta.description, `
-${news ? `<section class="early-band" aria-labelledby="early-title"><div class="wrap early-grid">
+${news || cfg.discord ? `<section class="early-band" aria-labelledby="early-title"><div class="wrap early-grid">
   <div>
     <span class="pill">${esc(l.updates.badge)}</span>
     <h2 id="early-title">${esc(l.updates.bandTitle)}</h2>
-    <p>${esc(l.updates.bandText)}</p>
+    <p>${esc(news ? l.updates.bandText : l.updates.bandTextChat)}</p>
   </div>
   <div>
-    ${newsForm(l, 'band-email')}
-    <p class="small">${esc(l.updates.bandPrivacy.replace('{name}', news.name))} <a href="#updates">${esc(l.updates.more)}</a></p>
-    ${cfg.discord ? `<p class="small band-discord"><a href="${esc(cfg.discord)}" data-discord>${chatIcon}${esc(l.community.band)}</a></p>` : ''}
+    ${news ? `${newsForm(l, 'band-email')}
+    <p class="small">${esc(l.updates.bandPrivacy.replace('{name}', news.name))} <a href="#updates">${esc(l.updates.more)}</a></p>` : ''}
+    ${cfg.discord ? (news ? `<p class="small band-discord"><a href="${esc(cfg.discord)}" data-discord>${chatIcon}${esc(l.community.band)}</a></p>` : `<p><a class="btn band-cta" href="${esc(cfg.discord)}" data-discord>${chatIcon}${esc(l.community.cta)}</a></p>
+    <p class="small">${esc(l.community.bandSmall)}</p>`) : ''}
   </div>
 </div></section>
 ` : ''}<section class="hero"><div class="wrap hero-grid">

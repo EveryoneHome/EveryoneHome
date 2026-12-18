@@ -53,6 +53,7 @@ export default {
     ],
   },
   updates: {
+    bandTextChat: 'Es funktioniert schon heute, und wir stehen noch am Anfang. Neue Versionen, Fragen und Ideen laufen alle über Discord: sag hallo.',
     bandTitle: 'EveryoneHome ist ganz neu.',
     bandText: 'Es funktioniert schon heute, steht aber noch am Anfang. Hinterlass deine E-Mail, und wir schreiben dir, wenn eine neue Version erscheint.',
     bandPrivacy: 'Nur Neuigkeiten zu Versionen, über {name}. Abmelden mit einem Klick.',
@@ -123,7 +124,7 @@ export default {
       ['Verbraucht es viel Akku?', 'Es teilt nur, wenn du dich spürbar bewegst, und Ankünfte werden auf dem Handy berechnet. Manche Android-Handys stoppen Apps im Hintergrund: Stell die Akkunutzung von EveryoneHome auf „Uneingeschränkt“.'],
     ],
   },
-  community: { label: 'Community', footer: 'Sprich mit uns auf Discord', band: 'Fragen, Ideen, Hilfe mit deinem Server? Sag hallo auf Discord →' },
+  community: { cta: 'Komm zu uns auf Discord', bandSmall: 'Neue Versionen kündigen wir dort zuerst an.', label: 'Community', footer: 'Sprich mit uns auf Discord', band: 'Fragen, Ideen, Hilfe mit deinem Server? Sag hallo auf Discord →' },
   footer: {
     tagline: 'Mit Sorgfalt gemacht, für Menschen, die sich sorgen.',
     license: 'Open Source unter AGPL-3.0.',
