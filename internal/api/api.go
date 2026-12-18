@@ -36,8 +36,11 @@ type Server struct {
 	DemoVisit time.Duration
 	// Extra lets other packages (telegram, tiles, web) add routes.
 	Extra func(mux *http.ServeMux, auth func(http.HandlerFunc) http.HandlerFunc)
+	// Latest, when set, returns the newest released version ("" if unknown).
+	Latest func() string
 
-	open *limiter
+	open    *limiter
+	started time.Time
 }
 
 type ctxKey struct{}
@@ -86,6 +89,7 @@ func (s *Server) Handler() http.Handler {
 	if s.Log == nil {
 		s.Log = slog.Default()
 	}
+	s.started = time.Now()
 	s.open = newLimiter(20, 10, s.Config.TrustProxy)
 	s.open.local = s.DemoVisit > 0
 	mux := http.NewServeMux()
@@ -125,6 +129,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/events", s.auth(s.addEvent))
 	mux.HandleFunc("GET /api/v1/events", s.auth(s.events))
 	mux.HandleFunc("GET /api/v1/stream", s.auth(s.stream))
+	mux.HandleFunc("GET /api/v1/server", s.admin(s.health))
 	if s.Extra != nil {
 		s.Extra(mux, s.auth)
 	}
@@ -171,6 +176,7 @@ type info struct {
 	CryptoVersion int     `json:"crypto_version"`
 	DemoHours     float64 `json:"demo_hours,omitempty"`
 	Geocoder      string  `json:"geocoder,omitempty"`
+	Glyphs        string  `json:"glyphs_url,omitempty"`
 }
 
 func (s *Server) info(w http.ResponseWriter, r *http.Request) {
@@ -180,7 +186,7 @@ func (s *Server) info(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	c, _ := s.Store.CircleCount(r.Context())
-	writeJSON(w, 200, info{"EveryoneHome", s.Version, n > 0, c, s.Config.TilesURL, s.Config.PMTiles != "", s.Config.PublicURL, 1, s.DemoVisit.Hours(), s.Config.GeocoderURL})
+	writeJSON(w, 200, info{"EveryoneHome", s.Version, n > 0, c, s.Config.TilesURL, s.Config.PMTiles != "", s.Config.PublicURL, 1, s.DemoVisit.Hours(), s.Config.GeocoderURL, glyphs(s.Config)})
 }
 
 var circleIDPattern = regexp.MustCompile(`^c_[A-Za-z0-9_-]{16,32}$`)

@@ -252,3 +252,10 @@ input[type='range'] { width: 100%; accent-color: var(--teal); }
 .simple-actions .btn-big { min-height: 76px; font-size: 26px; }
 .simple-call { border: 2px solid var(--teal) !important; color: var(--teal) !important; }
 .simple-hint { margin: -4px 0 0; text-align: center; font-size: 17px; color: var(--ink-2); }
+
+/* Settings → Server */
+.server-health { display: grid; gap: 8px; margin: 0; }
+.server-health > div { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.server-health dt { opacity: 0.75; }
+.server-health dd { margin: 0; text-align: right; }
+.server-health .warn dd { color: var(--sos); font-weight: 600; }

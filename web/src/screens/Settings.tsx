@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { newRecoveryCode, open as openSealed, openRecovery, safetyCode, seal, sealRecovery } from '../crypto';
-import { languages, t, useLang, type Lang } from '../i18n';
+import { ago, languages, t, useLang, type Lang } from '../i18n';
+import type { ServerHealth } from '../lib/api';
 import { Avatar, Button, Card, Chip, Field, FieldGroup, Icon, QR } from '../components/ui';
 import { clearSession, keyringOf, type Prefs } from '../lib/session';
 import { isNative, toNative } from '../lib/native';
@@ -183,6 +184,7 @@ export function SettingsScreen({ circle, view, prefs, setPrefs, setLang, onClose
             </div>
           </FieldGroup>
           <TelegramSettings circle={circle} />
+          <ServerSettings circle={circle} />
         </section>
       )}
 
@@ -291,6 +293,46 @@ function signOut(done: () => void) {
   clearSession();
   if (isNative()) toNative({ type: 'signout' });
   done();
+}
+
+function size(n: number) {
+  return n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} kB`;
+}
+
+/** Settings → Server: is the server well? Version, space, backups. */
+function ServerSettings({ circle }: { circle: Circle }) {
+  const [h, setH] = useState<ServerHealth | null>(null);
+  useLang();
+  useEffect(() => {
+    circle.api.server().then(setH, () => setH(null));
+  }, [circle]);
+  if (!h) return null;
+  const backupOld = !h.last_backup || Date.now() / 1000 - h.last_backup > 2 * 86400;
+  const lowDisk = h.disk_free !== undefined && h.disk_free > 0 && h.disk_free < 500e6;
+  const rows: [string, string, boolean][] = [
+    [t('serverVersion'), h.update && h.latest ? t('serverUpdate', { v: h.version, latest: h.latest }) : h.version, h.update],
+    [t('serverBackups'), h.last_backup ? t('serverLastBackup', { when: ago(h.last_backup), n: h.backups }) : t('serverNoBackup'), backupOld],
+    [t('serverSpace'), h.disk_free ? t('serverSpaceFree', { db: size(h.db_bytes), free: size(h.disk_free) }) : size(h.db_bytes), lowDisk],
+    [t('serverMap'), h.map_local ? (h.fonts_local ? t('serverMapLocal') : t('serverMapLocalFonts')) : t('serverMapOsm'), false],
+  ];
+  return (
+    <Card>
+      <div className="stack">
+        <h3 className="row" style={{ gap: 8 }}>
+          <Icon name={rows.some((r) => r[2]) ? 'battery' : 'check'} /> {t('serverTitle')}
+        </h3>
+        <dl className="server-health">
+          {rows.map(([k, v, warn]) => (
+            <div key={k} className={warn ? 'warn' : undefined}>
+              <dt className="tiny">{k}</dt>
+              <dd className="small">{v}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="tiny">{t('serverHelp')}</p>
+      </div>
+    </Card>
+  );
 }
 
 function TelegramSettings({ circle }: { circle: Circle }) {

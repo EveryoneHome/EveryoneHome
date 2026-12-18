@@ -186,6 +186,10 @@ export class Api {
   approvePairing(id: string, body: { public_key: string; epoch: number; wrapped: string }) {
     return this.req<void>('POST', `/pairings/${encodeURIComponent(id)}/approve`, body);
   }
+  server() {
+    return this.req<ServerHealth>('GET', '/server');
+  }
+
   telegram() {
     return this.req<{ configured: boolean; linked: boolean; bot_username?: string; link?: string }>('GET', '/telegram');
   }
@@ -231,4 +235,18 @@ export class Api {
       }
     })();
   }
+}
+
+/** What a circle's admin sees about the server itself; nothing about people. */
+export interface ServerHealth {
+  version: string;
+  latest?: string;
+  update: boolean;
+  uptime: number;
+  db_bytes: number;
+  disk_free?: number;
+  backups: number;
+  last_backup?: number;
+  map_local: boolean;
+  fonts_local: boolean;
 }
