@@ -5,7 +5,7 @@ export default {
     title: 'EveryoneHome: sapere che i tuoi cari sono arrivati a casa',
     description: 'Gratuita, open source e cifrata end-to-end. Condividi dove sei con le persone a cui vuoi bene, su un server tuo. Nessun altro può leggerlo, nemmeno il server.',
   },
-  nav: { how: 'Come funziona', privacy: 'Privacy', install: 'Installa', download: 'App', press: 'Stampa', github: 'GitHub' },
+  nav: { how: 'Come funziona', privacy: 'Privacy', install: 'Installa', download: 'App', press: 'Stampa', github: 'GitHub', discord: 'Discord' },
   hero: {
     eyebrow: 'Gratuita · Open source · Sul tuo server',
     title: 'Sapere che i tuoi cari<br>sono arrivati a casa.',
@@ -123,6 +123,7 @@ export default {
       ['Consuma molta batteria?', 'Condivide solo quando ti sposti davvero, e gli arrivi si calcolano sul telefono. Alcuni telefoni Android fermano le app in background: imposta l’uso della batteria di EveryoneHome su “Senza restrizioni”.'],
     ],
   },
+  community: { label: 'Comunità', footer: 'Parliamone su Discord', band: 'Domande, idee, aiuto con il tuo server? Passa a salutarci su Discord →' },
   footer: {
     tagline: 'Fatta con cura, per chi si prende cura.',
     license: 'Open source con licenza AGPL-3.0.',

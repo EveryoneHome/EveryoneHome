@@ -5,7 +5,7 @@ export default {
     title: 'EveryoneHome: know your people got home safe',
     description: 'Free, open source and end-to-end encrypted. Share where you are with the people you love, on a server you own. Nobody else can read it, not even the server.',
   },
-  nav: { how: 'How it works', privacy: 'Privacy', install: 'Install', download: 'Apps', press: 'Press', github: 'GitHub' },
+  nav: { how: 'How it works', privacy: 'Privacy', install: 'Install', download: 'Apps', press: 'Press', github: 'GitHub', discord: 'Discord' },
   hero: {
     eyebrow: 'Free · Open source · Self-hosted',
     title: 'Know your people<br>got home safe.',
@@ -123,6 +123,7 @@ export default {
       ['Does it drain the battery?', 'It shares only when you move noticeably, and arrivals are worked out on the phone. Some Android phones stop apps in the background: set EveryoneHome’s battery use to “Unrestricted”.'],
     ],
   },
+  community: { label: 'Community', footer: 'Chat with us on Discord', band: 'Questions, ideas, a hand with your server? Come say hi on Discord →' },
   footer: {
     tagline: 'Made with care, for people who care.',
     license: 'Open source under AGPL-3.0.',

@@ -207,3 +207,9 @@ a.card:hover { transform: translateY(-2px); border-color: var(--teal); }
 .story .ficon { flex: none; margin: 0; }
 .story h2 { font-size: 1.25rem; margin: 4px 0 6px; }
 .story p { margin: 0; color: var(--ink-2); }
+/* Community links (Discord) */
+.licon { flex: none; margin-top: 3px; }
+.foot-community { margin: 16px 0 4px; }
+.foot-community a, .band-discord a { display: inline-flex; align-items: flex-start; gap: 8px; font-weight: 600; }
+.band-discord { margin-top: 10px; }
+.band-discord a { color: inherit; }

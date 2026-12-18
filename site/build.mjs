@@ -96,6 +96,9 @@ const icons = {
   phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
   browser: '<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 9h18M6.5 6.8h.01M9 6.8h.01"/>',
 };
+// Small inline icon for links (Discord and friends), like OpenTodo's site.
+const chatIcon = `<svg class="licon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/><path d="M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1"/></svg>`;
+
 const icon = (n) => `<span class="ficon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${icons[n] ?? icons.places}</svg></span>`;
 
 const avatar = (glyph, i, cls = '') => `<span class="av ${cls}" style="--c:${palette[[3, 1, 2, 0][i % 4]]}">${esc(glyph)}</span>`;
@@ -144,6 +147,7 @@ const header = (l, path) => `<a class="skip" href="#main">${l.lang === 'it' ? 'V
     <a href="${prefix(l)}#privacy">${esc(l.nav.privacy)}</a>
     <a href="${prefix(l)}try/">${esc(l.nav.try)}</a>
     <a href="${prefix(l)}#apps">${esc(l.nav.download)}</a>
+    ${cfg.discord ? `<a href="${esc(cfg.discord)}">${esc(l.nav.discord)}</a>` : ''}
     <a href="${repo}">${esc(l.nav.github)}</a>
   </nav>
   <nav class="langs" aria-label="Language">${langs.map((x) => `<a href="${prefix(x)}${path}" hreflang="${x.lang}" lang="${x.lang}"${x.lang === l.lang ? ' aria-current="true"' : ''}>${x.lang.toUpperCase()}</a>`).join('')}</nav>
@@ -161,6 +165,7 @@ const footer = (l) => `<footer class="foot"><div class="wrap">
     <a href="${prefix(l)}privacy/">${esc(l.nav.privacy)}</a>
     <a href="${repo}">GitHub</a>
   </div>
+  ${cfg.discord ? `<nav class="foot-community" aria-label="${esc(l.community.label)}"><a href="${esc(cfg.discord)}" data-discord>${chatIcon}${esc(l.community.footer)}</a></nav>` : ''}
   <p class="small">${esc(l.footer.license)} ${esc(l.footer.noTrackers)}</p>
 </div></footer>`;
 
@@ -190,6 +195,7 @@ ${news ? `<section class="early-band" aria-labelledby="early-title"><div class="
   <div>
     ${newsForm(l, 'band-email')}
     <p class="small">${esc(l.updates.bandPrivacy.replace('{name}', news.name))} <a href="#updates">${esc(l.updates.more)}</a></p>
+    ${cfg.discord ? `<p class="small band-discord"><a href="${esc(cfg.discord)}" data-discord>${chatIcon}${esc(l.community.band)}</a></p>` : ''}
   </div>
 </div></section>
 ` : ''}<section class="hero"><div class="wrap hero-grid">
