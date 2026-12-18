@@ -69,3 +69,44 @@ func TestInviteLinkRoundTrip(t *testing.T) {
 		t.Fatal("bad link accepted")
 	}
 }
+
+func TestWalkerSentHomeSaysOnTheWay(t *testing.T) {
+	ctx := context.Background()
+	st, err := store.Open(filepath.Join(t.TempDir(), "eh.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	ts := httptest.NewServer((&api.Server{Store: st, Config: config.Config{EventDays: 7}}).Handler())
+	defer ts.Close()
+	_ = st.AddSetupCode(ctx, "code")
+	admin, err := sim.Setup(ctx, ts.URL, "code", "Test", "Ada")
+	if err != nil {
+		t.Fatal(err)
+	}
+	home, _ := admin.AddPlace(ctx, sim.Place{Name: "Home", Lat: 45, Lon: 9, R: 100, Icon: "home"})
+	school, _ := admin.AddPlace(ctx, sim.Place{Name: "School", Lat: 45.01, Lon: 9, R: 100})
+	// Slow enough that only the nudge, not the timer, makes her leave.
+	w := &sim.Walker{C: admin, Places: []sim.Place{home, school}, Speed: 1, Pace: 1e4, Go: make(chan sim.Place, 1)}
+	w.Start(school)
+	rctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	go w.Run(rctx)
+	w.Go <- home
+	seen := map[string]bool{}
+	for rctx.Err() == nil {
+		var evs []store.Event
+		_ = admin.Do(ctx, "GET", "/events", nil, &evs)
+		for _, e := range evs {
+			var body sim.EventBody
+			if admin.Open(ehcrypto.PurposeEvent, e.Data, &body) == nil {
+				seen[body.Type+body.PlaceName] = true
+			}
+		}
+		if seen["onway"] && seen["arriveHome"] {
+			return
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	t.Fatalf("events seen: %v", seen)
+}

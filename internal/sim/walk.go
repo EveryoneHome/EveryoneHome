@@ -19,6 +19,9 @@ type Walker struct {
 	Pace float64
 	Log  *slog.Logger
 	Rand *rand.Rand
+	// Go, when set, sends the walker somewhere now instead of waiting out
+	// the stay. Heading to a home place says "on my way home" first.
+	Go chan Place
 
 	lat, lon float64
 	at       string
@@ -84,19 +87,32 @@ func (w *Walker) Run(ctx context.Context) {
 	for ctx.Err() == nil {
 		// Stay 20 to 90 simulated minutes, with a fix now and then.
 		stay := time.Duration(20+w.rnd().IntN(70)) * time.Minute
+		var to Place
+		asked := false
+	stay:
 		for left := stay; left > 0 && ctx.Err() == nil; left -= 10 * time.Minute {
-			if !w.sleep(ctx, min(left, 10*time.Minute)) {
+			d := time.Duration(float64(min(left, 10*time.Minute)) / math.Max(1, w.Speed))
+			select {
+			case <-ctx.Done():
 				return
+			case to = <-w.Go:
+				if to.ID != w.at {
+					asked = true
+					break stay
+				}
+			case <-time.After(d):
 			}
 			w.send(ctx, "still")
 		}
 		// Go somewhere else.
-		var to Place
-		for {
+		for !asked {
 			to = w.Places[w.rnd().IntN(len(w.Places))]
 			if to.ID != w.at {
 				break
 			}
+		}
+		if asked && to.Icon == "home" {
+			_ = w.C.Event(ctx, "alert", EventBody{Type: "onway", T: time.Now().Unix()})
 		}
 		from := w.at
 		var fromName string
