@@ -5,7 +5,7 @@ export default {
     title: 'EveryoneHome: sapere che i tuoi cari sono arrivati a casa',
     description: 'Gratuita, open source e cifrata end-to-end. Condividi dove sei con le persone a cui vuoi bene, su un server tuo. Nessun altro può leggerlo, nemmeno il server.',
   },
-  nav: { how: 'Come funziona', privacy: 'Privacy', install: 'Installa', download: 'App', press: 'Stampa', github: 'GitHub' },
+  nav: { how: 'Come funziona', privacy: 'Privacy', install: 'Installa', download: 'App', press: 'Stampa', github: 'GitHub', discord: 'Discord' },
   hero: {
     eyebrow: 'Gratuita · Open source · Sul tuo server',
     title: 'Sapere che i tuoi cari<br>sono arrivati a casa.',
@@ -42,7 +42,7 @@ export default {
   features: {
     title: 'Tutto quello che serve a una cerchia, niente di più',
     items: [
-      ['map', 'Una mappa che sa di casa', 'Uno stile di mappa caldo e su misura. Con il tuo file di mappa funziona senza dipendere dai grandi fornitori.'],
+      ['map', 'La mappa, solo se la vuoi', 'Chi entra parte con i soli avvisi di arrivo. Ognuno decide se e quando mostrarsi sulla mappa, con uno stile caldo e su misura che può fare a meno dei grandi fornitori.'],
       ['places', 'Luoghi e arrivi', 'Notifiche di arrivo e partenza calcolate su ogni telefono. Il server non sa mai dove sono i tuoi luoghi.'],
       ['sos', 'SOS quando serve', 'Tieni premuto e tutti lo sanno subito, con la tua posizione in diretta finché non dici che stai bene.'],
       ['simple', 'Modalità semplice', 'Testo grande e pulsanti grandi: chi è dove, “Sto bene”, “Chiedi aiuto”, “Chiama”. Perfetta per i nonni.'],
@@ -123,6 +123,7 @@ export default {
       ['Consuma molta batteria?', 'Condivide solo quando ti sposti davvero, e gli arrivi si calcolano sul telefono. Alcuni telefoni Android fermano le app in background: imposta l’uso della batteria di EveryoneHome su “Senza restrizioni”.'],
     ],
   },
+  community: { label: 'Comunità', footer: 'Parliamone su Discord', band: 'Domande, idee, aiuto con il tuo server? Passa a salutarci su Discord →' },
   footer: {
     tagline: 'Fatta con cura, per chi si prende cura.',
     license: 'Open source con licenza AGPL-3.0.',

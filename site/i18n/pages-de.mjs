@@ -1,0 +1,57 @@
+export default {
+  nav: { try: 'Ausprobieren', compare: 'Vergleich', who: 'Für wen' },
+  tryPage: {
+    meta: 'EveryoneHome in 2 Minuten ausprobieren',
+    title: 'In 2 Minuten ausprobieren',
+    lead: 'Dein eigenes EveryoneHome, auf einem Rechner, den du schon hast. Ein Container, sonst nichts einzurichten.',
+    sections: [
+      ['1. Starten', ['Auf jedem Rechner mit Docker:', '$ docker run -d --name everyonehome -p 8080:8080 -v everyonehome:/data {image}', 'Alles liegt in einer kleinen SQLite-Datei im Volume „everyonehome“.']],
+      ['2. Einrichtungslink holen', ['Beim ersten Start erscheint ein einmaliger Link, der deinen Kreis anlegt:', '$ docker logs everyonehome', 'Verloren? Hol dir einen neuen:', '$ docker exec everyonehome /everyonehome admin setup-code']],
+      ['3. Hinter HTTPS stellen', ['Handys teilen ihren Standort nur mit einer sicheren (https://) Adresse, und die Schlüssel brauchen sie auch. Jeder Reverse Proxy geht: Caddy, Traefik, nginx, Coolify, dein NAS.', 'Mit Caddy reicht eine Zeile:', '$ caddy reverse-proxy --from zuhause.beispiel.de --to localhost:8080', 'Dann sag EveryoneHome seine Adresse, damit Einladungslinks dorthin zeigen:', '$ docker run … -e EH_PUBLIC_URL=https://zuhause.beispiel.de -e EH_TRUST_PROXY=1 …']],
+      ['4. Kreis anlegen', ['Öffne den Link auf dem Handy, gib dem Kreis einen Namen, schreib den Wiederherstellungscode auf (er holt den Kreis zurück, wenn alle Handys weg sind) und lade die erste Person per QR-Code ein.']],
+      ['Mit Coolify', ['Neue Ressource → Docker Compose → deploy/coolify/everyonehome.yaml aus dem Repository einfügen, Domain setzen, starten. Der Einrichtungslink steht in den Logs.']],
+      ['Wenn etwas nicht passt', [
+        '> „Das braucht eine sichere Verbindung“: du hast http:// oder eine IP-Adresse geöffnet. Nimm die https://-Adresse deines Proxys.',
+        '> Kein Link in den Logs: es gibt schon einen Kreis, oder der Link wurde benutzt. Nimm den admin setup-code-Befehl oben.',
+        '> Einladungslinks zeigen localhost: setz EH_PUBLIC_URL auf die Adresse, die die Leute öffnen.',
+        '> Ankünfte kommen nur bei offener App: erlaube EveryoneHome auf dem Handy den Standort „immer“.',
+        '> In den Logs haben alle dieselbe IP: hinter einem Proxy EH_TRUST_PROXY=1 setzen.',
+      ]],
+    ],
+  },
+  comparePage: {
+    meta: 'EveryoneHome im Vergleich mit Life360, „Wo ist?“ und Google Maps',
+    title: 'Der Vergleich, ehrlich',
+    lead: 'Die großen Standort-Apps sind ausgereift und kostenlos zum Einstieg. Hier steht, was anders ist, ohne Werbesprache. Angaben zu anderen Apps können sich ändern; schau auch auf deren Seiten.',
+    cols: ['', 'EveryoneHome', 'Life360', 'Apple „Wo ist?“', 'Standortfreigabe in Google Maps'],
+    rows: [
+      ['Wer lesen kann, wo du bist', 'Nur dein Kreis, auf seinen Geräten', 'Life360 und die Leute, mit denen du teilst', 'Laut Apple Ende-zu-Ende-verschlüsselt; deine Kontakte', 'Google und die Leute, mit denen du teilst'],
+      ['Wo die Daten liegen', 'Auf deinem eigenen Server', 'In der Cloud von Life360', 'In der Cloud von Apple', 'In der Cloud von Google'],
+      ['Preis', 'Kostenlos, kein Bezahlmodell', 'Gratis-Tarif; Bezahltarife für Verlauf, mehr Orte und Extras', 'Kostenlos mit Apple-Geräten', 'Kostenlos'],
+      ['Werbung oder Datenweitergabe', 'Keine', 'Siehe deren Datenschutzerklärung', 'Keine Werbung', 'An dein Google-Konto gebunden'],
+      ['Handys', 'Android, iPhone, jeder Browser', 'Android, iPhone', 'Nur Apple-Geräte', 'Android, iPhone'],
+      ['Ankunft / Abfahrt', 'Ja, auf dem Handy berechnet', 'Ja', 'Ja', 'Teilweise'],
+      ['Hilfe-Knopf', 'Ja, mit Live-Standort, bis du okay bist', 'Ja', 'Nein (Notruf SOS ist getrennt)', 'Nein'],
+      ['Open Source', 'Ja, AGPL-3.0', 'Nein', 'Nein', 'Nein'],
+      ['Eigener Server nötig', 'Ja (ein Container)', 'Nein', 'Nein', 'Nein'],
+    ],
+    notes: [
+      ['Was sie besser können', 'Null Einrichtung, Unfallerkennung und Fahrberichte (Life360), das riesige „Wo ist?“-Netz für verlorene Geräte (Apple) und die Karte, die du schon nutzt (Google). Wer nichts betreiben will, hat es mit ihnen leichter.'],
+      ['Was EveryoneHome besser kann', 'Niemand außer deinem Kreis kann lesen, wo du bist, nicht einmal, wer den Server betreibt. Es kostet nichts, hat keine Werbung, läuft auf Android, iPhone und im Web, und der Code ist offen für alle.'],
+      ['Der Kompromiss', 'Jemand im Kreis betreibt einen kleinen Server. Auf dem iPhone kommen Hintergrund-Hinweise vorerst über einen Telegram-Bot mit allgemeinen Texten, bis es eine native Lösung gibt.'],
+    ],
+  },
+  whoPage: {
+    meta: 'Für wen EveryoneHome ist',
+    title: 'Für Menschen, die aufeinander achten',
+    lead: 'Nicht, um jemanden im Blick zu behalten. Sondern um nicht mehr zu grübeln, und zu wissen, dass jemand es merkt, wenn du Hilfe brauchst.',
+    stories: [
+      ['Zwei Menschen, zwei Heimwege', 'Giulia radelt spät von der Probe heim, Tom nimmt den Nachtzug. Sie schreiben sich nicht mehr „angekommen?“: die App sagt „Giulia ist zuhause angekommen“, und beide schlafen ruhiger. Wer einen Abend für sich will, tippt einmal auf „Pausieren bis heute Abend“.'],
+      ['Freunde auf dem Heimweg', 'Vier Freunde, die die Kneipe zu verschiedenen Zeiten verlassen, teilen einen Kreis. „Ich bin auf dem Heimweg“ geht mit einem Tipp raus, die Ankunft folgt von selbst. Hält jemand den Hilfe-Knopf, sehen alle, wo er ist, bis er sagt, dass alles okay ist.'],
+      ['Eine Familie mit Großeltern', 'Nonna Rosa nutzt den einfachen Modus: große Knöpfe, große Schrift, „Mir geht’s gut“, „Anrufen“. Ihre Tochter sieht, dass sie vom Markt zurück ist, ohne dreimal am Tag anzurufen. Die Enkel sehen Nonnas Haus auf der Karte und nicht mehr, als sie brauchen.'],
+      ['Jugendliche, mit Respekt', 'Eine Jugendliche teilt Ankünfte in der Schule und zuhause und sieht, wer heute auf ihren Standort geschaut hat. Es ist in beide Richtungen sichtbar und sie kann pausieren. Ein Gespräch, keine Leine.'],
+      ['Weit weg und doch nah', 'Geschwister in drei Ländern haben einen Kreis für die Eltern und füreinander. Ankünfte nach langen Reisen, ein schnelles „Wie geht’s?“, und nichts liegt irgendwo, das sie nicht selbst verwalten.'],
+    ],
+    closing: 'Jeder Kreis bestimmt seine eigenen Regeln. Es gibt keinen versteckten Modus: alle sehen, wer im Kreis ist und wer heute auf sie geschaut hat.',
+  },
+};

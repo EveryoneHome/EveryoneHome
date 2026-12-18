@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { newRecoveryCode, open as openSealed, openRecovery, safetyCode, seal, sealRecovery } from '../crypto';
-import { languages, t, useLang, type Lang } from '../i18n';
+import { ago, languages, t, useLang, type Lang } from '../i18n';
+import type { ServerHealth } from '../lib/api';
 import { Avatar, Button, Card, Chip, Field, FieldGroup, Icon, QR } from '../components/ui';
 import { clearSession, keyringOf, type Prefs } from '../lib/session';
 import { isNative, toNative } from '../lib/native';
+import { forgetDiary } from '../lib/suggest';
 import { palette, type Circle, type CircleView, type Place, type Profile } from '../lib/state';
 import { confirmDialog, Panel } from './Panel';
 
@@ -31,6 +33,7 @@ export function SettingsScreen({ circle, view, prefs, setPrefs, setLang, onClose
   const me = view.me!;
   const admin = me.role === 'admin';
   const [profile, setProfile] = useState<Profile>(me.profile);
+  const [diaryGone, setDiaryGone] = useState(false);
   const [circleName, setCircleName] = useState(view.circleName);
   const [recovery, setRecovery] = useState('');
   const [backupCode, setBackupCode] = useState('');
@@ -119,6 +122,38 @@ export function SettingsScreen({ circle, view, prefs, setPrefs, setLang, onClose
             </span>
           </span>
         </label>
+        <label className="row" style={{ minHeight: 44 }}>
+          <input type="checkbox" checked={prefs.calm} onChange={(e) => setPrefs({ ...prefs, calm: e.target.checked })} style={{ width: 24, height: 24, accentColor: 'var(--teal)' }} />
+          <span className="grow">
+            <strong>{t('calmNotes')}</strong>
+            <span className="tiny" style={{ display: 'block' }}>
+              {t('calmNotesHelp')}
+            </span>
+          </span>
+        </label>
+        <FieldGroup label={t('summaryLabel')}>
+          <div className="wrap">
+            {(['', '19:00', '21:00', '22:00'] as const).map((h) => (
+              <Chip key={h || 'off'} selected={prefs.summaryAt === h} onClick={() => setPrefs({ ...prefs, summaryAt: h })}>
+                {h || t('summaryOff')}
+              </Chip>
+            ))}
+          </div>
+          <span className="tiny">{t('summaryHelp')}</span>
+        </FieldGroup>
+        <div className="row">
+          <span className="tiny grow">{t('diaryHelp')}</span>
+          <Button
+            variant="quiet"
+            onClick={() => {
+              forgetDiary();
+              setDiaryGone(true);
+            }}
+            disabled={diaryGone}
+          >
+            {diaryGone ? t('diaryForgotten') : t('diaryForget')}
+          </Button>
+        </div>
         <FieldGroup label={t('mapStyle')}>
           <div className="wrap">
             {(['auto', 'light', 'dark'] as const).map((m) => (
@@ -149,6 +184,7 @@ export function SettingsScreen({ circle, view, prefs, setPrefs, setLang, onClose
             </div>
           </FieldGroup>
           <TelegramSettings circle={circle} />
+          <ServerSettings circle={circle} />
         </section>
       )}
 
@@ -257,6 +293,46 @@ function signOut(done: () => void) {
   clearSession();
   if (isNative()) toNative({ type: 'signout' });
   done();
+}
+
+function size(n: number) {
+  return n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} kB`;
+}
+
+/** Settings → Server: is the server well? Version, space, backups. */
+function ServerSettings({ circle }: { circle: Circle }) {
+  const [h, setH] = useState<ServerHealth | null>(null);
+  useLang();
+  useEffect(() => {
+    circle.api.server().then(setH, () => setH(null));
+  }, [circle]);
+  if (!h) return null;
+  const backupOld = !h.last_backup || Date.now() / 1000 - h.last_backup > 2 * 86400;
+  const lowDisk = h.disk_free !== undefined && h.disk_free > 0 && h.disk_free < 500e6;
+  const rows: [string, string, boolean][] = [
+    [t('serverVersion'), h.update && h.latest ? t('serverUpdate', { v: h.version, latest: h.latest }) : h.version, h.update],
+    [t('serverBackups'), h.last_backup ? t('serverLastBackup', { when: ago(h.last_backup), n: h.backups }) : t('serverNoBackup'), backupOld],
+    [t('serverSpace'), h.disk_free ? t('serverSpaceFree', { db: size(h.db_bytes), free: size(h.disk_free) }) : size(h.db_bytes), lowDisk],
+    [t('serverMap'), h.map_local ? (h.fonts_local ? t('serverMapLocal') : t('serverMapLocalFonts')) : t('serverMapOsm'), false],
+  ];
+  return (
+    <Card>
+      <div className="stack">
+        <h3 className="row" style={{ gap: 8 }}>
+          <Icon name={rows.some((r) => r[2]) ? 'battery' : 'check'} /> {t('serverTitle')}
+        </h3>
+        <dl className="server-health">
+          {rows.map(([k, v, warn]) => (
+            <div key={k} className={warn ? 'warn' : undefined}>
+              <dt className="tiny">{k}</dt>
+              <dd className="small">{v}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="tiny">{t('serverHelp')}</p>
+      </div>
+    </Card>
+  );
 }
 
 function TelegramSettings({ circle }: { circle: Circle }) {

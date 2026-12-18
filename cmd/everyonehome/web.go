@@ -40,6 +40,14 @@ func init() {
 					http.ServeContent(w, r, "map.pmtiles", st.ModTime(), f)
 				})
 			}
+			if s.Config.FontsDir != "" {
+				fonts := http.StripPrefix("/tiles/fonts/", http.FileServer(http.Dir(s.Config.FontsDir)))
+				mux.HandleFunc("GET /tiles/fonts/", func(w http.ResponseWriter, r *http.Request) {
+					w.Header().Set("Cache-Control", "public, max-age=604800")
+					w.Header().Set("Content-Type", "application/x-protobuf")
+					fonts.ServeHTTP(w, r)
+				})
+			}
 			mux.Handle("GET /", web.Handler(originOf(s.Config.TilesURL), originOf(s.Config.GeocoderURL)))
 		}
 	})

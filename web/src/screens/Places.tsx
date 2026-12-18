@@ -4,7 +4,7 @@ import { searchAddress, type Found } from '../lib/geocode';
 import { Button, Card, Chip, Field, FieldGroup, Icon, placeIcons } from '../components/ui';
 import { MapView } from '../map/MapView';
 import type { Theme, TileInfo } from '../map/style';
-import type { Circle, CircleView, Place } from '../lib/state';
+import { hasCoords, type Circle, type CircleView, type Place } from '../lib/state';
 import { confirmDialog, Panel } from './Panel';
 
 export function PlacesScreen({ circle, view, info, theme, onClose }: { circle: Circle; view: CircleView; info: TileInfo; theme: Theme; onClose: () => void }) {
@@ -18,7 +18,7 @@ export function PlacesScreen({ circle, view, info, theme, onClose }: { circle: C
     setFocus((f) => ({ lat, lon, n: (f?.n ?? 0) + 1 }));
   };
   const here = () => navigator.geolocation?.getCurrentPosition((p) => moveTo(p.coords.latitude, p.coords.longitude));
-  const center = view.me?.loc ?? view.people.find((p) => p.loc)?.loc ?? view.places[0];
+  const center: { lat: number; lon: number } | undefined = [view.me?.loc, ...view.people.map((p) => p.loc)].find(hasCoords) ?? view.places[0];
   return (
     <Panel title={t('places')} onClose={onClose}>
       <p className="muted small">{t('placesIntro')}</p>

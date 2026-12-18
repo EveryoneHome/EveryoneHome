@@ -62,14 +62,33 @@ class MainActivity : AppCompatActivity() {
                 if (w != null && w.canGoBack()) w.goBack() else finish()
             }
         })
-        val link = intent?.data?.toString()
+        val link = inviteFrom(intent)
         val server = store.serverUrl
         when {
-            link != null && EhCrypto.parseInvite(link) != null -> openServer(EhCrypto.parseInvite(link)!!.server, link)
+            link != null -> openServer(EhCrypto.parseInvite(link)!!.server, link)
             server != null -> openServer(server, server + "/")
             else -> showStart(null)
         }
         if (store.session != null) LocationService.start(this)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val link = inviteFrom(intent) ?: return
+        openServer(EhCrypto.parseInvite(link)!!.server, link)
+    }
+
+    /** An invite link from "Open in the app" on a join page (the full link,
+     * key included, comes as the "invite" extra, since the intent's own
+     * address has no fragment) or from a plain link. It must point at the
+     * same server as the address that opened us. */
+    private fun inviteFrom(i: Intent?): String? {
+        val data = i?.data ?: return null
+        val link = i.getStringExtra("invite") ?: data.toString()
+        val inv = EhCrypto.parseInvite(link) ?: return null
+        val s = Uri.parse(inv.server)
+        return if (s.scheme == data.scheme && s.host == data.host && s.port == data.port) link else null
     }
 
     override fun onResume() {

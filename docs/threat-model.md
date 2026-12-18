@@ -99,3 +99,8 @@ the circle rotates its key.
 
 Please open a private security advisory on GitHub
 (Security → Report a vulnerability). We'll answer within a few days.
+
+## Review
+
+The project's own review of this design, its findings and what is still open
+is in [security-review.md](security-review.md). It is not an external audit.

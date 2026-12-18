@@ -6,8 +6,9 @@ import type { Theme, TileInfo } from '../map/style';
 import { failureKind } from '../lib/api';
 import { isNative, onNative, toNative } from '../lib/native';
 import { loadPrefs, savePrefs, type Prefs } from '../lib/session';
-import { useCircle, type Circle, type CircleEvent, type Person } from '../lib/state';
+import { hasCoords, useCircle, type Circle, type CircleEvent, type Person } from '../lib/state';
 import { statusOf } from '../lib/status';
+import { remember } from '../lib/suggest';
 import { CircleTab, InviteSheet, ScanSheet } from './CircleTab';
 import { MeTab } from './MeTab';
 import { PlacesScreen } from './Places';
@@ -40,6 +41,20 @@ export function describeEvent(c: Circle, e: CircleEvent): string | null {
     default:
       return null;
   }
+}
+
+/** "Today: Anna arrived at School, Luca is home." Only today's arrivals, one line per person. */
+export function daySummary(c: Circle): string {
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  const last = new Map<string, CircleEvent>();
+  for (const e of c.view.events) {
+    if (e.at < start.getTime() / 1000 || e.memberId === c.session.memberId) continue;
+    if (e.type === 'arrive' || e.type === 'home' || e.type === 'okay') last.set(e.memberId, e);
+  }
+  if (!last.size) return t('summaryQuiet');
+  const lines = [...last.values()].map((e) => describeEvent(c, e)).filter(Boolean);
+  return `${t('summaryTitle')} ${lines.join(' · ')}`;
 }
 
 /** A browser note. Phones' browsers only allow notes through the service worker. */
@@ -141,7 +156,10 @@ export function Main({ circle, info, onSignedOut }: { circle: Circle; info: Tile
   useEffect(() => {
     if (isNative() || !prefs.shareFromBrowser || pausedNow || !navigator.geolocation) return;
     const id = navigator.geolocation.watchPosition(
-      (pos) => void circle.shareLocation({ lat: pos.coords.latitude, lon: pos.coords.longitude, acc: pos.coords.accuracy, t: Math.floor(pos.timestamp / 1000) }).catch(() => undefined),
+      (pos) => {
+        remember({ lat: pos.coords.latitude, lon: pos.coords.longitude });
+        void circle.shareLocation({ lat: pos.coords.latitude, lon: pos.coords.longitude, acc: pos.coords.accuracy, t: Math.floor(pos.timestamp / 1000) }).catch(() => undefined);
+      },
       () => undefined,
       { enableHighAccuracy: false, maximumAge: 60000 },
     );
@@ -154,6 +172,37 @@ export function Main({ circle, info, onSignedOut }: { circle: Circle; info: Tile
       if (m.type === 'resume') void circle.load();
     });
   }, [circle]);
+
+  // Calm notes are a choice of this device.
+  useEffect(() => {
+    circle.calm = prefs.calm;
+  }, [circle, prefs.calm]);
+
+  // A private diary of where *I* was, kept only here, for suggested places.
+  const myLoc = v.me?.loc;
+  useEffect(() => {
+    if (hasCoords(myLoc)) remember(myLoc);
+  }, [myLoc?.lat, myLoc?.lon]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The evening summary: once a day, after the chosen time, one calm note.
+  useEffect(() => {
+    if (!prefs.summaryAt) return;
+    const tick = () => {
+      const now = new Date();
+      const [h, m] = prefs.summaryAt.split(':').map(Number);
+      const due = new Date(now);
+      due.setHours(h, m, 0, 0);
+      const day = now.toDateString();
+      if (now < due || localStorage.getItem('eh.summaryDay') === day) return;
+      localStorage.setItem('eh.summaryDay', day);
+      const text = daySummary(circle);
+      circle.say(text, 20000);
+      if (!isNative() && 'Notification' in window && Notification.permission === 'granted') void showNote(text, 'summary');
+    };
+    tick();
+    const id = setInterval(tick, 60000);
+    return () => clearInterval(id);
+  }, [circle, prefs.summaryAt]);
 
   useEffect(() => {
     if (v.removed) onSignedOut();
@@ -184,13 +233,18 @@ export function Main({ circle, info, onSignedOut }: { circle: Circle; info: Tile
       <div className="app-body">
         {tab === 'map' && (
           <>
-            <MapView info={info} theme={theme} people={v.people} places={v.places} selected={selected} sos={sosIds} onPick={setSelected} />
+            <MapView info={info} theme={theme} people={v.people} places={v.places} selected={selected} sos={sosIds} onPick={setSelected} layout={`${listOpen || !!sel}-${demoSeen}`} />
             <div className="overlay-top">
               <div className="stack" style={{ gap: 8, minWidth: 0, alignItems: 'flex-start' }}>
                 <div className="glass">
                   <div className="circle-title">{v.circleName}</div>
                   <div className="small muted">{sosIds.length ? t('sosActive', { name: v.people.find((p) => p.id === sosIds[0])?.profile.name ?? '' }) : others.length ? t('allWell') : t('noOneYet')}</div>
                 </div>
+                {others.length > 0 && !v.people.some((p) => hasCoords(p.loc)) && (
+                  <div className="glass small" role="note">
+                    {t('mapNobody')}
+                  </div>
+                )}
                 {info.demoHours && !demoSeen && (
                   <div className="glass demo-note small" role="note">
                     <span>{t('demoNote', { hours: Math.round(info.demoHours) })}</span>
@@ -335,7 +389,12 @@ function PersonDetail({ circle, person, onClose, sos }: { circle: Circle; person
           </Button>
         </div>
       )}
-      {person.loc && !person.me && (
+      {!person.me && !circle.isPaused(person) && (
+        <Button variant="ghost" aria-pressed={circle.watching.has(person.id)} onClick={() => circle.watchArrival(person.id, !circle.watching.has(person.id))}>
+          <Icon name={circle.watching.has(person.id) ? 'check' : 'pin'} /> {circle.watching.has(person.id) ? t('watchOn', { name: person.profile.name }) : t('watchAsk', { name: person.profile.name })}
+        </Button>
+      )}
+      {hasCoords(person.loc) && !person.me && (
         <a className="btn btn-ghost" href={`geo:${person.loc.lat},${person.loc.lon}`} onClick={(e) => {
           if (isNative()) {
             e.preventDefault();

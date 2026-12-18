@@ -22,6 +22,14 @@ type Config struct {
 	GeocoderURL string // EH_GEOCODER_URL, default https://photon.komoot.io/api
 	// PMTiles is a .pmtiles file served by the binary for zero external requests.
 	PMTiles string // EH_PMTILES, default <data>/map.pmtiles when it exists
+	// FontsDir holds the map's label fonts ({fontstack}/{range}.pbf), so a
+	// local map needs nothing from the internet. `everyonehome map fonts` fills it.
+	FontsDir string // EH_FONTS_DIR, default <data>/fonts when it exists
+	// BackupKeep is how many daily backups to keep in <data>/backups; 0 turns them off.
+	BackupKeep int // EH_BACKUP_KEEP, default 7
+	// UpdateCheck asks GitHub once a day for the newest release, shown only to
+	// circle admins. EH_UPDATE_CHECK=off turns it off.
+	UpdateCheck bool
 	// TelegramAPI is the Telegram Bot API base, replaced by a fake in tests.
 	TelegramAPI string // EH_TELEGRAM_API, default https://api.telegram.org
 	// TrustProxy makes the rate limiter read X-Forwarded-For.
@@ -48,10 +56,21 @@ func FromEnv() Config {
 		TelegramAPI: env("EH_TELEGRAM_API", "https://api.telegram.org"),
 		TrustProxy:  os.Getenv("EH_TRUST_PROXY") == "1" || os.Getenv("EH_TRUST_PROXY") == "true",
 		EventDays:   7,
+		FontsDir:    os.Getenv("EH_FONTS_DIR"),
+		BackupKeep:  7,
+		UpdateCheck: os.Getenv("EH_UPDATE_CHECK") != "off",
 		SetupCode:   os.Getenv("EH_SETUP_CODE"),
 	}
 	if n, err := strconv.Atoi(os.Getenv("EH_EVENT_DAYS")); err == nil && n > 0 {
 		c.EventDays = n
+	}
+	if n, err := strconv.Atoi(os.Getenv("EH_BACKUP_KEEP")); err == nil && n >= 0 {
+		c.BackupKeep = n
+	}
+	if c.FontsDir == "" {
+		if st, err := os.Stat(filepath.Join(c.DataDir, "fonts")); err == nil && st.IsDir() {
+			c.FontsDir = filepath.Join(c.DataDir, "fonts")
+		}
 	}
 	if c.GeocoderURL == "off" {
 		c.GeocoderURL = ""

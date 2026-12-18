@@ -58,6 +58,10 @@ make run      # serve on :8080 with ./data
 See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) for
 reporting a vulnerability, and [CHANGELOG.md](CHANGELOG.md).
 
+## Community
+
+Questions, ideas, or a hand with your server: come chat on [Discord](https://discord.gg/jadrfzSdwB).
+
 ## License
 
 [AGPL-3.0](LICENSE). From the makers of [OpenTodo](https://github.com/opentodoapp/opentodo).

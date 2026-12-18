@@ -9,7 +9,7 @@ const req = createRequire(join(here, '../web/package.json'));
 const { chromium } = req('playwright');
 const { AxeBuilder } = req('@axe-core/playwright');
 const base = process.env.SITE_URL || 'http://localhost:8765';
-const pages = ['', 'invited/', 'press/', 'privacy/', 'guide/'].flatMap((p) => ['/', '/it/', '/de/'].map((l) => l + p));
+const pages = ['', 'invited/', 'press/', 'privacy/', 'guide/', 'try/', 'compare/', 'who/'].flatMap((p) => ['/', '/it/', '/de/'].map((l) => l + p));
 
 const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
 let failed = 0;

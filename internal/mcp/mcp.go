@@ -265,32 +265,54 @@ func (s *Server) acceptKeys(dk *ehcrypto.DeviceKey, envelopes, chain map[string]
 			epochs = append(epochs, n)
 		}
 	}
+	// Older keys (from before this device joined) count only when the link
+	// sealed with them opens to the next key we trust; newer ones only when
+	// the key before vouches for them. A made-up key never gets in.
+	sort.Sort(sort.Reverse(sort.IntSlice(epochs)))
+	for _, n := range epochs {
+		if low == 0 || n >= low {
+			continue
+		}
+		s.chainKey(dk, envelopes, chain, n, true)
+	}
 	sort.Ints(epochs)
 	for _, n := range epochs {
-		e := strconv.Itoa(n)
-		if _, ok := s.Cfg.Keys[e]; ok {
+		if low != 0 && n <= low {
 			continue
 		}
-		k, err := dk.Unwrap(envelopes[e], s.Cfg.Creds.CircleID, n)
-		if err != nil {
-			continue
-		}
-		if low == 0 || n > low {
-			prevEnc, ok := s.Cfg.Keys[strconv.Itoa(n-1)]
-			if !ok {
-				continue
-			}
-			prev, err := ehcrypto.DecodeKey(prevEnc)
-			if err != nil {
-				continue
-			}
-			link, err := ehcrypto.Open(prev, ehcrypto.PurposeKeyChain, s.Cfg.Creds.CircleID, chain[e])
-			if err != nil || !bytes.Equal(link, k) {
-				continue
-			}
-		}
-		s.Cfg.Keys[e] = ehcrypto.EncodeKey(k)
+		s.chainKey(dk, envelopes, chain, n, false)
 	}
+}
+
+// chainKey unwraps the key of epoch n and keeps it if the chain links it to
+// a key we trust: an older key must seal the next one (link n+1), a newer
+// key must be sealed by the previous one (link n).
+func (s *Server) chainKey(dk *ehcrypto.DeviceKey, envelopes, chain map[string]string, n int, older bool) {
+	e := strconv.Itoa(n)
+	if _, ok := s.Cfg.Keys[e]; ok {
+		return
+	}
+	k, err := dk.Unwrap(envelopes[e], s.Cfg.Creds.CircleID, n)
+	if err != nil {
+		return
+	}
+	other, at := n-1, n
+	if older {
+		other, at = n+1, n+1
+	}
+	otherKey, err := ehcrypto.DecodeKey(s.Cfg.Keys[strconv.Itoa(other)])
+	if err != nil || len(otherKey) == 0 {
+		return
+	}
+	sealer, want := otherKey, k
+	if older {
+		sealer, want = k, otherKey
+	}
+	link, err := ehcrypto.Open(sealer, ehcrypto.PurposeKeyChain, s.Cfg.Creds.CircleID, chain[strconv.Itoa(at)])
+	if err != nil || !bytes.Equal(link, want) {
+		return
+	}
+	s.Cfg.Keys[e] = ehcrypto.EncodeKey(k)
 }
 
 func (s *Server) open(ctx context.Context, purpose, sealed string, v any) error {
@@ -460,7 +482,8 @@ func (s *Server) call(ctx context.Context, name string, args map[string]any) (st
 				continue
 			}
 			out := s.describe(v, p)
-			if p.Loc != nil && !p.Paused && v.placeName(p.Loc.Place) == "" {
+			// People who show only arrivals send a place, never coordinates (0, 0).
+			if p.Loc != nil && !p.Paused && v.placeName(p.Loc.Place) == "" && (p.Loc.Lat != 0 || p.Loc.Lon != 0) {
 				out += fmt.Sprintf(". Position %.5f, %.5f", p.Loc.Lat, p.Loc.Lon)
 				best, bestD := "", math.MaxFloat64
 				for _, pl := range v.places {

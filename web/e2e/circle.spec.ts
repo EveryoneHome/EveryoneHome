@@ -68,7 +68,7 @@ test('create a circle, invite, receive encrypted positions', async ({ page, requ
   await expect(page.getByText(/battery 64%/)).toBeVisible();
   await page.screenshot({ path: 'test-results/map.png' });
   await expectAccessible(page);
-  await page.getByRole('button', { name: 'Me' }).click();
+  await page.getByRole('button', { name: 'Me', exact: true }).click();
   await expect(page.getByText('Who sees you')).toBeVisible();
   await page.screenshot({ path: 'test-results/me.png' });
   await expectAccessible(page);
@@ -78,6 +78,9 @@ test('create a circle, invite, receive encrypted positions', async ({ page, requ
   // Settings, places and the help screen too.
   await page.getByRole('button', { name: 'Settings' }).click();
   await expect(page.getByTestId('safety-code')).toHaveText(/\d{5}/);
+  // The admin sees how the server is doing (the e2e server keeps daily backups).
+  await expect(page.getByText('Daily backups')).toBeVisible();
+  await expect(page.getByText(/last one .*, 1 kept/)).toBeVisible();
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Back', exact: true }).click();
   await page.getByRole('button', { name: /Places/ }).first().click();

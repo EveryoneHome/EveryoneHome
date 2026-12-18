@@ -46,6 +46,9 @@ class LogicTest {
         val forged = KeyChain.accept(mapOf(1 to k1), mapOf(2 to fake), mapOf(2 to EhCrypto.seal(fake, 1, "keychain", c, fake)), c)
         assertNull(forged[2])
         assertNull(KeyChain.accept(mapOf(1 to k1), mapOf(2 to k2), emptyMap(), c)[2])
+        // Older keys count only when their link opens to the key we trust.
+        assertTrue(KeyChain.accept(mapOf(2 to k2), mapOf(1 to k1), mapOf(2 to link), c)[1]!!.contentEquals(k1))
+        assertNull(KeyChain.accept(mapOf(2 to k2), mapOf(1 to fake), mapOf(2 to link), c)[1])
     }
 
     @Test

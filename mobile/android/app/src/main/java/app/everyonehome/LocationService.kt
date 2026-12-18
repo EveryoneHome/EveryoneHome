@@ -222,9 +222,10 @@ class LocationService : Service(), LocationListener {
         val (bat, charging) = battery()
         val moving = prev != null && distance(prev.lat, prev.lon, fix.lat, fix.lon) > 80
         val loc = JSONObject()
-            .put("lat", round5(fix.lat)).put("lon", round5(fix.lon))
-            .put("acc", fix.acc.roundToInt())
-            .put("charging", charging)
+        // Without "on the map", the circle gets where you are only as a place
+        // ("At School"), never coordinates.
+        if (store.onMap || store.sos) loc.put("lat", round5(fix.lat)).put("lon", round5(fix.lon)).put("acc", fix.acc.roundToInt())
+        loc.put("charging", charging)
             .put("t", fix.t)
             .put("mode", if (store.sos) "sos" else if (moving) "moving" else "still")
         bat?.let { loc.put("bat", it) }

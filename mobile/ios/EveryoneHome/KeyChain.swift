@@ -4,17 +4,20 @@ import Foundation
 /// The key chain, with the same rules as web/src/lib/keychain.ts: a new
 /// circle key from the server counts only if the key before it vouches for it
 /// (the new key sealed with the old one, purpose "keychain"). Epochs older
-/// than every trusted key only open old data and are taken as they are.
+/// than every trusted key count only when their link opens to the next
+/// trusted key.
 enum KeyChain {
     static func accept(trusted: [Int: Data], candidates: [Int: Data], chain: [Int: String], circleId: String) -> [Int: Data] {
         var out = trusted
         let low = trusted.keys.min() ?? Int.max
-        for e in candidates.keys.sorted() where out[e] == nil {
+        for e in candidates.keys.filter({ $0 < low }).sorted(by: >) {
+            guard let key = candidates[e], let next = out[e + 1], let link = chain[e + 1],
+                  let vouched = try? EhCrypto.open(key: key, purpose: "keychain", circleId: circleId, sealed: link),
+                  vouched == next else { continue }
+            out[e] = key
+        }
+        for e in candidates.keys.sorted() where out[e] == nil && e >= low {
             guard let key = candidates[e] else { continue }
-            if e < low {
-                out[e] = key
-                continue
-            }
             guard let prev = out[e - 1], let link = chain[e],
                   let vouched = try? EhCrypto.open(key: prev, purpose: "keychain", circleId: circleId, sealed: link),
                   vouched == key else { continue }

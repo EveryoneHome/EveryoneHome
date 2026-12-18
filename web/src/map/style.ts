@@ -67,6 +67,24 @@ export const dark = {
   roads_label_major_halo: '#1C1F1E',
   city_label: '#E6EAE8',
   city_label_halo: '#1C1F1E',
+  scrub_a: '#25302A',
+  scrub_b: '#232D27',
+  school: '#2A2D2B',
+  hospital: '#2F2A2A',
+  pedestrian: '#2A2F2D',
+  minor_service: '#2E3331',
+  other: '#2E3331',
+  link: '#3B4240',
+  minor_casing: '#1C1F1E',
+  major_casing_early: '#1C1F1E',
+  major_casing_late: '#1C1F1E',
+  highway_casing_early: '#1C1F1E',
+  highway_casing_late: '#1C1F1E',
+  railway: '#3A403E',
+  boundaries: '#4A5350',
+  subplace_label: '#A9B3AF',
+  subplace_label_halo: '#1C1F1E',
+  ocean_label: '#7FA9A4',
 };
 
 export interface TileInfo {
@@ -83,7 +101,7 @@ export function buildStyle(info: TileInfo, theme: Theme, lang: string, base = ''
   if (info.pmtiles) {
     return {
       version: 8,
-      glyphs: info.glyphs_url || 'https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf',
+      glyphs: info.glyphs_url ? (info.glyphs_url.startsWith('/') ? `${base || location.origin}${info.glyphs_url}` : info.glyphs_url) : 'https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf',
       sources: { base: { type: 'vector', url: `pmtiles://${base || location.origin}/tiles/map.pmtiles`, attribution: '© OpenStreetMap' } },
       layers: layers('base', theme === 'dark' ? dark : light, { lang }),
     };
@@ -100,9 +118,12 @@ export function buildStyle(info: TileInfo, theme: Theme, lang: string, base = ''
         source: 'base',
         paint:
           theme === 'dark'
-            ? { 'raster-saturation': -0.7, 'raster-brightness-min': 0.9, 'raster-brightness-max': 0.12, 'raster-contrast': 0.1, 'raster-opacity': 0.95 }
+            ? // Inverted, nearly grey and low in contrast: a quiet night, not a busy one.
+              { 'raster-saturation': -0.9, 'raster-brightness-min': 0.78, 'raster-brightness-max': 0.1, 'raster-contrast': -0.18, 'raster-opacity': 1 }
             : { 'raster-saturation': -0.45, 'raster-brightness-min': 0.12, 'raster-contrast': -0.08, 'raster-hue-rotate': 8, 'raster-opacity': 0.92 },
       },
+      // A wash of the brand's colour on top: deep teal at night, warm cream by day.
+      { id: 'tint', type: 'background', paint: { 'background-color': theme === 'dark' ? '#123A36' : '#F3E6D2', 'background-opacity': theme === 'dark' ? 0.24 : 0.12 } },
     ],
   };
 }

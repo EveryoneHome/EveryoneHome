@@ -138,13 +138,17 @@ final class Location: NSObject, CLLocationManagerDelegate {
         let charging = UIDevice.current.batteryState == .charging || UIDevice.current.batteryState == .full
         let moving = prev.map { distance($0.lat, $0.lon, fix.lat, fix.lon) > 80 } ?? false
         var loc: [String: Any] = [
-            "lat": (fix.lat * 1e5).rounded() / 1e5,
-            "lon": (fix.lon * 1e5).rounded() / 1e5,
-            "acc": Int(fix.acc.rounded()),
             "charging": charging,
             "t": fix.t,
             "mode": store.sos ? "sos" : (moving ? "moving" : "still"),
         ]
+        // Without "on the map", the circle gets where you are only as a place
+        // ("At School"), never coordinates.
+        if store.onMap || store.sos {
+            loc["lat"] = (fix.lat * 1e5).rounded() / 1e5
+            loc["lon"] = (fix.lon * 1e5).rounded() / 1e5
+            loc["acc"] = Int(fix.acc.rounded())
+        }
         if level >= 0 { loc["bat"] = Int((level * 100).rounded()) }
         if let c = fence.current {
             loc["place"] = c

@@ -135,21 +135,22 @@ var demoNames = map[string][]string{
 
 // build makes one visitor's circle: Marco (the admin) drives, Giulia walks
 // to school, Sara cycles, Nonna Rosa stays home. They move until ctx ends.
-func (d *demoState) build(ctx context.Context, server string) (admin, nonna *sim.Client, err error) {
+func (d *demoState) build(ctx context.Context, server string) (admin, nonna *sim.Client, story *demoStory, err error) {
 	code := store.RandomToken()[:20]
 	if err := d.st.AddSetupCode(ctx, code); err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	admin, err = sim.Setup(ctx, server, code, d.names[0], "Marco")
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
+	story = &demoStory{}
 	var places []sim.Place
 	for i, p := range demoPlaces {
 		p.Name = d.names[i+1]
 		pl, err := admin.AddPlace(ctx, p)
 		if err != nil {
-			return admin, nonna, err
+			return admin, nonna, story, err
 		}
 		places = append(places, pl)
 	}
@@ -168,15 +169,15 @@ func (d *demoState) build(ctx context.Context, server string) (admin, nonna *sim
 	for _, p := range people {
 		link, err := admin.NewInvite(ctx, "member", d.names[0])
 		if err != nil {
-			return admin, nonna, err
+			return admin, nonna, story, err
 		}
 		inv, err := sim.ParseInvite(link)
 		if err != nil {
-			return admin, nonna, err
+			return admin, nonna, story, err
 		}
 		cl, err := sim.Join(ctx, inv, p.name, p.emoji)
 		if err != nil {
-			return admin, nonna, err
+			return admin, nonna, story, err
 		}
 		if p.name == "Nonna Rosa" {
 			nonna = cl
@@ -184,6 +185,10 @@ func (d *demoState) build(ctx context.Context, server string) (admin, nonna *sim
 		}
 		w := &sim.Walker{C: cl, Places: places, Speed: d.speed, Pace: p.pace, Log: d.log}
 		w.Start(places[p.start])
+		if p.name == "Giulia" {
+			w.Go = make(chan sim.Place, 1)
+			story.giulia, story.home = w.Go, places[0]
+		}
 		if p.walks {
 			walkers = append(walkers, w)
 		} else {
@@ -201,12 +206,19 @@ func (d *demoState) build(ctx context.Context, server string) (admin, nonna *sim
 			w.Run(ctx)
 		}(i, w)
 	}
-	return admin, nonna, nil
+	return admin, nonna, story, nil
+}
+
+// demoStory: what happens on its own in a visitor's first minutes, so the
+// demo shows the calm notes without waiting for the simulation to wander.
+type demoStory struct {
+	giulia chan sim.Place
+	home   sim.Place
 }
 
 // greet: a little after the visitor joins, Nonna Rosa asks how they are,
 // so they see a gentle note and can answer it with one tap.
-func (d *demoState) greet(ctx context.Context, circleID string, nonna *sim.Client) {
+func (d *demoState) greet(ctx context.Context, circleID string, nonna *sim.Client, story *demoStory) {
 	if nonna == nil {
 		return
 	}
@@ -232,14 +244,34 @@ func (d *demoState) greet(ctx context.Context, circleID string, nonna *sim.Clien
 			if known[m.ID] {
 				continue
 			}
-			select {
-			case <-ctx.Done():
+			// 20 s: Giulia heads home ("on my way"), then walks there.
+			// 40 s: Nonna asks the visitor how they are.
+			// 2 min: Nonna says she's okay.
+			if !wait(ctx, 20*time.Second) {
 				return
-			case <-time.After(40 * time.Second):
+			}
+			if story != nil && story.giulia != nil {
+				story.giulia <- story.home
+			}
+			if !wait(ctx, 20*time.Second) {
+				return
 			}
 			_ = nonna.Event(ctx, "ping", sim.EventBody{Type: "ping", Target: m.ID, T: time.Now().Unix()})
+			if !wait(ctx, 80*time.Second) {
+				return
+			}
+			_ = nonna.Event(ctx, "alert", sim.EventBody{Type: "okay", T: time.Now().Unix()})
 			return
 		}
+	}
+}
+
+func wait(ctx context.Context, d time.Duration) bool {
+	select {
+	case <-ctx.Done():
+		return false
+	case <-time.After(d):
+		return true
 	}
 }
 
@@ -294,13 +326,13 @@ func (d *demoState) invite(w http.ResponseWriter, r *http.Request) {
 	d.mu.Unlock()
 
 	life, end := context.WithTimeout(d.ctx, d.stay)
-	admin, nonna, err := d.build(life, server)
+	admin, nonna, story, err := d.build(life, server)
 	var link string
 	if err == nil {
 		link, err = admin.NewInvite(life, "member", d.names[0])
 	}
 	if err == nil {
-		go d.greet(life, admin.Creds.CircleID, nonna)
+		go d.greet(life, admin.Creds.CircleID, nonna, story)
 	}
 	go func() {
 		<-life.Done()

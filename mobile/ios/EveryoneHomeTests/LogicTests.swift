@@ -1,3 +1,4 @@
+import EveryoneHomeCrypto
 import XCTest
 @testable import EveryoneHome
 
@@ -46,5 +47,16 @@ final class LogicTests: XCTestCase {
         let s = try JSONDecoder().decode(Session.self, from: Data(json.utf8))
         XCTAssertEqual(s.circleId, "c_x")
         XCTAssertEqual(s.key?.count, 32)
+    }
+
+    func testKeyChainTakesOnlyChainedKeys() throws {
+        let c = "c_test"
+        let k1 = EhCrypto.newCircleKey(), k2 = EhCrypto.newCircleKey(), fake = EhCrypto.newCircleKey()
+        let link = try EhCrypto.seal(key: k1, epoch: 1, purpose: "keychain", circleId: c, plaintext: k2)
+        XCTAssertEqual(KeyChain.accept(trusted: [1: k1], candidates: [2: k2], chain: [2: link], circleId: c)[2], k2)
+        XCTAssertNil(KeyChain.accept(trusted: [1: k1], candidates: [2: fake], chain: [2: link], circleId: c)[2])
+        // Older keys too: only when their link opens to the key we trust.
+        XCTAssertEqual(KeyChain.accept(trusted: [2: k2], candidates: [1: k1], chain: [2: link], circleId: c)[1], k1)
+        XCTAssertNil(KeyChain.accept(trusted: [2: k2], candidates: [1: fake], chain: [2: link], circleId: c)[1])
     }
 }

@@ -21,9 +21,14 @@ func TestOnlyChainedKeysAreAccepted(t *testing.T) {
 		return v
 	}
 	k3 := ehcrypto.NewKey()
+	// A made-up older key, with a link it sealed itself, stays out.
+	s.acceptKeys(dk, map[string]string{"1": w(fake, 1)}, map[string]string{"2": link(fake, fake, 1)})
+	if s.Cfg.Keys["1"] != "" {
+		t.Fatal("made-up older key accepted")
+	}
 	s.acceptKeys(dk,
 		map[string]string{"1": w(k1, 1), "3": w(fake, 3)},
-		map[string]string{"3": link(fake, fake, 3)}, // the server can't seal with k2
+		map[string]string{"2": link(k1, k2, 1), "3": link(fake, fake, 3)}, // the server can't seal with k2
 	)
 	if s.Cfg.Keys["3"] != "" {
 		t.Fatal("made-up key accepted")

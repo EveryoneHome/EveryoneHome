@@ -228,6 +228,8 @@ paths:
     get: { summary: Events after an id (kept 7 days), responses: { "200": { description: OK } } }
   /stream:
     get: { summary: "Server-Sent Events: location, member, place, event, key, ...", responses: { "200": { description: text/event-stream } } }
+  /server:
+    get: { summary: "Admin: server health (version, newest release, database size, free disk, last daily backup). Nothing about people.", responses: { "200": { description: OK } } }
   /telegram:
     get: { summary: Telegram status of the circle, responses: { "200": { description: OK } } }
     put: { summary: "Admin: set the circle's bot token; returns a link to add it to a group", responses: { "200": { description: OK } } }

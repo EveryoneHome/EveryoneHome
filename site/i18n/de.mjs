@@ -5,7 +5,7 @@ export default {
     title: 'EveryoneHome: wissen, dass deine Liebsten gut angekommen sind',
     description: 'Kostenlos, Open Source und Ende-zu-Ende-verschlüsselt. Teile, wo du bist, mit den Menschen, die dir wichtig sind, auf deinem eigenen Server. Niemand sonst kann es lesen, nicht einmal der Server.',
   },
-  nav: { how: 'So geht’s', privacy: 'Datenschutz', install: 'Installieren', download: 'Apps', press: 'Presse', github: 'GitHub' },
+  nav: { how: 'So geht’s', privacy: 'Datenschutz', install: 'Installieren', download: 'Apps', press: 'Presse', github: 'GitHub', discord: 'Discord' },
   hero: {
     eyebrow: 'Kostenlos · Open Source · Selbst gehostet',
     title: 'Wissen, dass alle<br>gut zu Hause sind.',
@@ -42,7 +42,7 @@ export default {
   features: {
     title: 'Alles, was ein Kreis braucht, und nicht mehr',
     items: [
-      ['map', 'Eine Karte wie zu Hause', 'Ein warmer, eigener Kartenstil. Mit deiner eigenen Kartendatei funktioniert sie ganz ohne große Anbieter.'],
+      ['map', 'Die Karte, nur wenn du willst', 'Neue Leute starten nur mit Ankunftshinweisen. Jede Person entscheidet selbst, ob und wann sie sich auf der Karte zeigt, in einem warmen eigenen Stil, der ohne große Kartenanbieter auskommt.'],
       ['places', 'Orte und Ankünfte', 'Benachrichtigungen bei Ankunft und Abfahrt, berechnet auf jedem Handy. Der Server erfährt nie, wo deine Orte sind.'],
       ['sos', 'SOS, wenn es darauf ankommt', 'Gedrückt halten, und alle wissen es sofort, mit deiner Live-Position, bis du sagst, dass alles gut ist.'],
       ['simple', 'Einfacher Modus', 'Große Schrift und große Knöpfe: wer wo ist, „Mir geht es gut“, „Um Hilfe bitten“, „Anrufen“. Ideal für Großeltern.'],
@@ -123,6 +123,7 @@ export default {
       ['Verbraucht es viel Akku?', 'Es teilt nur, wenn du dich spürbar bewegst, und Ankünfte werden auf dem Handy berechnet. Manche Android-Handys stoppen Apps im Hintergrund: Stell die Akkunutzung von EveryoneHome auf „Uneingeschränkt“.'],
     ],
   },
+  community: { label: 'Community', footer: 'Sprich mit uns auf Discord', band: 'Fragen, Ideen, Hilfe mit deinem Server? Sag hallo auf Discord →' },
   footer: {
     tagline: 'Mit Sorgfalt gemacht, für Menschen, die sich sorgen.',
     license: 'Open Source unter AGPL-3.0.',

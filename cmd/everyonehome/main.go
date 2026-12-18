@@ -52,12 +52,14 @@ var commands = map[string]func(args []string) error{
 	"serve":       func([]string) error { return serve(config.FromEnv()) },
 	"healthcheck": func([]string) error { return healthcheck(config.FromEnv()) },
 	"admin":       admin,
+	"map":         mapCmd,
 }
 
 const usage = `Usage: everyonehome <command>
 
   serve        run the server (default)
-  admin        setup-code | backup <file> | stats
+  admin        setup-code | backup <file> | restore <file> | recovery-link | stats
+  map fonts    download the map's label fonts, for a map with no outside requests
   demo         run a demo server with a simulated circle that moves around
   simulate     move simulated people in a circle you invited them to
   mcp          a local MCP server for your assistant (decrypts on your computer)
@@ -65,7 +67,9 @@ const usage = `Usage: everyonehome <command>
   version      print the version
 
 Settings come from the environment: EH_ADDR (:8080), EH_DATA_DIR (./data),
-EH_PUBLIC_URL, EH_TILES_URL, EH_PMTILES, EH_EVENT_DAYS (7), EH_TRUST_PROXY.
+EH_PUBLIC_URL, EH_TILES_URL, EH_PMTILES, EH_FONTS_DIR, EH_EVENT_DAYS (7),
+EH_BACKUP_KEEP (7 daily backups in <data>/backups; 0 = off), EH_UPDATE_CHECK
+(off = never ask GitHub for new releases), EH_TRUST_PROXY.
 `
 
 func healthcheck(c config.Config) error {
@@ -208,7 +212,13 @@ var backgroundHooks []func(context.Context, *api.Server)
 func admin(args []string) error {
 	c := config.FromEnv()
 	if len(args) == 0 {
-		return fmt.Errorf("admin needs a subcommand: setup-code, recovery-link [circle-id], backup <file>, stats")
+		return fmt.Errorf("admin needs a subcommand: setup-code, recovery-link [circle-id], backup <file>, restore <file>, stats")
+	}
+	if args[0] == "restore" {
+		if len(args) < 2 {
+			return fmt.Errorf("usage: everyonehome admin restore <file>   (stop the server first)")
+		}
+		return restore(c, args[1])
 	}
 	st, err := openStore(c)
 	if err != nil {

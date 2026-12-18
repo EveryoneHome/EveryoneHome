@@ -7,7 +7,7 @@ maplibregl.setWorkerUrl(workerUrl);
 import { Protocol } from 'pmtiles';
 import { useEffect, useRef } from 'react';
 import { getLang } from '../i18n';
-import type { Person, Place } from '../lib/state';
+import { hasCoords, type Person, type Place } from '../lib/state';
 import { buildStyle, type Theme, type TileInfo } from './style';
 
 let protocolAdded = false;
@@ -24,6 +24,9 @@ export interface MapProps {
   draft?: { lat: number; lon: number; r: number } | null;
   /** Moves the map there whenever n changes (a found address, "where I am"). */
   focus?: { lat: number; lon: number; n: number } | null;
+  /** Changes when the layout over the map changes (the people panel opens or
+   * folds): the map draws itself again, so no part of it is left blank. */
+  layout?: string | number | boolean;
   large?: boolean;
 }
 
@@ -90,7 +93,8 @@ export function MapView(p: MapProps) {
     const seen = new Set<string>();
     const size = cur.large ? 64 : 46;
     for (const person of cur.people) {
-      if (!person.loc) continue;
+      const loc = person.loc;
+      if (!hasCoords(loc)) continue;
       seen.add(person.id);
       let mk = markers.current.get(person.id);
       if (!mk) {
@@ -100,7 +104,7 @@ export function MapView(p: MapProps) {
           ev.stopPropagation();
           props.current.onPick?.(person.id);
         });
-        mk = new maplibregl.Marker({ element: b }).setLngLat([person.loc.lon, person.loc.lat]).addTo(m);
+        mk = new maplibregl.Marker({ element: b }).setLngLat([loc.lon, loc.lat]).addTo(m);
         markers.current.set(person.id, mk);
       }
       const marker: Marker = mk;
@@ -112,7 +116,7 @@ export function MapView(p: MapProps) {
       b.classList.toggle('pin-sos', !!cur.sos?.includes(person.id));
       b.classList.toggle('pin-me', person.me);
       b.classList.toggle('pin-stale', !!person.updatedAt && Date.now() / 1000 - person.updatedAt > 3600);
-      marker.setLngLat([person.loc.lon, person.loc.lat]);
+      marker.setLngLat([loc.lon, loc.lat]);
     }
     for (const [id, mk] of markers.current) {
       if (!seen.has(id)) {
@@ -140,7 +144,7 @@ export function MapView(p: MapProps) {
       type: 'FeatureCollection',
       features: areas.map((a) => ({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [circlePolygon(a.lat, a.lon, a.r)] } })),
     });
-    const pts = cur.people.filter((x) => x.loc).map((x) => [x.loc!.lon, x.loc!.lat] as [number, number]);
+    const pts = cur.people.filter((x) => hasCoords(x.loc)).map((x) => [x.loc!.lon!, x.loc!.lat!] as [number, number]);
     if (!fitted.current && (pts.length || cur.places.length)) {
       fitted.current = true;
       const all = pts.length ? pts : cur.places.map((pl) => [pl.lon, pl.lat] as [number, number]);
@@ -155,7 +159,7 @@ export function MapView(p: MapProps) {
   useEffect(() => {
     const m = map.current;
     const sel = p.people.find((x) => x.id === p.selected);
-    if (m && sel?.loc) m.easeTo({ center: [sel.loc.lon, sel.loc.lat], zoom: Math.max(m.getZoom(), 14), padding: { bottom: 320 } as maplibregl.PaddingOptions, duration: 600 });
+    if (m && sel && hasCoords(sel.loc)) m.easeTo({ center: [sel.loc.lon, sel.loc.lat], zoom: Math.max(m.getZoom(), 14), padding: { bottom: 320 } as maplibregl.PaddingOptions, duration: 600 });
   }, [p.selected, p.people]);
 
   useEffect(() => {
@@ -167,6 +171,27 @@ export function MapView(p: MapProps) {
     m.easeTo({ center: [f.lon, f.lat], zoom: Math.max(m.getZoom(), 15), duration: 500 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.focus?.n]);
+
+  useEffect(() => {
+    const m = map.current;
+    if (!m) return;
+    m.resize();
+    m.triggerRepaint();
+    const t = window.setTimeout(() => m.triggerRepaint(), 350);
+    return () => window.clearTimeout(t);
+  }, [p.layout]);
+
+  // Redraw when the box changes size (rotation, panels, browser bars).
+  useEffect(() => {
+    const node = el.current;
+    if (!node || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => {
+      map.current?.resize();
+      map.current?.triggerRepaint();
+    });
+    ro.observe(node);
+    return () => ro.disconnect();
+  }, []);
 
   return <div ref={el} className="map" role="region" aria-label="Map" />;
 }

@@ -45,6 +45,7 @@ class Bridge(private val activity: MainActivity) {
             }
             "sharing" -> {
                 val paused = m.optBoolean("paused")
+                store.onMap = m.optBoolean("onMap", false)
                 store.pausedUntil = if (!paused) 0 else if (store.pausedUntil != 0L) store.pausedUntil else -1
                 LocationService.start(activity)
             }

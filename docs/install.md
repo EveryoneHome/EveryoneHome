@@ -84,7 +84,10 @@ the recovery code, and the server never sees the code.
 | `EH_PMTILES` | `data/map.pmtiles` if present | your own map file (see below) |
 | `EH_TILES_URL` | OpenStreetMap | another tile server (`{z}/{x}/{y}`) |
 | `EH_GEOCODER_URL` | `https://photon.komoot.io/api` | address search for places (Photon API). The app asks it directly, so your server never sees addresses; `off` hides the search |
+| `EH_FONTS_DIR` | `data/fonts` if present | the map's label fonts (see below) |
 | `EH_EVENT_DAYS` | `7` | how long arrivals and check-ins are kept |
+| `EH_BACKUP_KEEP` | `7` | daily backups kept in `data/backups`; `0` turns them off |
+| `EH_UPDATE_CHECK` | on | once a day, ask GitHub for the newest release (shown to circle admins under Settings → Server); `off` never asks |
 | `EH_TRUST_PROXY` | | set to `1` behind a reverse proxy (real client IPs for rate limits) |
 | `EH_SETUP_CODE` | | a fixed setup code (automation, tests) |
 
@@ -102,13 +105,32 @@ pmtiles extract https://build.protomaps.com/20261201.pmtiles data/map.pmtiles \
 ```
 
 EveryoneHome serves it at `/tiles/map.pmtiles` with its own warm light and dark
-styles. No other server is contacted.
+styles. The street names need a small set of fonts; download them once and the
+map contacts no other server at all:
+
+```sh
+everyonehome map fonts        # saves them in data/fonts (about 60 MB)
+```
+
+Settings → Server tells circle admins where the map comes from.
 
 ## Backups
+
+The server keeps a backup of its database every day in `data/backups`, the
+newest seven (`EH_BACKUP_KEEP`). Copy that folder somewhere else now and then.
+A backup by hand, any time:
 
 ```sh
 everyonehome admin backup /backups/everyonehome-$(date +%F).db
 ```
+
+To restore, stop the server and run:
+
+```sh
+everyonehome admin restore data/backups/everyonehome-2026-12-18.db
+```
+
+The database it replaces is kept next to it as `everyonehome.db.before-restore-…`.
 
 The backup is a copy of the database: everything personal in it is encrypted
 with your circle's key, which the server never had. Members can also export an

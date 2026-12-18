@@ -3,14 +3,17 @@ import { t } from '../i18n';
 import { Avatar, Button, Card, Chip, Icon } from '../components/ui';
 import { isNative, nativePlatform, onNative, toNative, type FromNative } from '../lib/native';
 import type { Prefs } from '../lib/session';
-import type { Circle, CircleView } from '../lib/state';
+import { onMapOf, type Circle, type CircleView } from '../lib/state';
 import { statusOf } from '../lib/status';
+import { dismissSuggestion, loadDiary, loadDismissed, suggestPlaces } from '../lib/suggest';
 
 export function MeTab({ circle, view, prefs, setPrefs }: { circle: Circle; view: CircleView; prefs: Prefs; setPrefs: (p: Prefs) => void }) {
   const me = view.me!;
   const paused = circle.isPaused(me);
   const [sent, setSent] = useState(false);
   const [onWaySent, setOnWaySent] = useState(false);
+  // The box follows the tap right away; the circle catches up a moment later.
+  const [mapWant, setMapWant] = useState<boolean | null>(null);
   const others = view.people.filter((p) => !p.me);
   const looked = useMemo(() => {
     const start = new Date();
@@ -19,6 +22,16 @@ export function MeTab({ circle, view, prefs, setPrefs }: { circle: Circle; view:
     for (const e of view.events) if (e.type === 'seen' && e.target === me.id && e.at >= start.getTime() / 1000) counts.set(e.memberId, (counts.get(e.memberId) ?? 0) + 1);
     return [...counts.entries()].map(([id, n]) => ({ name: view.people.find((p) => p.id === id)?.profile.name ?? '…', n }));
   }, [view.events, view.people, me.id]);
+
+  // A gentle idea, worked out on this device from its own diary.
+  const [skip, setSkip] = useState(0);
+  const idea = useMemo(
+    () => (me.role === 'viewer' ? undefined : suggestPlaces(loadDiary(), view.places, loadDismissed())[0]),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [view.places, me.role, skip],
+  );
+  const [ideaName, setIdeaName] = useState('');
+  useEffect(() => setIdeaName(idea ? (idea.kind === 'home' ? t('placeHome') : t('suggestDayName')) : ''), [idea?.lat, idea?.lon, idea?.kind]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pauseUntil = (kind: '1h' | 'tonight' | 'forever') => {
     const now = new Date();
@@ -69,6 +82,63 @@ export function MeTab({ circle, view, prefs, setPrefs }: { circle: Circle; view:
           >
             <Icon name={onWaySent ? 'check' : 'home'} /> {onWaySent ? t('meSent') : t('meOnWay')}
           </Button>
+        )}
+        {me.role !== 'viewer' && (
+          <Card>
+            <label className="row" style={{ minHeight: 44, alignItems: 'flex-start' }}>
+              <input
+                type="checkbox"
+                checked={mapWant ?? onMapOf(me)}
+                onChange={async (e) => {
+                  const on = e.target.checked;
+                  setMapWant(on);
+                  try {
+                    await circle.setOnMap(on);
+                  } finally {
+                    setMapWant(null);
+                  }
+                }}
+                style={{ width: 24, height: 24, accentColor: 'var(--teal)', marginTop: 2 }}
+              />
+              <span className="grow">
+                <strong>{t('onMapTitle')}</strong>
+                <span className="tiny" style={{ display: 'block' }}>
+                  {mapWant ?? onMapOf(me) ? t('onMapOnHelp') : t('onMapOffHelp')}
+                </span>
+              </span>
+            </label>
+          </Card>
+        )}
+        {idea && !paused && (
+          <Card>
+            <div className="stack">
+              <span style={{ fontWeight: 600 }}>{idea.kind === 'home' ? t('suggestHome') : t('suggestDay')}</span>
+              <span className="small muted">{t('suggestWhy', { n: idea.days })}</span>
+              <input className="input" aria-label={t('placeName')} value={ideaName} onChange={(e) => setIdeaName(e.target.value)} />
+              <div className="row">
+                <Button
+                  className="grow"
+                  disabled={!ideaName.trim()}
+                  onClick={async () => {
+                    await circle.savePlace({ name: ideaName.trim(), lat: idea.lat, lon: idea.lon, r: 150, icon: idea.kind === 'home' ? 'home' : 'pin' });
+                    await circle.load();
+                    setSkip((n) => n + 1);
+                  }}
+                >
+                  <Icon name="plus" /> {t('suggestAdd')}
+                </Button>
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    dismissSuggestion(idea);
+                    setSkip((n) => n + 1);
+                  }}
+                >
+                  {t('suggestNotNow')}
+                </Button>
+              </div>
+            </div>
+          </Card>
         )}
         {me.role !== 'viewer' && (
           <Card tone="teal">

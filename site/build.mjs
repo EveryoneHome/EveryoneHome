@@ -9,6 +9,9 @@ import { fileURLToPath } from 'node:url';
 import en from './i18n/en.mjs';
 import it from './i18n/it.mjs';
 import de from './i18n/de.mjs';
+import pagesEn from './i18n/pages-en.mjs';
+import pagesIt from './i18n/pages-it.mjs';
+import pagesDe from './i18n/pages-de.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
@@ -37,7 +40,8 @@ const copy = (l) => {
     privacyPage: { ...l.privacyPage, items: l.privacyPage.items.map((p, i) => (i === 1 ? item : p)) },
   };
 };
-const langs = [en, it, de].map(copy);
+const withPages = (l, p) => ({ ...l, ...p, nav: { ...l.nav, ...p.nav } });
+const langs = [withPages(en, pagesEn), withPages(it, pagesIt), withPages(de, pagesDe)].map(copy);
 const repo = cfg.repo;
 const blob = (p) => `${repo}/blob/main/${p}`;
 const tree = (p) => `${repo}/tree/main/${p}`;
@@ -92,6 +96,9 @@ const icons = {
   phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
   browser: '<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 9h18M6.5 6.8h.01M9 6.8h.01"/>',
 };
+// Small inline icon for links (Discord and friends), like OpenTodo's site.
+const chatIcon = `<svg class="licon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/><path d="M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1"/></svg>`;
+
 const icon = (n) => `<span class="ficon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${icons[n] ?? icons.places}</svg></span>`;
 
 const avatar = (glyph, i, cls = '') => `<span class="av ${cls}" style="--c:${palette[[3, 1, 2, 0][i % 4]]}">${esc(glyph)}</span>`;
@@ -138,8 +145,9 @@ const header = (l, path) => `<a class="skip" href="#main">${l.lang === 'it' ? 'V
   <nav aria-label="Main">
     <a href="${prefix(l)}#how">${esc(l.nav.how)}</a>
     <a href="${prefix(l)}#privacy">${esc(l.nav.privacy)}</a>
-    <a href="${prefix(l)}#install">${esc(l.nav.install)}</a>
+    <a href="${prefix(l)}try/">${esc(l.nav.try)}</a>
     <a href="${prefix(l)}#apps">${esc(l.nav.download)}</a>
+    ${cfg.discord ? `<a href="${esc(cfg.discord)}">${esc(l.nav.discord)}</a>` : ''}
     <a href="${repo}">${esc(l.nav.github)}</a>
   </nav>
   <nav class="langs" aria-label="Language">${langs.map((x) => `<a href="${prefix(x)}${path}" hreflang="${x.lang}" lang="${x.lang}"${x.lang === l.lang ? ' aria-current="true"' : ''}>${x.lang.toUpperCase()}</a>`).join('')}</nav>
@@ -149,11 +157,15 @@ const footer = (l) => `<footer class="foot"><div class="wrap">
   <div><a class="brand" href="${prefix(l)}">${logo(28)}<span>EveryoneHome</span></a><p>${esc(l.footer.tagline)}</p></div>
   <div class="links">
     <a href="${prefix(l)}guide/">${esc(l.guide.title)}</a>
+    <a href="${prefix(l)}try/">${esc(l.tryPage.title)}</a>
+    <a href="${prefix(l)}compare/">${esc(l.nav.compare)}</a>
+    <a href="${prefix(l)}who/">${esc(l.nav.who)}</a>
     <a href="${prefix(l)}invited/">${esc(l.invited.eyebrow)}</a>
     <a href="${prefix(l)}press/">${esc(l.nav.press)}</a>
     <a href="${prefix(l)}privacy/">${esc(l.nav.privacy)}</a>
     <a href="${repo}">GitHub</a>
   </div>
+  ${cfg.discord ? `<nav class="foot-community" aria-label="${esc(l.community.label)}"><a href="${esc(cfg.discord)}" data-discord>${chatIcon}${esc(l.community.footer)}</a></nav>` : ''}
   <p class="small">${esc(l.footer.license)} ${esc(l.footer.noTrackers)}</p>
 </div></footer>`;
 
@@ -183,6 +195,7 @@ ${news ? `<section class="early-band" aria-labelledby="early-title"><div class="
   <div>
     ${newsForm(l, 'band-email')}
     <p class="small">${esc(l.updates.bandPrivacy.replace('{name}', news.name))} <a href="#updates">${esc(l.updates.more)}</a></p>
+    ${cfg.discord ? `<p class="small band-discord"><a href="${esc(cfg.discord)}" data-discord>${chatIcon}${esc(l.community.band)}</a></p>` : ''}
   </div>
 </div></section>
 ` : ''}<section class="hero"><div class="wrap hero-grid">
@@ -224,6 +237,7 @@ ${news ? `<section class="early-band" aria-labelledby="early-title"><div class="
     <thead><tr>${l.compare.cols.map((c, i) => (i === 0 ? '<td></td>' : `<th scope="col"${i === 1 ? ' class="us"' : ''}>${esc(c)}</th>`)).join('')}</tr></thead>
     <tbody>${l.compare.rows.map((r) => `<tr><th scope="row">${esc(r[0])}</th><td class="us">${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody>
   </table></div>
+  <p class="links-row"><a href="${prefix(l)}compare/">${esc(l.comparePage.title)} →</a><a href="${prefix(l)}who/">${esc(l.whoPage.title)} →</a></p>
 </div></section>
 
 <section id="install"><div class="wrap">
@@ -234,7 +248,7 @@ ${news ? `<section class="early-band" aria-labelledby="early-title"><div class="
   -v everyonehome:/data ${esc(cfg.image)}</code></pre>
   <h3>${esc(l.install.platforms)}</h3>
   <ul class="platforms">${platforms.map(([n, p]) => `<li><a href="${tree(p)}">${esc(n)}</a></li>`).join('')}</ul>
-  <p class="links-row"><a href="${blob('docs/install.md')}">${esc(l.install.guide)} →</a></p>
+  <p class="links-row"><a href="${prefix(l)}try/">${esc(l.tryPage.title)} →</a><a href="${blob('docs/install.md')}">${esc(l.install.guide)} →</a></p>
 </div></section>
 
 <section id="apps" class="soft"><div class="wrap">
@@ -373,12 +387,52 @@ function zip(files) {
   return Buffer.concat([...parts, cd, end]);
 }
 
+
+// A line starting with "$ " is a command, "> " a tip; everything else is text.
+const para = (s) => (s.startsWith('$ ') ? `<pre class="code" tabindex="0"><code>${esc(s.slice(2).replace('{image}', cfg.image))}</code></pre>` : s.startsWith('> ') ? `<p class="tip">${esc(s.slice(2))}</p>` : `<p>${esc(s)}</p>`);
+
+const tryPage = (l) => {
+  const g = l.tryPage;
+  return page(l, 'try/', `${g.meta} · EveryoneHome`, g.lead, `
+<section class="hero small-hero"><div class="wrap narrow-wrap"><h1>${esc(g.title)}</h1><p class="lead">${esc(g.lead)}</p>
+  <p class="ctas"><a class="btn ghost" href="${demoHref}">${esc(l.hero.ctaDemo)}</a></p></div></section>
+<section><div class="wrap narrow-wrap">
+  ${g.sections.map(([t, ps], i) => `<h2 id="s${i + 1}">${esc(t)}</h2>${ps.map(para).join('')}`).join('\n  ')}
+  <p class="links-row"><a href="${blob('docs/install.md')}">${esc(l.install.guide)} →</a></p>
+</div></section>`);
+};
+
+const comparePage = (l) => {
+  const g = l.comparePage;
+  return page(l, 'compare/', `${g.meta}`, g.lead, `
+<section class="hero small-hero"><div class="wrap narrow-wrap"><h1>${esc(g.title)}</h1><p class="lead">${esc(g.lead)}</p></div></section>
+<section><div class="wrap">
+  <div class="table-wrap" tabindex="0" role="region" aria-label="${esc(g.title)}"><table class="compare wide">
+    <thead><tr>${g.cols.map((c, i) => (i === 0 ? '<td></td>' : `<th scope="col"${i === 1 ? ' class="us"' : ''}>${esc(c)}</th>`)).join('')}</tr></thead>
+    <tbody>${g.rows.map((r) => `<tr><th scope="row">${esc(r[0])}</th>${r.slice(1).map((c, i) => `<td${i === 0 ? ' class="us"' : ''}>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody>
+  </table></div>
+  <div class="grid3 notes">${g.notes.map(([t, d]) => `<div class="card"><h3>${esc(t)}</h3><p>${esc(d)}</p></div>`).join('')}</div>
+</div></section>`);
+};
+
+const whoPage = (l) => {
+  const g = l.whoPage;
+  const faces = ['places', 'globe', 'simple', 'key', 'map'];
+  return page(l, 'who/', `${g.meta} · EveryoneHome`, g.lead, `
+<section class="hero small-hero"><div class="wrap narrow-wrap"><h1>${esc(g.title)}</h1><p class="lead">${esc(g.lead)}</p></div></section>
+<section><div class="wrap narrow-wrap stories">
+  ${g.stories.map(([t, d], i) => `<article class="story">${icon(faces[i % faces.length])}<div><h2>${esc(t)}</h2><p>${esc(d)}</p></div></article>`).join('\n  ')}
+  <p class="lead">${esc(g.closing)}</p>
+  <p class="ctas"><a class="btn" href="${demoHref}">${esc(l.hero.ctaDemo)}</a><a class="btn ghost" href="${prefix(l)}try/">${esc(l.tryPage.title)}</a></p>
+</div></section>`);
+};
+
 export function build() {
   rmSync(out, { recursive: true, force: true });
   const pages = [];
   for (const l of langs) {
     const base = l.lang === 'en' ? '' : `${l.lang}/`;
-    pages.push([`${base}index.html`, home(l)], [`${base}invited/index.html`, invited(l)], [`${base}press/index.html`, press(l)], [`${base}privacy/index.html`, privacyPage(l)], [`${base}guide/index.html`, guide(l)]);
+    pages.push([`${base}index.html`, home(l)], [`${base}invited/index.html`, invited(l)], [`${base}press/index.html`, press(l)], [`${base}privacy/index.html`, privacyPage(l)], [`${base}guide/index.html`, guide(l)], [`${base}try/index.html`, tryPage(l)], [`${base}compare/index.html`, comparePage(l)], [`${base}who/index.html`, whoPage(l)]);
   }
   for (const [rel, html] of pages) {
     const text = html.replace(/<[^>]+>/g, ' ');
@@ -405,7 +459,7 @@ export function build() {
   if (existsSync(shotsDir)) for (const f of readdirSync(shotsDir)) kit.push([`everyonehome/images/${f}`, readFileSync(join(shotsDir, f))]);
   for (const l of langs) kit.push([`everyonehome/about-${l.lang}.txt`, Buffer.from(`EveryoneHome\n\n${l.press.short}\n\n${l.press.about}\n\n${repo}\n`)]);
   writeFileSync(join(out, 'assets/brand/everyonehome-press-kit.zip'), zip(kit));
-  write('404.html', page(en, '', 'Not found · EveryoneHome', '', `<section class="hero small-hero"><div class="wrap narrow-wrap"><h1>This page wandered off.</h1><p class="lead"><a href="/">Back home →</a></p></div></section>`));
+  write('404.html', page(langs[0], '', 'Not found · EveryoneHome', '', `<section class="hero small-hero"><div class="wrap narrow-wrap"><h1>This page wandered off.</h1><p class="lead"><a href="/">Back home →</a></p></div></section>`));
   write('robots.txt', 'User-agent: *\nAllow: /\n');
   return pages.length;
 }

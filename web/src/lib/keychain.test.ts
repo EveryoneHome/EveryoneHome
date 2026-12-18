@@ -12,8 +12,11 @@ describe('key chain', () => {
     expect(await acceptKeys({ 1: k1 }, { 2: fake, 3: k3 }, chain, 'c')).toEqual({ 1: k1 });
     // No chain, no new key.
     expect(await acceptKeys({ 1: k1 }, { 2: k2 }, undefined, 'c')).toEqual({ 1: k1 });
-    // Keys from before this device joined only open old data: taken as they are.
-    expect(await acceptKeys({ 2: k2 }, { 1: k1 }, {}, 'c')).toEqual({ 1: k1, 2: k2 });
+    // Keys from before this device joined count when their link opens to the key we trust.
+    expect(await acceptKeys({ 3: k3 }, { 1: k1, 2: k2 }, chain, 'c')).toEqual({ 1: k1, 2: k2, 3: k3 });
+    // A made-up old key is dropped: otherwise the server could write "old" content of its own.
+    expect(await acceptKeys({ 2: k2 }, { 1: fake }, chain, 'c')).toEqual({ 2: k2 });
+    expect(await acceptKeys({ 2: k2 }, { 1: k1 }, {}, 'c')).toEqual({ 2: k2 });
     // The link must be for this circle.
     expect(await acceptKeys({ 1: k1 }, { 2: k2 }, { 2: await chainLink(k1, 1, k2, 'other') }, 'c')).toEqual({ 1: k1 });
   });

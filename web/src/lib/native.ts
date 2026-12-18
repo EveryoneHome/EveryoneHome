@@ -7,7 +7,7 @@ export type ToNative =
   | { type: 'signout' }
   | { type: 'places'; places: { id: string; name: string; lat: number; lon: number; r: number }[] }
   | { type: 'people'; people: Record<string, string>; lang: string }
-  | { type: 'sharing'; paused: boolean }
+  | { type: 'sharing'; paused: boolean; onMap?: boolean }
   | { type: 'scan' }
   | { type: 'sos'; active: boolean }
   | { type: 'requestLocation' }
