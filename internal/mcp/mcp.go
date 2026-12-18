@@ -482,7 +482,8 @@ func (s *Server) call(ctx context.Context, name string, args map[string]any) (st
 				continue
 			}
 			out := s.describe(v, p)
-			if p.Loc != nil && !p.Paused && v.placeName(p.Loc.Place) == "" {
+			// People who show only arrivals send a place, never coordinates (0, 0).
+			if p.Loc != nil && !p.Paused && v.placeName(p.Loc.Place) == "" && (p.Loc.Lat != 0 || p.Loc.Lon != 0) {
 				out += fmt.Sprintf(". Position %.5f, %.5f", p.Loc.Lat, p.Loc.Lon)
 				best, bestD := "", math.MaxFloat64
 				for _, pl := range v.places {

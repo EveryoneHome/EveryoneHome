@@ -63,6 +63,16 @@ test('two people in a circle look out for each other', async ({ browser }) => {
   await luca.getByRole('button', { name: 'Me', exact: true }).click();
   await luca.getByLabel('Share from this browser').check();
   await expect(anna.getByRole('region', { name: 'People' }).getByText('Luca')).toBeVisible();
+  // New people start with arrivals only: no dot on the map until they choose it.
+  await expect(anna.getByRole('region', { name: 'People' }).getByText('Out and about')).toBeVisible();
+  await expect(anna.locator('.pin[aria-label="Luca"]')).toHaveCount(0);
+  await expect(anna.getByText('Nobody shows on the map yet')).toBeVisible();
+  await luca.getByLabel(/Show me on the map/).check();
+  await expect(anna.locator('.pin[aria-label="Luca"]')).toHaveCount(1);
+  // And off again takes him off the map right away.
+  await luca.getByLabel(/Show me on the map/).uncheck();
+  await expect(anna.locator('.pin[aria-label="Luca"]')).toHaveCount(0);
+  await luca.getByLabel(/Show me on the map/).check();
   await expect(anna.locator('.pin[aria-label="Luca"]')).toHaveCount(1);
 
   // A quick "I'm okay".
@@ -238,7 +248,9 @@ test('a place, and a calm note when someone arrives', async ({ browser }) => {
   await sam.getByRole('button', { name: 'Me', exact: true }).click();
   await sam.getByLabel('Share from this browser').check();
   await expect(sam.getByText('Notes in this browser')).toBeVisible();
-  await expect(anna.locator('.pin[aria-label="Sam"]')).toHaveCount(1);
+  // Sam keeps the map off: Anna sees him in the list, never as a dot.
+  await expect(anna.getByRole('region', { name: 'People' }).getByText('Out and about')).toBeVisible();
+  await expect(anna.locator('.pin[aria-label="Sam"]')).toHaveCount(0);
 
   // On the way back Sam lets everyone know, without anyone asking.
   await sam.getByRole('button', { name: 'I’m on my way home' }).click();

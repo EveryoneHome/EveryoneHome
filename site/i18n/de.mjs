@@ -42,7 +42,7 @@ export default {
   features: {
     title: 'Alles, was ein Kreis braucht, und nicht mehr',
     items: [
-      ['map', 'Eine Karte wie zu Hause', 'Ein warmer, eigener Kartenstil. Mit deiner eigenen Kartendatei funktioniert sie ganz ohne große Anbieter.'],
+      ['map', 'Die Karte, nur wenn du willst', 'Neue Leute starten nur mit Ankunftshinweisen. Jede Person entscheidet selbst, ob und wann sie sich auf der Karte zeigt, in einem warmen eigenen Stil, der ohne große Kartenanbieter auskommt.'],
       ['places', 'Orte und Ankünfte', 'Benachrichtigungen bei Ankunft und Abfahrt, berechnet auf jedem Handy. Der Server erfährt nie, wo deine Orte sind.'],
       ['sos', 'SOS, wenn es darauf ankommt', 'Gedrückt halten, und alle wissen es sofort, mit deiner Live-Position, bis du sagst, dass alles gut ist.'],
       ['simple', 'Einfacher Modus', 'Große Schrift und große Knöpfe: wer wo ist, „Mir geht es gut“, „Um Hilfe bitten“, „Anrufen“. Ideal für Großeltern.'],

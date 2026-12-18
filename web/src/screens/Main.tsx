@@ -6,7 +6,7 @@ import type { Theme, TileInfo } from '../map/style';
 import { failureKind } from '../lib/api';
 import { isNative, onNative, toNative } from '../lib/native';
 import { loadPrefs, savePrefs, type Prefs } from '../lib/session';
-import { useCircle, type Circle, type CircleEvent, type Person } from '../lib/state';
+import { hasCoords, useCircle, type Circle, type CircleEvent, type Person } from '../lib/state';
 import { statusOf } from '../lib/status';
 import { remember } from '../lib/suggest';
 import { CircleTab, InviteSheet, ScanSheet } from './CircleTab';
@@ -156,7 +156,10 @@ export function Main({ circle, info, onSignedOut }: { circle: Circle; info: Tile
   useEffect(() => {
     if (isNative() || !prefs.shareFromBrowser || pausedNow || !navigator.geolocation) return;
     const id = navigator.geolocation.watchPosition(
-      (pos) => void circle.shareLocation({ lat: pos.coords.latitude, lon: pos.coords.longitude, acc: pos.coords.accuracy, t: Math.floor(pos.timestamp / 1000) }).catch(() => undefined),
+      (pos) => {
+        remember({ lat: pos.coords.latitude, lon: pos.coords.longitude });
+        void circle.shareLocation({ lat: pos.coords.latitude, lon: pos.coords.longitude, acc: pos.coords.accuracy, t: Math.floor(pos.timestamp / 1000) }).catch(() => undefined);
+      },
       () => undefined,
       { enableHighAccuracy: false, maximumAge: 60000 },
     );
@@ -178,7 +181,7 @@ export function Main({ circle, info, onSignedOut }: { circle: Circle; info: Tile
   // A private diary of where *I* was, kept only here, for suggested places.
   const myLoc = v.me?.loc;
   useEffect(() => {
-    if (myLoc) remember(myLoc);
+    if (hasCoords(myLoc)) remember(myLoc);
   }, [myLoc?.lat, myLoc?.lon]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The evening summary: once a day, after the chosen time, one calm note.
@@ -237,6 +240,11 @@ export function Main({ circle, info, onSignedOut }: { circle: Circle; info: Tile
                   <div className="circle-title">{v.circleName}</div>
                   <div className="small muted">{sosIds.length ? t('sosActive', { name: v.people.find((p) => p.id === sosIds[0])?.profile.name ?? '' }) : others.length ? t('allWell') : t('noOneYet')}</div>
                 </div>
+                {others.length > 0 && !v.people.some((p) => hasCoords(p.loc)) && (
+                  <div className="glass small" role="note">
+                    {t('mapNobody')}
+                  </div>
+                )}
                 {info.demoHours && !demoSeen && (
                   <div className="glass demo-note small" role="note">
                     <span>{t('demoNote', { hours: Math.round(info.demoHours) })}</span>
@@ -386,7 +394,7 @@ function PersonDetail({ circle, person, onClose, sos }: { circle: Circle; person
           <Icon name={circle.watching.has(person.id) ? 'check' : 'pin'} /> {circle.watching.has(person.id) ? t('watchOn', { name: person.profile.name }) : t('watchAsk', { name: person.profile.name })}
         </Button>
       )}
-      {person.loc && !person.me && (
+      {hasCoords(person.loc) && !person.me && (
         <a className="btn btn-ghost" href={`geo:${person.loc.lat},${person.loc.lon}`} onClick={(e) => {
           if (isNative()) {
             e.preventDefault();

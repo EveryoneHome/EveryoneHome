@@ -16,11 +16,25 @@ export interface Profile {
   emoji?: string;
   simple?: boolean;
   phone?: string;
+  /** Show my position on the map. New members start with arrivals only (false);
+   * profiles from before this choice existed (undefined) keep the map. */
+  onMap?: boolean;
+}
+
+/** Whether this person chose to show on the circle's map. */
+export function onMapOf(p: { profile: Profile }): boolean {
+  return p.profile.onMap !== false;
+}
+
+/** A position that can be drawn (only for people who show on the map). */
+export function hasCoords(l?: Loc): l is Loc & { lat: number; lon: number } {
+  return !!l && typeof l.lat === 'number' && typeof l.lon === 'number';
 }
 
 export interface Loc {
-  lat: number;
-  lon: number;
+  /** Only when the person shows on the map; otherwise just the place. */
+  lat?: number;
+  lon?: number;
   acc?: number;
   bat?: number;
   charging?: boolean;
@@ -133,6 +147,7 @@ export class Circle {
   private fence = new Geofence([]);
   private seenSent = new Map<string, number>();
   private toastSeq = 0;
+  private lastFix?: { lat: number; lon: number; acc?: number; bat?: number; charging?: boolean; t: number };
   onAlert?: (e: CircleEvent, text: string) => void;
   /** Calm notes: only help requests, answers and asked-for arrivals show up. */
   calm = false;
@@ -237,7 +252,7 @@ export class Circle {
     if (!isNative()) return;
     toNative({ type: 'places', places: this.view.places.map(({ id, name, lat, lon, r }) => ({ id, name, lat, lon, r })) });
     toNative({ type: 'people', people: Object.fromEntries(this.view.people.map((p) => [p.id, p.profile.name])), lang: getLang() });
-    if (this.view.me) toNative({ type: 'sharing', paused: this.isPaused(this.view.me) });
+    if (this.view.me) toNative({ type: 'sharing', paused: this.isPaused(this.view.me), onMap: onMapOf(this.view.me) });
   }
 
   isPaused(p: Person) {
@@ -466,11 +481,15 @@ export class Circle {
     if (!me || me.role === 'viewer' || this.isPaused(me)) return;
     const changes = this.fence.changes(fix);
     const prev = me.loc;
-    const moving = prev ? distanceMoved(prev, fix) > 80 : false;
+    const moving = hasCoords(prev) ? distanceMoved(prev, fix) > 80 : this.lastFix ? distanceMoved(this.lastFix, fix) > 80 : false;
+    this.lastFix = { ...fix };
+    // In an SOS the position always goes along, map or not.
+    const map = onMapOf(me) || this.view.mySos;
     const loc: Loc = {
-      lat: round(fix.lat),
-      lon: round(fix.lon),
-      acc: fix.acc ? Math.round(fix.acc) : undefined,
+      // Arrivals only: the circle learns the place ("At School"), never coordinates.
+      lat: map ? round(fix.lat) : undefined,
+      lon: map ? round(fix.lon) : undefined,
+      acc: map && fix.acc ? Math.round(fix.acc) : undefined,
       bat: fix.bat,
       charging: fix.charging,
       t: fix.t,
@@ -539,11 +558,29 @@ export class Circle {
 
   async setPause(until: number) {
     await this.api.setPause(until);
-    if (isNative()) toNative({ type: 'sharing', paused: until !== 0 });
+    if (isNative()) toNative({ type: 'sharing', paused: until !== 0, onMap: this.view.me ? onMapOf(this.view.me) : false });
   }
 
   async saveProfile(p: Profile) {
     await this.api.putProfile(await this.seal('profile', p));
+  }
+
+  /** Show me on the map, or arrivals only. Turning it off also takes the
+   * last position off the map right away. */
+  async setOnMap(on: boolean) {
+    const me = this.view.me;
+    if (!me) return;
+    await this.saveProfile({ ...me.profile, onMap: on });
+    if (isNative()) toNative({ type: 'sharing', paused: this.isPaused(me), onMap: on });
+    // Off: replace the last position with one that has no coordinates, even
+    // if our own copy hasn't caught up with the last fix yet.
+    if (!on && (me.loc || this.lastFix) && !this.isPaused(me)) {
+      const { lat: _a, lon: _b, acc: _c, ...rest } = me.loc ?? { t: this.lastFix!.t };
+      await this.api.putLocation(await this.seal('location', rest));
+    }
+    await this.load();
+    // On again: show up right away from the last fix this browser had.
+    if (on && this.lastFix && !isNative()) await this.shareLocation(this.lastFix).catch(() => undefined);
   }
 
   async savePlace(p: Omit<Place, 'id'> & { id?: string }) {

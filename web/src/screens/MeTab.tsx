@@ -3,7 +3,7 @@ import { t } from '../i18n';
 import { Avatar, Button, Card, Chip, Icon } from '../components/ui';
 import { isNative, nativePlatform, onNative, toNative, type FromNative } from '../lib/native';
 import type { Prefs } from '../lib/session';
-import type { Circle, CircleView } from '../lib/state';
+import { onMapOf, type Circle, type CircleView } from '../lib/state';
 import { statusOf } from '../lib/status';
 import { dismissSuggestion, loadDiary, loadDismissed, suggestPlaces } from '../lib/suggest';
 
@@ -12,6 +12,8 @@ export function MeTab({ circle, view, prefs, setPrefs }: { circle: Circle; view:
   const paused = circle.isPaused(me);
   const [sent, setSent] = useState(false);
   const [onWaySent, setOnWaySent] = useState(false);
+  // The box follows the tap right away; the circle catches up a moment later.
+  const [mapWant, setMapWant] = useState<boolean | null>(null);
   const others = view.people.filter((p) => !p.me);
   const looked = useMemo(() => {
     const start = new Date();
@@ -80,6 +82,32 @@ export function MeTab({ circle, view, prefs, setPrefs }: { circle: Circle; view:
           >
             <Icon name={onWaySent ? 'check' : 'home'} /> {onWaySent ? t('meSent') : t('meOnWay')}
           </Button>
+        )}
+        {me.role !== 'viewer' && (
+          <Card>
+            <label className="row" style={{ minHeight: 44, alignItems: 'flex-start' }}>
+              <input
+                type="checkbox"
+                checked={mapWant ?? onMapOf(me)}
+                onChange={async (e) => {
+                  const on = e.target.checked;
+                  setMapWant(on);
+                  try {
+                    await circle.setOnMap(on);
+                  } finally {
+                    setMapWant(null);
+                  }
+                }}
+                style={{ width: 24, height: 24, accentColor: 'var(--teal)', marginTop: 2 }}
+              />
+              <span className="grow">
+                <strong>{t('onMapTitle')}</strong>
+                <span className="tiny" style={{ display: 'block' }}>
+                  {mapWant ?? onMapOf(me) ? t('onMapOnHelp') : t('onMapOffHelp')}
+                </span>
+              </span>
+            </label>
+          </Card>
         )}
         {idea && !paused && (
           <Card>

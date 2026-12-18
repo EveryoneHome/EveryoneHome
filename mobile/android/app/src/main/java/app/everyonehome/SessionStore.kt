@@ -127,6 +127,11 @@ class SessionStore(context: Context) {
         get() = prefs.getLong("paused", 0)
         set(v) = prefs.edit().putLong("paused", v).apply()
 
+    /** Show my position on the circle's map, or only arrivals (the default). */
+    var onMap: Boolean
+        get() = prefs.getBoolean("onMap", false)
+        set(v) = prefs.edit().putBoolean("onMap", v).apply()
+
     var sos: Boolean
         get() = prefs.getBoolean("sos", false)
         set(v) = prefs.edit().putBoolean("sos", v).apply()

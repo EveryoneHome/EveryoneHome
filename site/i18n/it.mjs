@@ -42,7 +42,7 @@ export default {
   features: {
     title: 'Tutto quello che serve a una cerchia, niente di più',
     items: [
-      ['map', 'Una mappa che sa di casa', 'Uno stile di mappa caldo e su misura. Con il tuo file di mappa funziona senza dipendere dai grandi fornitori.'],
+      ['map', 'La mappa, solo se la vuoi', 'Chi entra parte con i soli avvisi di arrivo. Ognuno decide se e quando mostrarsi sulla mappa, con uno stile caldo e su misura che può fare a meno dei grandi fornitori.'],
       ['places', 'Luoghi e arrivi', 'Notifiche di arrivo e partenza calcolate su ogni telefono. Il server non sa mai dove sono i tuoi luoghi.'],
       ['sos', 'SOS quando serve', 'Tieni premuto e tutti lo sanno subito, con la tua posizione in diretta finché non dici che stai bene.'],
       ['simple', 'Modalità semplice', 'Testo grande e pulsanti grandi: chi è dove, “Sto bene”, “Chiedi aiuto”, “Chiama”. Perfetta per i nonni.'],

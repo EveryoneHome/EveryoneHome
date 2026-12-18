@@ -65,6 +65,12 @@ final class SessionStore {
         set { defaults.set(newValue, forKey: "paused") }
     }
 
+    /// Show my position on the circle's map, or only arrivals (the default).
+    var onMap: Bool {
+        get { defaults.bool(forKey: "onMap") }
+        set { defaults.set(newValue, forKey: "onMap") }
+    }
+
     var sos: Bool {
         get { defaults.bool(forKey: "sos") }
         set { defaults.set(newValue, forKey: "sos") }
@@ -115,6 +121,6 @@ final class SessionStore {
         lock.lock()
         session = nil
         lock.unlock()
-        for k in ["places", "server", "paused", "sos", "place", "since"] { defaults.removeObject(forKey: k) }
+        for k in ["places", "server", "paused", "sos", "place", "since", "onMap"] { defaults.removeObject(forKey: k) }
     }
 }

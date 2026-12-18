@@ -103,6 +103,7 @@ struct WebShell: UIViewRepresentable {
                 Location.shared.setPlaces(list)
             case "sharing":
                 let paused = m["paused"] as? Bool ?? false
+                store.onMap = m["onMap"] as? Bool ?? false
                 store.pausedUntil = !paused ? 0 : (store.pausedUntil != 0 ? store.pausedUntil : -1)
             case "sos":
                 store.sos = m["active"] as? Bool ?? false

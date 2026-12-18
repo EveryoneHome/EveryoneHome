@@ -42,7 +42,7 @@ export default {
   features: {
     title: 'Everything a circle needs, nothing it doesn’t',
     items: [
-      ['map', 'A map that feels like home', 'A warm, custom map style. Bring your own map file and it works without any big map provider.'],
+      ['map', 'The map, only if you want it', 'New people start with arrival notes only. Each person decides if and when to show on the map, in a warm custom style that can run without any big map provider.'],
       ['places', 'Places and arrivals', 'Arrive and leave notifications, worked out on each phone. The server never learns where your places are.'],
       ['sos', 'SOS when it matters', 'Hold the button and everyone is told right away, with your live position until you say you’re okay.'],
       ['simple', 'Simple mode', 'Large text and big buttons: who is where, “I’m okay”, “Ask for help”, “Call”. Great for grandparents.'],
