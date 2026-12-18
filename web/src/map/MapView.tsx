@@ -24,6 +24,9 @@ export interface MapProps {
   draft?: { lat: number; lon: number; r: number } | null;
   /** Moves the map there whenever n changes (a found address, "where I am"). */
   focus?: { lat: number; lon: number; n: number } | null;
+  /** Changes when the layout over the map changes (the people panel opens or
+   * folds): the map draws itself again, so no part of it is left blank. */
+  layout?: string | number | boolean;
   large?: boolean;
 }
 
@@ -167,6 +170,27 @@ export function MapView(p: MapProps) {
     m.easeTo({ center: [f.lon, f.lat], zoom: Math.max(m.getZoom(), 15), duration: 500 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.focus?.n]);
+
+  useEffect(() => {
+    const m = map.current;
+    if (!m) return;
+    m.resize();
+    m.triggerRepaint();
+    const t = window.setTimeout(() => m.triggerRepaint(), 350);
+    return () => window.clearTimeout(t);
+  }, [p.layout]);
+
+  // Redraw when the box changes size (rotation, panels, browser bars).
+  useEffect(() => {
+    const node = el.current;
+    if (!node || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => {
+      map.current?.resize();
+      map.current?.triggerRepaint();
+    });
+    ro.observe(node);
+    return () => ro.disconnect();
+  }, []);
 
   return <div ref={el} className="map" role="region" aria-label="Map" />;
 }

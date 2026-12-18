@@ -1,0 +1,57 @@
+export default {
+  nav: { try: 'Provala', compare: 'Confronto', who: 'Per chi è' },
+  tryPage: {
+    meta: 'Prova EveryoneHome in 2 minuti',
+    title: 'Provala in 2 minuti',
+    lead: 'Il tuo EveryoneHome, su un computer che hai già. Un solo container, nient’altro da configurare.',
+    sections: [
+      ['1. Avvialo', ['Su qualsiasi macchina con Docker:', '$ docker run -d --name everyonehome -p 8080:8080 -v everyonehome:/data {image}', 'Tiene tutto in un piccolo file SQLite dentro il volume “everyonehome”.']],
+      ['2. Prendi il link di configurazione', ['Al primo avvio stampa un link da usare una volta sola, che crea la tua cerchia:', '$ docker logs everyonehome', 'Perso? Chiedine uno nuovo:', '$ docker exec everyonehome /everyonehome admin setup-code']],
+      ['3. Mettilo dietro HTTPS', ['I telefoni condividono la posizione solo con un indirizzo sicuro (https://), e serve anche alle chiavi. Va bene qualsiasi reverse proxy: Caddy, Traefik, nginx, Coolify, il tuo NAS.', 'Con Caddy basta una riga:', '$ caddy reverse-proxy --from casa.esempio.it --to localhost:8080', 'Poi di’ a EveryoneHome il suo indirizzo, così i link di invito puntano lì:', '$ docker run … -e EH_PUBLIC_URL=https://casa.esempio.it -e EH_TRUST_PROXY=1 …']],
+      ['4. Crea la tua cerchia', ['Apri il link dal telefono, dai un nome alla cerchia, scrivi il codice di recupero (riporta indietro la cerchia se si perdono tutti i telefoni) e invita la prima persona con il QR code.']],
+      ['Con Coolify', ['Nuova risorsa → Docker Compose → incolla deploy/coolify/everyonehome.yaml dal repository, imposta il dominio, avvia. Il link di configurazione è nei log.']],
+      ['Se qualcosa non va', [
+        '> “Serve una connessione sicura”: hai aperto http:// o un indirizzo IP. Usa l’indirizzo https:// del proxy.',
+        '> Nessun link nei log: esiste già una cerchia, oppure il link è stato usato. Usa il comando admin setup-code qui sopra.',
+        '> I link di invito mostrano localhost: imposta EH_PUBLIC_URL con l’indirizzo che le persone aprono.',
+        '> Gli arrivi compaiono solo con l’app aperta: sul telefono consenti la posizione “sempre” per EveryoneHome.',
+        '> Nei log tutti hanno lo stesso IP: dietro un proxy imposta EH_TRUST_PROXY=1.',
+      ]],
+    ],
+  },
+  comparePage: {
+    meta: 'EveryoneHome a confronto con Life360, Dov’è e Google Maps',
+    title: 'Il confronto, onesto',
+    lead: 'Le grandi app di posizione sono curate e gratuite per iniziare. Ecco cosa cambia, senza marketing. Le informazioni sulle altre app possono cambiare: guarda anche le loro pagine.',
+    cols: ['', 'EveryoneHome', 'Life360', 'Dov’è di Apple', 'Condivisione di Google Maps'],
+    rows: [
+      ['Chi può leggere dove sei', 'Solo la tua cerchia, sui loro dispositivi', 'Life360 e le persone con cui condividi', 'Apple dice che è cifrata end-to-end; i tuoi contatti', 'Google e le persone con cui condividi'],
+      ['Dove stanno i dati', 'Su un server tuo', 'Nel cloud di Life360', 'Nel cloud di Apple', 'Nel cloud di Google'],
+      ['Prezzo', 'Gratis, nessun piano a pagamento', 'Piano gratuito; piani a pagamento per cronologia, più luoghi e altro', 'Gratis con i dispositivi Apple', 'Gratis'],
+      ['Pubblicità o condivisione dei dati', 'Nessuna', 'Vedi la loro informativa', 'Niente pubblicità', 'Legata al tuo account Google'],
+      ['Telefoni', 'Android, iPhone, qualsiasi browser', 'Android, iPhone', 'Solo dispositivi Apple', 'Android, iPhone'],
+      ['Avvisi di arrivo e partenza', 'Sì, calcolati sul telefono', 'Sì', 'Sì', 'In parte'],
+      ['Pulsante di aiuto', 'Sì, con la posizione in diretta finché stai bene', 'Sì', 'No (SOS emergenze è a parte)', 'No'],
+      ['Open source', 'Sì, AGPL-3.0', 'No', 'No', 'No'],
+      ['Serve un tuo server', 'Sì (un container)', 'No', 'No', 'No'],
+    ],
+    notes: [
+      ['Cosa fanno meglio', 'Zero configurazione, rilevamento incidenti e report di guida (Life360), l’enorme rete Dov’è per i dispositivi persi (Apple), e la mappa che usi già (Google). Se non vuoi gestire niente, sono la scelta facile.'],
+      ['Cosa fa meglio EveryoneHome', 'Nessuno tranne la tua cerchia può leggere dove sei, nemmeno chi gestisce il server. Non costa nulla, non ha pubblicità, funziona su Android, iPhone e web, e il codice è aperto a chiunque voglia leggerlo.'],
+      ['Il compromesso', 'Qualcuno della cerchia gestisce un piccolo server. Su iPhone, per ora gli avvisi in background arrivano da un bot Telegram con messaggi generici, finché non arriva un’opzione nativa.'],
+    ],
+  },
+  whoPage: {
+    meta: 'Per chi è EveryoneHome',
+    title: 'Per chi si prende cura degli altri',
+    lead: 'Non per tenere d’occhio qualcuno. Per smettere di chiedersi “sarà arrivata?”, e sapere che qualcuno se ne accorgerebbe se avessi bisogno.',
+    stories: [
+      ['Due persone, due tragitti', 'Giulia torna in bici tardi dopo le prove; Tom prende il treno di notte. Non si scrivono più “arrivata?”: l’app dice “Giulia è arrivata a Casa” e vanno a dormire più tranquilli. Quando uno dei due vuole una serata per sé, “Metti in pausa fino a stasera” è un tocco.'],
+      ['Amici che tornano a casa', 'Quattro amici che lasciano il locale a orari diversi hanno una cerchia. “Sto tornando a casa” parte con un tocco, e l’arrivo segue da solo. Se qualcuno tiene premuto il pulsante di aiuto, tutti vedono dov’è finché non dice che sta bene.'],
+      ['Una famiglia con i nonni', 'Nonna Rosa usa la modalità semplice: pulsanti grandi, testo grande, “Sto bene”, “Chiama”. La figlia vede che è tornata dal mercato senza telefonarle tre volte al giorno. I nipoti vedono la casa della nonna sulla mappa e niente di più di quello che serve.'],
+      ['Ragazzi, con rispetto', 'Un ragazzo condivide gli arrivi a scuola e a casa, e vede chi ha guardato la sua posizione oggi. È visibile in entrambe le direzioni e può metterla in pausa. È un dialogo, non un guinzaglio.'],
+      ['Lontani ma vicini', 'Fratelli in tre paesi diversi hanno una cerchia per i genitori e tra loro. Gli arrivi dopo un lungo viaggio, un “come stai?” veloce, e niente salvato in posti che non gestiscono loro.'],
+    ],
+    closing: 'Ogni cerchia decide le proprie regole. Non esiste una modalità nascosta: tutti vedono chi c’è nella cerchia e chi li ha guardati oggi.',
+  },
+};

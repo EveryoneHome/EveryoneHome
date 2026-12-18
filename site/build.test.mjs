@@ -10,9 +10,9 @@ const dist = join(dirname(fileURLToPath(import.meta.url)), 'dist');
 const walk = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
 
 test('builds every page in every language', () => {
-  assert.equal(build(), 15);
+  assert.equal(build(), 24);
   for (const lang of ['', 'it/', 'de/']) {
-    for (const p of ['index.html', 'invited/index.html', 'press/index.html', 'privacy/index.html', 'guide/index.html']) {
+    for (const p of ['index.html', 'invited/index.html', 'press/index.html', 'privacy/index.html', 'guide/index.html', 'try/index.html', 'compare/index.html', 'who/index.html']) {
       const html = readFileSync(join(dist, lang, p), 'utf8');
       assert.match(html, /<html lang="(en|it|de)">/);
       assert.match(html, /<h1>/);

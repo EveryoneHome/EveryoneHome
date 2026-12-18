@@ -184,7 +184,7 @@ export function Main({ circle, info, onSignedOut }: { circle: Circle; info: Tile
       <div className="app-body">
         {tab === 'map' && (
           <>
-            <MapView info={info} theme={theme} people={v.people} places={v.places} selected={selected} sos={sosIds} onPick={setSelected} />
+            <MapView info={info} theme={theme} people={v.people} places={v.places} selected={selected} sos={sosIds} onPick={setSelected} layout={`${listOpen || !!sel}-${demoSeen}`} />
             <div className="overlay-top">
               <div className="stack" style={{ gap: 8, minWidth: 0, alignItems: 'flex-start' }}>
                 <div className="glass">
