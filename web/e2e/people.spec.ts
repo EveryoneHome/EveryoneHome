@@ -60,7 +60,7 @@ test('two people in a circle look out for each other', async ({ browser }) => {
   await expect(luca.getByRole('region', { name: 'People' }).getByText('Anna')).toBeVisible();
 
   // He shares from the browser; Anna sees him.
-  await luca.getByRole('button', { name: 'Me' }).click();
+  await luca.getByRole('button', { name: 'Me', exact: true }).click();
   await luca.getByLabel('Share from this browser').check();
   await expect(anna.getByRole('region', { name: 'People' }).getByText('Luca')).toBeVisible();
   await expect(anna.locator('.pin[aria-label="Luca"]')).toHaveCount(1);
@@ -122,6 +122,7 @@ test('two people in a circle look out for each other', async ({ browser }) => {
   await anna.getByLabel('Simple mode').check();
   await expect(anna.getByText('Hi Anna')).toBeVisible();
   await expect(anna.getByText(/Luca is/)).toBeVisible();
+  await anna.getByRole('button', { name: 'Show the map' }).click();
   await expect(anna.locator('.pin[aria-label="Luca"]')).toBeVisible();
   await anna.screenshot({ path: 'test-results/simple.png' });
 });
@@ -234,7 +235,7 @@ test('a place, and a calm note when someone arrives', async ({ browser }) => {
   await sam.goto(link.replace(/^https?:\/\/[^/]+/, ''));
   await sam.getByLabel('Your name in the circle').fill('Sam');
   await sam.getByRole('button', { name: 'Join' }).click();
-  await sam.getByRole('button', { name: 'Me' }).click();
+  await sam.getByRole('button', { name: 'Me', exact: true }).click();
   await sam.getByLabel('Share from this browser').check();
   await expect(sam.getByText('Notes in this browser')).toBeVisible();
   await expect(anna.locator('.pin[aria-label="Sam"]')).toHaveCount(1);
@@ -251,6 +252,16 @@ test('a place, and a calm note when someone arrives', async ({ browser }) => {
   await expect(people.getByText('2 in your circle')).toBeVisible();
   await people.getByRole('button', { name: 'Show everyone' }).click();
   await expect(people.getByRole('button', { name: /Sam/ })).toBeVisible();
+
+  // Anna prefers calm notes, but asks to hear when Sam gets home.
+  await anna.getByRole('button', { name: 'Circle' }).click();
+  await anna.getByRole('button', { name: 'Settings' }).click();
+  await anna.getByLabel(/Calm notes/).check();
+  await anna.getByRole('button', { name: 'Back', exact: true }).click();
+  await anna.getByRole('button', { name: 'Map' }).click();
+  await people.getByRole('button', { name: /Sam/ }).click();
+  await anna.getByRole('button', { name: 'Let me know when Sam arrives' }).click();
+  await expect(anna.getByRole('button', { name: 'I’ll let you know when Sam arrives' })).toBeVisible();
 
   // Sam walks home: his browser notices the arrival by itself.
   await sam.context().setGeolocation({ latitude: 44.4949, longitude: 11.3426 });

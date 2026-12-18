@@ -8,6 +8,7 @@ import { isNative, onNative, toNative } from '../lib/native';
 import { loadPrefs, savePrefs, type Prefs } from '../lib/session';
 import { useCircle, type Circle, type CircleEvent, type Person } from '../lib/state';
 import { statusOf } from '../lib/status';
+import { remember } from '../lib/suggest';
 import { CircleTab, InviteSheet, ScanSheet } from './CircleTab';
 import { MeTab } from './MeTab';
 import { PlacesScreen } from './Places';
@@ -40,6 +41,20 @@ export function describeEvent(c: Circle, e: CircleEvent): string | null {
     default:
       return null;
   }
+}
+
+/** "Today: Anna arrived at School, Luca is home." Only today's arrivals, one line per person. */
+export function daySummary(c: Circle): string {
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  const last = new Map<string, CircleEvent>();
+  for (const e of c.view.events) {
+    if (e.at < start.getTime() / 1000 || e.memberId === c.session.memberId) continue;
+    if (e.type === 'arrive' || e.type === 'home' || e.type === 'okay') last.set(e.memberId, e);
+  }
+  if (!last.size) return t('summaryQuiet');
+  const lines = [...last.values()].map((e) => describeEvent(c, e)).filter(Boolean);
+  return `${t('summaryTitle')} ${lines.join(' · ')}`;
 }
 
 /** A browser note. Phones' browsers only allow notes through the service worker. */
@@ -154,6 +169,37 @@ export function Main({ circle, info, onSignedOut }: { circle: Circle; info: Tile
       if (m.type === 'resume') void circle.load();
     });
   }, [circle]);
+
+  // Calm notes are a choice of this device.
+  useEffect(() => {
+    circle.calm = prefs.calm;
+  }, [circle, prefs.calm]);
+
+  // A private diary of where *I* was, kept only here, for suggested places.
+  const myLoc = v.me?.loc;
+  useEffect(() => {
+    if (myLoc) remember(myLoc);
+  }, [myLoc?.lat, myLoc?.lon]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The evening summary: once a day, after the chosen time, one calm note.
+  useEffect(() => {
+    if (!prefs.summaryAt) return;
+    const tick = () => {
+      const now = new Date();
+      const [h, m] = prefs.summaryAt.split(':').map(Number);
+      const due = new Date(now);
+      due.setHours(h, m, 0, 0);
+      const day = now.toDateString();
+      if (now < due || localStorage.getItem('eh.summaryDay') === day) return;
+      localStorage.setItem('eh.summaryDay', day);
+      const text = daySummary(circle);
+      circle.say(text, 20000);
+      if (!isNative() && 'Notification' in window && Notification.permission === 'granted') void showNote(text, 'summary');
+    };
+    tick();
+    const id = setInterval(tick, 60000);
+    return () => clearInterval(id);
+  }, [circle, prefs.summaryAt]);
 
   useEffect(() => {
     if (v.removed) onSignedOut();
@@ -334,6 +380,11 @@ function PersonDetail({ circle, person, onClose, sos }: { circle: Circle; person
             <Icon name="chat" /> {asked ? t('asked') : t('askHowYouAre')}
           </Button>
         </div>
+      )}
+      {!person.me && !circle.isPaused(person) && (
+        <Button variant="ghost" aria-pressed={circle.watching.has(person.id)} onClick={() => circle.watchArrival(person.id, !circle.watching.has(person.id))}>
+          <Icon name={circle.watching.has(person.id) ? 'check' : 'pin'} /> {circle.watching.has(person.id) ? t('watchOn', { name: person.profile.name }) : t('watchAsk', { name: person.profile.name })}
+        </Button>
       )}
       {person.loc && !person.me && (
         <a className="btn btn-ghost" href={`geo:${person.loc.lat},${person.loc.lon}`} onClick={(e) => {

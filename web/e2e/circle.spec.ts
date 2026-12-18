@@ -68,7 +68,7 @@ test('create a circle, invite, receive encrypted positions', async ({ page, requ
   await expect(page.getByText(/battery 64%/)).toBeVisible();
   await page.screenshot({ path: 'test-results/map.png' });
   await expectAccessible(page);
-  await page.getByRole('button', { name: 'Me' }).click();
+  await page.getByRole('button', { name: 'Me', exact: true }).click();
   await expect(page.getByText('Who sees you')).toBeVisible();
   await page.screenshot({ path: 'test-results/me.png' });
   await expectAccessible(page);

@@ -4,6 +4,7 @@ import { languages, t, useLang, type Lang } from '../i18n';
 import { Avatar, Button, Card, Chip, Field, FieldGroup, Icon, QR } from '../components/ui';
 import { clearSession, keyringOf, type Prefs } from '../lib/session';
 import { isNative, toNative } from '../lib/native';
+import { forgetDiary } from '../lib/suggest';
 import { palette, type Circle, type CircleView, type Place, type Profile } from '../lib/state';
 import { confirmDialog, Panel } from './Panel';
 
@@ -31,6 +32,7 @@ export function SettingsScreen({ circle, view, prefs, setPrefs, setLang, onClose
   const me = view.me!;
   const admin = me.role === 'admin';
   const [profile, setProfile] = useState<Profile>(me.profile);
+  const [diaryGone, setDiaryGone] = useState(false);
   const [circleName, setCircleName] = useState(view.circleName);
   const [recovery, setRecovery] = useState('');
   const [backupCode, setBackupCode] = useState('');
@@ -119,6 +121,38 @@ export function SettingsScreen({ circle, view, prefs, setPrefs, setLang, onClose
             </span>
           </span>
         </label>
+        <label className="row" style={{ minHeight: 44 }}>
+          <input type="checkbox" checked={prefs.calm} onChange={(e) => setPrefs({ ...prefs, calm: e.target.checked })} style={{ width: 24, height: 24, accentColor: 'var(--teal)' }} />
+          <span className="grow">
+            <strong>{t('calmNotes')}</strong>
+            <span className="tiny" style={{ display: 'block' }}>
+              {t('calmNotesHelp')}
+            </span>
+          </span>
+        </label>
+        <FieldGroup label={t('summaryLabel')}>
+          <div className="wrap">
+            {(['', '19:00', '21:00', '22:00'] as const).map((h) => (
+              <Chip key={h || 'off'} selected={prefs.summaryAt === h} onClick={() => setPrefs({ ...prefs, summaryAt: h })}>
+                {h || t('summaryOff')}
+              </Chip>
+            ))}
+          </div>
+          <span className="tiny">{t('summaryHelp')}</span>
+        </FieldGroup>
+        <div className="row">
+          <span className="tiny grow">{t('diaryHelp')}</span>
+          <Button
+            variant="quiet"
+            onClick={() => {
+              forgetDiary();
+              setDiaryGone(true);
+            }}
+            disabled={diaryGone}
+          >
+            {diaryGone ? t('diaryForgotten') : t('diaryForget')}
+          </Button>
+        </div>
         <FieldGroup label={t('mapStyle')}>
           <div className="wrap">
             {(['auto', 'light', 'dark'] as const).map((m) => (

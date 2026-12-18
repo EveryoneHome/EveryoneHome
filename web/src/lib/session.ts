@@ -57,13 +57,19 @@ export interface Prefs {
   simple: boolean;
   map: 'auto' | 'light' | 'dark';
   shareFromBrowser: boolean;
+  /** Skip the small comings and goings; help requests and answers still come through. */
+  calm: boolean;
+  /** "HH:MM" for a short evening summary, or "" for none. */
+  summaryAt: string;
 }
+
+const defaults: Prefs = { simple: false, map: 'auto', shareFromBrowser: false, calm: false, summaryAt: '' };
 
 export function loadPrefs(): Prefs {
   try {
-    return { simple: false, map: 'auto', shareFromBrowser: false, ...JSON.parse(localStorage.getItem('eh.prefs') ?? '{}') };
+    return { ...defaults, ...JSON.parse(localStorage.getItem('eh.prefs') ?? '{}') };
   } catch {
-    return { simple: false, map: 'auto', shareFromBrowser: false };
+    return { ...defaults };
   }
 }
 

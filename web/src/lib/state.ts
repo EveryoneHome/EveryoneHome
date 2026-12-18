@@ -134,6 +134,10 @@ export class Circle {
   private seenSent = new Map<string, number>();
   private toastSeq = 0;
   onAlert?: (e: CircleEvent, text: string) => void;
+  /** Calm notes: only help requests, answers and asked-for arrivals show up. */
+  calm = false;
+  /** People someone asked to hear about once they arrive. */
+  watching = new Set<string>(loadWatch());
   describe?: (e: CircleEvent) => string | null;
 
   constructor(public session: Session) {
@@ -408,9 +412,24 @@ export class Circle {
     }
   }
 
+  /** "Let me know when they arrive": a one-time note, then it forgets. */
+  watchArrival(memberId: string, on = true) {
+    if (on) this.watching.add(memberId);
+    else this.watching.delete(memberId);
+    saveWatch(this.watching);
+    this.set({});
+  }
+
   private notify(e: CircleEvent) {
     const text = this.describe?.(e);
     if (!text) return;
+    const arrived = e.type === 'arrive' || e.type === 'home';
+    if (arrived && this.watching.has(e.memberId)) {
+      this.watching.delete(e.memberId);
+      saveWatch(this.watching);
+    } else if (this.calm && ['arrive', 'leave', 'home', 'onway', 'seen'].includes(e.type)) {
+      return;
+    }
     // Someone asked how you are: the note offers a one-tap answer.
     const reply = e.type === 'ping' && e.target === this.session.memberId;
     const ms = e.type === 'sos' ? undefined : reply ? 30000 : 8000;
@@ -424,8 +443,8 @@ export class Circle {
   }
 
   /** A short calm note of our own, such as "no connection". */
-  say(text: string) {
-    const toast: Toast = { id: ++this.toastSeq, text, tone: 'calm', ms: 6000 };
+  say(text: string, ms = 6000) {
+    const toast: Toast = { id: ++this.toastSeq, text, tone: 'calm', ms };
     this.toasts = [...this.toasts, toast].slice(-3);
     this.set({});
     setTimeout(() => this.dismissToast(toast.id), toast.ms);
@@ -605,4 +624,20 @@ export function getCircle() {
 
 export function useCircle(c: Circle): CircleView {
   return useSyncExternalStore(c.subscribe, c.get);
+}
+
+function loadWatch(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem('eh.watch') ?? '[]');
+  } catch {
+    return [];
+  }
+}
+
+function saveWatch(s: Set<string>) {
+  try {
+    localStorage.setItem('eh.watch', JSON.stringify([...s]));
+  } catch {
+    /* private mode */
+  }
 }
