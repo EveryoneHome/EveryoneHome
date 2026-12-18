@@ -286,7 +286,10 @@ export class Circle {
     const loc = await this.openSafe<Loc>('location', l.data);
     if (loc) {
       p.loc = loc;
-      p.updatedAt = l.updated_at;
+      // The server's clock says when it arrived; the sealed time says when it
+      // was taken. Trust the older one, so a replayed old position never
+      // looks fresh.
+      p.updatedAt = typeof loc.t === 'number' && loc.t > 0 ? Math.min(l.updated_at, loc.t) : l.updated_at;
     }
   }
 
@@ -297,7 +300,8 @@ export class Circle {
 
   private async event(e: WireEvent): Promise<CircleEvent | null> {
     const body = await this.openSafe<EventBody>('event', e.data);
-    return body ? { ...body, id: e.id, memberId: e.member_id, kind: e.kind, at: e.created_at } : null;
+    // As for locations: the older of the server's time and the sealed time.
+    return body ? { ...body, id: e.id, memberId: e.member_id, kind: e.kind, at: typeof body.t === 'number' && body.t > 0 ? Math.min(e.created_at, body.t) : e.created_at } : null;
   }
 
   private connect() {
