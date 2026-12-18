@@ -172,6 +172,7 @@ export const de: Dict = {
   sheetShow: 'Alle zeigen',
   sheetHide: 'Liste einklappen',
   sheetPeople: '{n} in deinem Kreis',
+  placePicked: 'Pin gesetzt: {address}. Prüfe den Kreis auf der Karte, dann Speichern.',
   placeTapMap: 'Tippe auf die Karte, wo der Ort ist, oder nimm deinen Standort.',
   placeHere: 'Meinen Standort nehmen',
   placeIcon: 'Symbol',

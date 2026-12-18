@@ -45,7 +45,7 @@ const demoHref = cfg.demoUrl || blob('docs/demo.md');
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 // Strings may hold a <br>; everything else is escaped.
-const rich = (s) => esc(s).replace(/&lt;br&gt;/g, '<br>');
+const rich = (s) => esc(s).replace(/&lt;br&gt;/g, ' <br>');
 const prefix = (l) => (l.lang === 'en' ? '/' : `/${l.lang}/`);
 const palette = ['#E8B48C', '#D9A9BC', '#A9C6D8', '#A8C4A2', '#E3C77D', '#C3B1E1', '#9FC2BC', '#E6A39A'];
 
@@ -58,7 +58,7 @@ const platforms = [
   ['Debian / RPM / Alpine', 'packaging'],
 ];
 
-const logo = (size = 36) => `<svg class="logo" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#2F6B66"/><path d="M14 33 L32 18 L50 33" fill="none" stroke="#F7F3EC" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="40" r="5" fill="#E8B48C"/><circle cx="32" cy="36" r="5" fill="#F7F3EC"/><circle cx="40" cy="40" r="5" fill="#D9A9BC"/><path d="M17 50 Q32 43 47 50" fill="none" stroke="#F7F3EC" stroke-width="4" stroke-linecap="round"/></svg>`;
+const logo = (size = 36) => `<svg class="logo" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#2F6B66"/><path d="M33.37 15.47 L46.08 26.34 Q47.9 27.9 47.9 30.3 L47.9 47 Q47.9 49.6 45.3 49.6 L18.7 49.6 Q16.1 49.6 16.1 47 L16.1 30.3 Q16.1 27.9 17.92 26.34 L30.63 15.47 Q32 14.3 33.37 15.47 Z" fill="none" stroke="#F7F3EC" stroke-width="3" stroke-linejoin="round"/><path d="M26.8 37.2 A5.2 5.2 0 0 1 37.2 37.2 L37.2 44.8 Q37.2 46 36 46 L28 46 Q26.8 46 26.8 44.8 Z" fill="#E8B48C"/></svg>`;
 
 // A hand-drawn style map: river, park, streets, and the circle's places.
 const mapArt = () => `<svg class="mapart" viewBox="0 0 360 420" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
@@ -168,15 +168,31 @@ ${footer(l)}
 </html>
 `;
 
+const newsForm = (l, id) => `<form class="news-form" action="${esc(news.action)}" method="post">
+      <label for="${id}">${esc(l.updates.label)}</label>
+      <div class="news-row"><input type="email" name="email" id="${id}" required autocomplete="email" inputmode="email" placeholder="${esc(l.updates.placeholder)}"><button class="btn" type="submit">${esc(l.updates.submit)}</button></div>
+    </form>`;
+
 const home = (l) => page(l, '', l.meta.title, l.meta.description, `
-<section class="hero"><div class="wrap hero-grid">
+${news ? `<section class="early-band" aria-labelledby="early-title"><div class="wrap early-grid">
+  <div>
+    <span class="pill">${esc(l.updates.badge)}</span>
+    <h2 id="early-title">${esc(l.updates.bandTitle)}</h2>
+    <p>${esc(l.updates.bandText)}</p>
+  </div>
+  <div>
+    ${newsForm(l, 'band-email')}
+    <p class="small">${esc(l.updates.bandPrivacy.replace('{name}', news.name))} <a href="#updates">${esc(l.updates.more)}</a></p>
+  </div>
+</div></section>
+` : ''}<section class="hero"><div class="wrap hero-grid">
   <div>
     <p class="eyebrow">${esc(l.hero.eyebrow)}</p>
     <h1>${rich(l.hero.title)}</h1>
     <p class="lead">${esc(l.hero.lead)}</p>
     <p class="ctas"><a class="btn" href="${demoHref}">${esc(l.hero.ctaDemo)}</a><a class="btn ghost" href="#install">${esc(l.hero.ctaInstall)}</a></p>
     <p class="note">${esc(l.hero.note)}</p>
-    ${news ? `<p class="early"><span class="pill">${esc(l.updates.badge)}</span> ${esc(l.updates.short)} <a href="#updates">${esc(l.updates.shortLink)}</a></p>` : ''}
+
   </div>
   ${phone(l)}
 </div></section>
@@ -235,10 +251,7 @@ ${news ? `<section id="updates"><div class="wrap narrow-wrap">
   <div class="card calm news">
     <h2>${esc(l.updates.title)}</h2>
     <p>${esc(l.updates.lead)}</p>
-    <form class="news-form" action="${esc(news.action)}" method="post">
-      <label for="news-email">${esc(l.updates.label)}</label>
-      <div class="news-row"><input type="email" name="email" id="news-email" required autocomplete="email" inputmode="email" placeholder="${esc(l.updates.placeholder)}"><button class="btn" type="submit">${esc(l.updates.submit)}</button></div>
-    </form>
+    ${newsForm(l, 'news-email')}
     <p class="small">${esc(l.updates.privacy.replace('{name}', news.name))} <a href="${esc(news.link)}">${esc(l.updates.powered.replace('{name}', news.name))}</a></p>
   </div>
 </div></section>

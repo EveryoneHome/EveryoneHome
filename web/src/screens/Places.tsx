@@ -11,6 +11,8 @@ export function PlacesScreen({ circle, view, info, theme, onClose }: { circle: C
   const [draft, setDraft] = useState<(Omit<Place, 'id'> & { id?: string }) | null>(null);
   const canEdit = view.me?.role !== 'viewer';
   const [focus, setFocus] = useState<{ lat: number; lon: number; n: number } | null>(null);
+  const [picked, setPicked] = useState('');
+  const mapBox = useRef<HTMLDivElement>(null);
   const moveTo = (lat: number, lon: number) => {
     setDraft((d) => d && { ...d, lat, lon });
     setFocus((f) => ({ lat, lon, n: (f?.n ?? 0) + 1 }));
@@ -69,6 +71,7 @@ export function PlacesScreen({ circle, view, info, theme, onClose }: { circle: C
             e.preventDefault();
             await circle.savePlace({ ...draft, name: draft.name.trim() });
             setDraft(null);
+            setPicked('');
           }}
         >
           <Field label={t('placeName')}>
@@ -77,8 +80,15 @@ export function PlacesScreen({ circle, view, info, theme, onClose }: { circle: C
           {info.geocoder && <AddressSearch base={info.geocoder} near={center ?? undefined} onPick={(f) => {
             moveTo(f.lat, f.lon);
             if (!draft.name.trim()) setDraft((d) => d && { ...d, lat: f.lat, lon: f.lon, name: f.label.split(',')[0].slice(0, 40) });
+            setPicked(f.label);
+            mapBox.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
           }} />}
-          <div style={{ position: 'relative', height: 280, borderRadius: 16, overflow: 'hidden' }}>
+          {picked && (
+            <p className="small picked" role="status">
+              <Icon name="pin" size={18} /> {t('placePicked', { address: picked })}
+            </p>
+          )}
+          <div ref={mapBox} style={{ position: 'relative', height: 280, borderRadius: 16, overflow: 'hidden' }}>
             <MapView info={info} theme={theme} people={[]} places={[]} draft={draft} focus={focus} onMapClick={(lat, lon) => setDraft({ ...draft, lat, lon })} />
           </div>
           <p className="tiny">{t('placeTapMap')}</p>
@@ -98,7 +108,7 @@ export function PlacesScreen({ circle, view, info, theme, onClose }: { circle: C
             </div>
           </FieldGroup>
           <div className="row">
-            <Button type="button" variant="secondary" className="grow" onClick={() => setDraft(null)}>
+            <Button type="button" variant="secondary" className="grow" onClick={() => { setDraft(null); setPicked(''); }}>
               {t('cancel')}
             </Button>
             <Button type="submit" className="grow">

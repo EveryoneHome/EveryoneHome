@@ -181,3 +181,19 @@ a.card:hover { transform: translateY(-2px); border-color: var(--teal); }
 .news-row input:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; border-color: var(--teal); }
 .news-row .btn { border: 0; cursor: pointer; font: inherit; font-weight: 600; }
 .news .small a { color: var(--ink-3); }
+
+/* The early-days band right under the header: hard to miss, calm in tone. */
+.early-band { background: #2F6B66; color: #F7F3EC; padding: 28px 0; }
+.early-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: center; }
+@media (max-width: 800px) { .early-grid { grid-template-columns: 1fr; gap: 12px; } }
+.early-band h2 { color: #fff; font-size: clamp(1.4rem, 3vw, 1.9rem); margin: 10px 0 6px; }
+.early-band p { margin: 0; color: #E4EEEC; }
+.early-band .pill { display: inline-block; padding: 3px 12px; border-radius: 999px; background: #F7F3EC; color: #1F4D49; font-weight: 700; font-size: .8rem; letter-spacing: .04em; text-transform: uppercase; }
+.early-band .news-form { margin: 0 0 10px; }
+.early-band .news-form label { color: #fff; }
+.early-band .news-row input { background: #fff; color: #1F2322; border-color: transparent; }
+.early-band .news-row input:focus-visible { outline-color: #F7F3EC; }
+.early-band .news-row .btn { background: #E8B48C; color: #2B2A27; box-shadow: none; }
+.early-band .news-row .btn:hover { background: #F0C6A4; color: #2B2A27; }
+.early-band .small, .early-band .small a { color: #E4EEEC; }
+.early-band .small a { text-decoration: underline; }

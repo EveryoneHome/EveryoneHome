@@ -210,9 +210,9 @@ test('a place, and a calm note when someone arrives', async ({ browser }) => {
   await anna.getByRole('list', { name: 'Addresses found' }).getByRole('button', { name: /Liceo Galvani, Via Castiglione 38, Bologna/ }).click();
   await expect(anna.getByLabel('Name')).toHaveValue('Liceo Galvani');
   // The map goes there and a pin marks the spot, even while tiles still load.
-  const map = await anna.getByRole('dialog', { name: 'Places' }).locator('.map').boundingBox();
   await expect
     .poll(async () => {
+      const map = await anna.getByRole('dialog', { name: 'Places' }).locator('.map').boundingBox();
       const pin = await anna.locator('.draft-pin').boundingBox();
       return !!pin && !!map && Math.abs(pin.x + pin.width / 2 - (map.x + map.width / 2)) < 40 && Math.abs(pin.y + pin.height - (map.y + map.height / 2)) < 40;
     })

@@ -10,6 +10,11 @@ the format follows [Keep a Changelog](https://keepachangelog.com).
 - The people list on the map folds down to one line (tap or drag the handle).
   Phones start folded.
 - Notes show a small ring that empties before they go away.
+- New logo: a calm house with a warm door, drawn as SVG for the site, the
+  web app, Android and iPhone icons and the press kit.
+- Picking an address moves the map there and drops a pin, also while the
+  map is still loading.
+- Website: an early-days band at the top with the release-news sign-up.
 - Website: hand-drawn line icons, an early-days note and a release-news
   sign-up (Buttondown).
 

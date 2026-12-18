@@ -2,7 +2,8 @@
 
 | File | Use |
 |---|---|
-| `logo.svg`, `logo-1024.png`, `logo-256.png` | App icon and avatar |
+| `logo.svg`, `logo-1024.png`, `logo-256.png` | App icon and avatar (cream house, peach door, on teal) |
+| `logo-light.svg`, `logo-light-1024.png` | The same on cream, for light backgrounds |
 | `wordmark.svg` / `.png` | Logo with name, on light backgrounds |
 | `wordmark-light.svg` / `.png` | Logo with name, on dark or teal backgrounds |
 

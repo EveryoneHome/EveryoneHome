@@ -53,6 +53,10 @@ export default {
     ],
   },
   updates: {
+    bandTitle: 'EveryoneHome ist ganz neu.',
+    bandText: 'Es funktioniert schon heute, steht aber noch am Anfang. Hinterlass deine E-Mail, und wir schreiben dir, wenn eine neue Version erscheint.',
+    bandPrivacy: 'Nur Neuigkeiten zu Versionen, über {name}. Abmelden mit einem Klick.',
+    more: 'Mehr',
     badge: 'Noch am Anfang',
     short: 'EveryoneHome ist jung und wächst noch.',
     shortLink: 'Bei neuen Versionen Bescheid bekommen →',

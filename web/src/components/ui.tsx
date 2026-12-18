@@ -252,12 +252,9 @@ export function Icon({ name, size = 22, label }: { name: string; size?: number; 
 export function Logo({ size = 40 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <rect width="64" height="64" rx="18" fill="#2F6B66" />
-      <path d="M14 33 L32 18 L50 33" fill="none" stroke="#F7F3EC" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="24" cy="40" r="5" fill="#E8B48C" />
-      <circle cx="32" cy="36" r="5" fill="#F7F3EC" />
-      <circle cx="40" cy="40" r="5" fill="#D9A9BC" />
-      <path d="M17 50 Q32 43 47 50" fill="none" stroke="#F7F3EC" strokeWidth="4" strokeLinecap="round" />
+      <rect width="64" height="64" rx="16" fill="#2F6B66" />
+      <path d="M33.37 15.47 L46.08 26.34 Q47.9 27.9 47.9 30.3 L47.9 47 Q47.9 49.6 45.3 49.6 L18.7 49.6 Q16.1 49.6 16.1 47 L16.1 30.3 Q16.1 27.9 17.92 26.34 L30.63 15.47 Q32 14.3 33.37 15.47 Z" fill="none" stroke="#F7F3EC" strokeWidth="3" strokeLinejoin="round" />
+      <path d="M26.8 37.2 A5.2 5.2 0 0 1 37.2 37.2 L37.2 44.8 Q37.2 46 36 46 L28 46 Q26.8 46 26.8 44.8 Z" fill="#E8B48C" />
     </svg>
   );
 }
