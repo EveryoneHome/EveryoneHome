@@ -1,0 +1,37 @@
+# TestFlight builds from GitHub Actions, no Mac needed: see docs/testflight.md.
+# Signing is cloud-managed by Xcode with an App Store Connect API key.
+default_platform(:ios)
+
+platform :ios do
+  desc "Build and upload a TestFlight build (run by .github/workflows/ios-testflight.yml)"
+  lane :beta do
+    key = app_store_connect_api_key(
+      key_id: ENV.fetch("ASC_KEY_ID"),
+      issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+      key_filepath: ENV.fetch("ASC_KEY_PATH"),
+      in_house: false
+    )
+    team = ENV.fetch("APPLE_TEAM_ID")
+    auth = [
+      "-allowProvisioningUpdates",
+      "-authenticationKeyPath #{ENV.fetch("ASC_KEY_PATH")}",
+      "-authenticationKeyID #{ENV.fetch("ASC_KEY_ID")}",
+      "-authenticationKeyIssuerID #{ENV.fetch("ASC_ISSUER_ID")}"
+    ].join(" ")
+    build_app(
+      project: "EveryoneHome.xcodeproj",
+      scheme: "EveryoneHome",
+      configuration: "Release",
+      export_method: "app-store",
+      output_directory: "build",
+      xcargs: [
+        "DEVELOPMENT_TEAM=#{team}",
+        "CURRENT_PROJECT_VERSION=#{ENV.fetch("BUILD_NUMBER")}",
+        auth
+      ].join(" "),
+      export_xcargs: auth,
+      export_options: { teamID: team, signingStyle: "automatic", manageAppVersionAndBuildNumber: false }
+    )
+    upload_to_testflight(api_key: key, skip_waiting_for_build_processing: true, distribute_external: false)
+  end
+end

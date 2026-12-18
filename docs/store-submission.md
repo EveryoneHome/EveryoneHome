@@ -39,6 +39,8 @@ declare: none.
 
 ## App Store
 
+**TestFlight first**: [testflight.md](testflight.md) builds and uploads from GitHub Actions, no Mac needed.
+
 **Review notes**:
 
 > EveryoneHome needs a server. For review, use this demo server: (add the URL
