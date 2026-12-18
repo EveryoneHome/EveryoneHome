@@ -180,6 +180,7 @@ export const en = {
   sheetShow: 'Show everyone',
   sheetHide: 'Fold the list away',
   sheetPeople: '{n} in your circle',
+  placePicked: 'Pin set at {address}. Check the circle on the map, then Save.',
   placeTapMap: 'Tap the map where the place is, or use where you are.',
   placeHere: 'Use where I am',
   placeIcon: 'Icon',

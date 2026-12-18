@@ -172,6 +172,7 @@ export const it: Dict = {
   sheetShow: 'Mostra tutti',
   sheetHide: 'Riduci l’elenco',
   sheetPeople: '{n} nella tua cerchia',
+  placePicked: 'Segnaposto su {address}. Guarda il cerchio sulla mappa, poi Salva.',
   placeTapMap: 'Tocca la mappa dove si trova il luogo, oppure usa dove sei.',
   placeHere: 'Usa dove sono',
   placeIcon: 'Icona',

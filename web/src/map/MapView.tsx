@@ -45,6 +45,7 @@ export function MapView(p: MapProps) {
   const map = useRef<MLMap | null>(null);
   const markers = useRef(new Map<string, Marker>());
   const fitted = useRef(false);
+  const draftPin = useRef<Marker | null>(null);
   const props = useRef(p);
   props.current = p;
 
@@ -76,6 +77,7 @@ export function MapView(p: MapProps) {
       m.remove();
       map.current = null;
       markers.current.clear();
+      draftPin.current = null;
       fitted.current = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -118,6 +120,19 @@ export function MapView(p: MapProps) {
         markers.current.delete(id);
       }
     }
+    // The place being set gets a pin at its centre, so it's easy to see.
+    if (cur.draft) {
+      if (!draftPin.current) {
+        const d = document.createElement('div');
+        d.className = 'draft-pin';
+        d.setAttribute('aria-hidden', 'true');
+        draftPin.current = new maplibregl.Marker({ element: d, anchor: 'bottom' }).setLngLat([cur.draft.lon, cur.draft.lat]).addTo(m);
+      }
+      draftPin.current.setLngLat([cur.draft.lon, cur.draft.lat]);
+    } else if (draftPin.current) {
+      draftPin.current.remove();
+      draftPin.current = null;
+    }
     const src = m.getSource('places') as maplibregl.GeoJSONSource | undefined;
     const areas = cur.places.map((pl) => ({ lat: pl.lat, lon: pl.lon, r: pl.r }));
     if (cur.draft) areas.push(cur.draft);
@@ -147,9 +162,9 @@ export function MapView(p: MapProps) {
     const m = map.current;
     const f = p.focus;
     if (!m || !f) return;
-    const go = () => m.easeTo({ center: [f.lon, f.lat], zoom: Math.max(m.getZoom(), 15), duration: 500 });
-    if (m.loaded()) go();
-    else m.once('load', go);
+    // easeTo works before tiles finish loading; waiting for 'load' could miss
+    // it (it fires once) and leave the map where it was.
+    m.easeTo({ center: [f.lon, f.lat], zoom: Math.max(m.getZoom(), 15), duration: 500 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.focus?.n]);
 
