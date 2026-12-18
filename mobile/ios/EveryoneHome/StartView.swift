@@ -79,24 +79,31 @@ struct LogoView: View {
         GeometryReader { g in
             let s = g.size.width / 64
             ZStack {
-                RoundedRectangle(cornerRadius: 18 * s).fill(Color(red: 0x2F / 255, green: 0x6B / 255, blue: 0x66 / 255))
+                RoundedRectangle(cornerRadius: 16 * s).fill(Color(red: 0x2F / 255, green: 0x6B / 255, blue: 0x66 / 255))
                 Path { p in
-                    p.move(to: CGPoint(x: 14 * s, y: 33 * s))
-                    p.addLine(to: CGPoint(x: 32 * s, y: 18 * s))
-                    p.addLine(to: CGPoint(x: 50 * s, y: 33 * s))
-                }.stroke(Color(red: 0xF7 / 255, green: 0xF3 / 255, blue: 0xEC / 255), style: StrokeStyle(lineWidth: 5 * s, lineCap: .round, lineJoin: .round))
-                dot(24, 40, Color(red: 0xE8 / 255, green: 0xB4 / 255, blue: 0x8C / 255), s)
-                dot(32, 36, Color(red: 0xF7 / 255, green: 0xF3 / 255, blue: 0xEC / 255), s)
-                dot(40, 40, Color(red: 0xD9 / 255, green: 0xA9 / 255, blue: 0xBC / 255), s)
+                    p.move(to: CGPoint(x: 33.37 * s, y: 15.47 * s))
+                    p.addLine(to: CGPoint(x: 46.08 * s, y: 26.34 * s))
+                    p.addQuadCurve(to: CGPoint(x: 47.9 * s, y: 30.3 * s), control: CGPoint(x: 47.9 * s, y: 27.9 * s))
+                    p.addLine(to: CGPoint(x: 47.9 * s, y: 47 * s))
+                    p.addQuadCurve(to: CGPoint(x: 45.3 * s, y: 49.6 * s), control: CGPoint(x: 47.9 * s, y: 49.6 * s))
+                    p.addLine(to: CGPoint(x: 18.7 * s, y: 49.6 * s))
+                    p.addQuadCurve(to: CGPoint(x: 16.1 * s, y: 47 * s), control: CGPoint(x: 16.1 * s, y: 49.6 * s))
+                    p.addLine(to: CGPoint(x: 16.1 * s, y: 30.3 * s))
+                    p.addQuadCurve(to: CGPoint(x: 17.92 * s, y: 26.34 * s), control: CGPoint(x: 16.1 * s, y: 27.9 * s))
+                    p.addLine(to: CGPoint(x: 30.63 * s, y: 15.47 * s))
+                    p.addQuadCurve(to: CGPoint(x: 33.37 * s, y: 15.47 * s), control: CGPoint(x: 32 * s, y: 14.3 * s))
+                    p.closeSubpath()
+                }.stroke(Color(red: 0xF7 / 255, green: 0xF3 / 255, blue: 0xEC / 255), style: StrokeStyle(lineWidth: 3 * s, lineJoin: .round))
                 Path { p in
-                    p.move(to: CGPoint(x: 17 * s, y: 50 * s))
-                    p.addQuadCurve(to: CGPoint(x: 47 * s, y: 50 * s), control: CGPoint(x: 32 * s, y: 43 * s))
-                }.stroke(Color(red: 0xF7 / 255, green: 0xF3 / 255, blue: 0xEC / 255), style: StrokeStyle(lineWidth: 4 * s, lineCap: .round))
+                    p.move(to: CGPoint(x: 26.8 * s, y: 37.2 * s))
+                    p.addArc(center: CGPoint(x: 32 * s, y: 37.2 * s), radius: 5.2 * s, startAngle: .degrees(180), endAngle: .degrees(0), clockwise: false)
+                    p.addLine(to: CGPoint(x: 37.2 * s, y: 44.8 * s))
+                    p.addQuadCurve(to: CGPoint(x: 36 * s, y: 46 * s), control: CGPoint(x: 37.2 * s, y: 46 * s))
+                    p.addLine(to: CGPoint(x: 28 * s, y: 46 * s))
+                    p.addQuadCurve(to: CGPoint(x: 26.8 * s, y: 44.8 * s), control: CGPoint(x: 26.8 * s, y: 46 * s))
+                    p.closeSubpath()
+                }.fill(Color(red: 0xE8 / 255, green: 0xB4 / 255, blue: 0x8C / 255))
             }
         }
-    }
-
-    private func dot(_ x: CGFloat, _ y: CGFloat, _ c: Color, _ s: CGFloat) -> some View {
-        Circle().fill(c).frame(width: 10 * s, height: 10 * s).position(x: x * s, y: y * s)
     }
 }

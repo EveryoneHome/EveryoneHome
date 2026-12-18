@@ -55,6 +55,11 @@ export const de: Dict = {
   recoverBadCode: 'Dieser Code öffnet den Kreis nicht. Prüfe ihn und versuche es erneut.',
   recoverNoKey: 'Dieser Kreis ist älter als die Wiederherstellungslinks. Eine Admin-Person kann in den Einstellungen einen neuen Code erstellen.',
 
+  openInApp: 'In der EveryoneHome-App öffnen',
+  openInAppAndroid: 'Hast du die Android-App? Tritt dort bei, dann erreichen Ankünfte deinen Kreis auch mit dem Handy in der Tasche.',
+  openInAppIos: 'Hast du die iPhone-App? Kopier diesen Link, öffne EveryoneHome und füge ihn ein, oder scanne den QR-Code, den man dir gezeigt hat.',
+  copyInviteLink: 'Einladungslink kopieren',
+  linkCopied: 'Kopiert. Öffne jetzt EveryoneHome.',
   joinTitle: 'Du bist zu {circle} eingeladen',
   joinTitleNoName: 'Du bist zu einem Kreis eingeladen',
   joinIntro: 'Die Menschen in diesem Kreis sehen, wo du bist, und du siehst sie. Alles ist verschlüsselt: Der Server dazwischen kann nichts lesen.',

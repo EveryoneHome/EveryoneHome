@@ -3,6 +3,7 @@ import { b64u, newCircleKey, newDeviceKey, newRecoveryCode, parseInviteURL, rand
 import { t, useLang } from '../i18n';
 import { Api, ApiError, failureKind } from '../lib/api';
 import { colorFor } from '../lib/state';
+import { isNative } from '../lib/native';
 import { makeRecoveryKey, openRecovered } from '../lib/recovery';
 import { newSession, saveSession, type Session } from '../lib/session';
 import { Button, Card, Field, Icon, Logo, QR } from '../components/ui';
@@ -195,6 +196,7 @@ export function Join({ onDone, url = location.href }: { onDone: (s: Session) => 
     <Shell>
       <h1>{invite?.name ? t('joinTitle', { circle: invite.name }) : t('joinTitleNoName')}</h1>
       <p className="muted">{t('joinIntro')}</p>
+      {invite && <OpenInApp url={url} />}
       <Card>
         <div className="stack">
           <h2>{t('joinWhatShared')}</h2>
@@ -229,6 +231,48 @@ export function Join({ onDone, url = location.href }: { onDone: (s: Session) => 
       <p className="tiny">{t('privacyLine')}</p>
     </Shell>
   );
+}
+
+/** On a phone, offer the app: on Android the link goes straight to the
+ * EveryoneHome app (and only to it: the intent names the package); on an
+ * iPhone, the app can scan this page's QR code or take the copied link. */
+export function OpenInApp({ url }: { url: string }) {
+  const [copied, setCopied] = useState(false);
+  if (isNative()) return null;
+  const ua = navigator.userAgent;
+  if (/Android/i.test(ua)) {
+    const u = new URL(url);
+    const intent = `intent://${u.host}${u.pathname}#Intent;scheme=https;package=app.everyonehome;S.invite=${encodeURIComponent(url)};S.browser_fallback_url=${encodeURIComponent('https://github.com/EveryoneHome/EveryoneHome/releases/latest')};end`;
+    return (
+      <Card tone="teal">
+        <div className="stack">
+          <p className="small">{t('openInAppAndroid')}</p>
+          <a className="btn btn-primary" href={intent}>
+            {t('openInApp')}
+          </a>
+        </div>
+      </Card>
+    );
+  }
+  if (/iPhone|iPad/i.test(ua)) {
+    return (
+      <Card tone="teal">
+        <div className="stack">
+          <p className="small">{t('openInAppIos')}</p>
+          <Button
+            variant="secondary"
+            onClick={async () => {
+              await navigator.clipboard?.writeText(url).catch(() => undefined);
+              setCopied(true);
+            }}
+          >
+            {copied ? t('linkCopied') : t('copyInviteLink')}
+          </Button>
+        </div>
+      </Card>
+    );
+  }
+  return null;
 }
 
 export function Pair({ onDone }: { onDone: (s: Session) => void }) {

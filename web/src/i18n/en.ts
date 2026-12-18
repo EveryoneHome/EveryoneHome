@@ -57,6 +57,11 @@ export const en = {
   recoverNoKey: 'This circle was made before recovery links existed. An admin can make a new recovery code in Settings.',
 
   // Join
+  openInApp: 'Open in the EveryoneHome app',
+  openInAppAndroid: 'Have the Android app? Join there, so arrivals reach your circle even with the phone in your pocket.',
+  openInAppIos: 'Have the iPhone app? Copy this link, open EveryoneHome and paste it, or scan the QR code you were shown.',
+  copyInviteLink: 'Copy the invite link',
+  linkCopied: 'Copied. Now open EveryoneHome.',
   joinTitle: 'You’re invited to {circle}',
   joinTitleNoName: 'You’re invited to a circle',
   joinIntro: 'The people in this circle will see where you are, and you will see them. It is all encrypted: the server in between can’t read anything.',

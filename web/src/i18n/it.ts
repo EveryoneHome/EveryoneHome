@@ -55,6 +55,11 @@ export const it: Dict = {
   recoverBadCode: 'Questo codice di recupero non apre la cerchia. Riguardalo e riprova.',
   recoverNoKey: 'Questa cerchia è stata creata prima dei link di recupero. Un admin può creare un nuovo codice di recupero nelle Impostazioni.',
 
+  openInApp: 'Apri nell’app EveryoneHome',
+  openInAppAndroid: 'Hai l’app Android? Entra da lì, così gli arrivi raggiungono la cerchia anche con il telefono in tasca.',
+  openInAppIos: 'Hai l’app per iPhone? Copia questo link, apri EveryoneHome e incollalo, oppure inquadra il QR code che ti hanno mostrato.',
+  copyInviteLink: 'Copia il link di invito',
+  linkCopied: 'Copiato. Ora apri EveryoneHome.',
   joinTitle: 'Ti hanno invitato in {circle}',
   joinTitleNoName: 'Ti hanno invitato in una cerchia',
   joinIntro: 'Le persone di questa cerchia vedranno dove sei, e tu vedrai loro. È tutto cifrato: il server in mezzo non può leggere nulla.',
